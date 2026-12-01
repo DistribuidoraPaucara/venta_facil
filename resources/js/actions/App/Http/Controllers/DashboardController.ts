@@ -391,7 +391,7 @@ alertasStock.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     alertasStock.form = alertasStockForm
 /**
 * @see \App\Http\Controllers\DashboardController::ventasPorCanal
- * @see app/Http/Controllers/DashboardController.php:151
+ * @see app/Http/Controllers/DashboardController.php:153
  * @route '/api/dashboard/ventas-por-canal'
  */
 export const ventasPorCanal = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -406,7 +406,7 @@ ventasPorCanal.definition = {
 
 /**
 * @see \App\Http\Controllers\DashboardController::ventasPorCanal
- * @see app/Http/Controllers/DashboardController.php:151
+ * @see app/Http/Controllers/DashboardController.php:153
  * @route '/api/dashboard/ventas-por-canal'
  */
 ventasPorCanal.url = (options?: RouteQueryOptions) => {
@@ -415,7 +415,7 @@ ventasPorCanal.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\DashboardController::ventasPorCanal
- * @see app/Http/Controllers/DashboardController.php:151
+ * @see app/Http/Controllers/DashboardController.php:153
  * @route '/api/dashboard/ventas-por-canal'
  */
 ventasPorCanal.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -424,7 +424,7 @@ ventasPorCanal.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\DashboardController::ventasPorCanal
- * @see app/Http/Controllers/DashboardController.php:151
+ * @see app/Http/Controllers/DashboardController.php:153
  * @route '/api/dashboard/ventas-por-canal'
  */
 ventasPorCanal.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -434,7 +434,7 @@ ventasPorCanal.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
 
     /**
 * @see \App\Http\Controllers\DashboardController::ventasPorCanal
- * @see app/Http/Controllers/DashboardController.php:151
+ * @see app/Http/Controllers/DashboardController.php:153
  * @route '/api/dashboard/ventas-por-canal'
  */
     const ventasPorCanalForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -444,7 +444,7 @@ ventasPorCanal.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
 
             /**
 * @see \App\Http\Controllers\DashboardController::ventasPorCanal
- * @see app/Http/Controllers/DashboardController.php:151
+ * @see app/Http/Controllers/DashboardController.php:153
  * @route '/api/dashboard/ventas-por-canal'
  */
         ventasPorCanalForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -453,7 +453,7 @@ ventasPorCanal.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
         })
             /**
 * @see \App\Http\Controllers\DashboardController::ventasPorCanal
- * @see app/Http/Controllers/DashboardController.php:151
+ * @see app/Http/Controllers/DashboardController.php:153
  * @route '/api/dashboard/ventas-por-canal'
  */
         ventasPorCanalForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

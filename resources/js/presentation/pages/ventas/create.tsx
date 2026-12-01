@@ -1853,8 +1853,8 @@ export default function VentaForm() {
                 )}
 
                 {/* Información básica */}
-                <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                    <div className="grid grid-cols-2 gap-4 items-start">
+                <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-start">
                         {/* Campo número oculto - se genera automáticamente */}
                         <input type="hidden" value={data.numero} onChange={(e) => setData('numero', e.target.value)} />
                         {/* Campo moneda oculto - se establece automáticamente a BOB */}
@@ -1891,7 +1891,7 @@ export default function VentaForm() {
                             />
                             {errors.cliente_id && <p className="mt-1 text-sm text-red-600">{errors.cliente_id}</p>}
                             {selectedCliente && (
-                                <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                                <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
                                     {selectedCliente.telefono && <span>📱 {selectedCliente.telefono}</span>}
                                     {selectedCliente.nit && (
                                         <span>
@@ -1938,7 +1938,7 @@ export default function VentaForm() {
                         {/* ✅ REFACTORIZADO (2026-07-03): Toggle Switch elegante en lugar de dos botones */}
                         {logistica_envios && (
                             <div className="flex flex-col justify-end gap-2">
-                                {/* <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                {/* <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                                     🚚 Requiere Envío
                                 </label> */}
                                 <div className="flex items-center gap-3">
@@ -1954,7 +1954,7 @@ export default function VentaForm() {
                                             }
                                         }}
                                         className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ${
-                                            data.requiere_envio ? 'bg-green-500 dark:bg-green-600' : 'bg-gray-300 dark:bg-gray-600'
+                                            data.requiere_envio ? 'bg-green-500 dark:bg-green-600' : 'bg-neutral-300 dark:bg-neutral-600'
                                         }`}
                                     >
                                         <span
@@ -1964,7 +1964,7 @@ export default function VentaForm() {
                                         />
                                     </button>
                                     {/* Etiqueta descriptiva */}
-                                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
                                         {data.requiere_envio ? '✅ Sí, requiere envío' : '❌ No requiere envío'}
                                     </span>
                                 </div>
@@ -1974,35 +1974,35 @@ export default function VentaForm() {
 
                     {/* Sección de Envío - Solo visible si logistica_envios = true Y requiere_envio = true */}
                     {logistica_envios && data.requiere_envio && (
-                        <div className="mt-2 border-t border-gray-200 pt-2 dark:border-zinc-700">
-                            <h3 className="text-md mb-2 font-medium text-gray-900 dark:text-white">🚚 Detalles de Envío</h3>
+                        <div className="mt-2 border-t border-neutral-200 pt-2 dark:border-neutral-800">
+                            <h3 className="text-md mb-2 font-medium text-neutral-900 dark:text-white">🚚 Detalles de Envío</h3>
 
                             {/* Campos de envío */}
-                            <div className="space-y-4 rounded-lg border border-blue-200 bg-blue-50 p-2 dark:border-blue-800 dark:bg-blue-900/20">
+                            <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950/40">
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     {/* ✅ NUEVO: Selector de política de pago para envíos - Moderno */}
                                     <div>
-                                        {/* <label className="mb-3 block text-sm font-medium text-gray-700 dark:text-gray-300">💳 Política de Pago</label> */}
+                                        {/* <label className="mb-3 block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">💳 Política de Pago</label> */}
                                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-1">
                                             <button
                                                 type="button"
                                                 onClick={() => setData('politica_pago', 'CONTRA_ENTREGA')}
                                                 className={`rounded-lg border-2 p-2 text-left transition-all duration-200 ${
                                                     data.politica_pago === 'CONTRA_ENTREGA'
-                                                        ? 'border-blue-500 bg-blue-50 shadow-md dark:border-blue-500 dark:bg-blue-900/40'
-                                                        : 'border-gray-300 bg-white hover:border-gray-400 dark:border-gray-600 dark:bg-zinc-800 dark:hover:border-gray-500'
+                                                        ? 'border-neutral-900 bg-neutral-100 shadow-sm dark:border-neutral-100 dark:bg-neutral-800'
+                                                        : 'border-neutral-300 bg-white hover:border-neutral-400 dark:border-neutral-600 dark:bg-neutral-800 dark:hover:border-neutral-500'
                                                 }`}
                                             >
                                                 <div
-                                                    className={`text-2xl ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}
+                                                    className={`text-2xl ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-500 dark:text-neutral-400'}`}
                                                 >
                                                     <p
-                                                        className={`text-sm font-semibold ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-700 dark:text-blue-300' : 'text-gray-900 dark:text-gray-100'}`}
+                                                        className={`text-sm font-semibold ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-700 dark:text-blue-300' : 'text-neutral-900 dark:text-neutral-100'}`}
                                                     >
                                                         🚚 Contra Entrega
                                                     </p>
                                                     <p
-                                                        className={`text-xs ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}
+                                                        className={`text-xs ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-500 dark:text-neutral-400'}`}
                                                     >
                                                         Pago al recibir
                                                     </p>
@@ -2013,17 +2013,17 @@ export default function VentaForm() {
                                                 onClick={() => setData('politica_pago', 'ANTICIPADO_100')}
                                                 className={`rounded-lg border-2 p-2 text-left transition-all duration-200 ${
                                                     data.politica_pago === 'ANTICIPADO_100'
-                                                        ? 'border-green-500 bg-green-50 shadow-md dark:border-green-500 dark:bg-green-900/40'
-                                                        : 'border-gray-300 bg-white hover:border-gray-400 dark:border-gray-600 dark:bg-zinc-800 dark:hover:border-gray-500'
+                                                        ? 'border-neutral-900 bg-neutral-100 shadow-sm dark:border-neutral-100 dark:bg-neutral-800'
+                                                        : 'border-neutral-300 bg-white hover:border-neutral-400 dark:border-neutral-600 dark:bg-neutral-800 dark:hover:border-neutral-500'
                                                 }`}
                                             >
                                                 <p
-                                                    className={`text-sm font-semibold ${data.politica_pago === 'ANTICIPADO_100' ? 'text-green-700 dark:text-green-300' : 'text-gray-900 dark:text-gray-100'}`}
+                                                    className={`text-sm font-semibold ${data.politica_pago === 'ANTICIPADO_100' ? 'text-green-700 dark:text-green-300' : 'text-neutral-900 dark:text-neutral-100'}`}
                                                 >
                                                     ⚡Anticipado 100%
                                                 </p>
                                                 <p
-                                                    className={`text-xs ${data.politica_pago === 'ANTICIPADO_100' ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}`}
+                                                    className={`text-xs ${data.politica_pago === 'ANTICIPADO_100' ? 'text-green-600 dark:text-green-400' : 'text-neutral-500 dark:text-neutral-400'}`}
                                                 >
                                                     Antes de enviar
                                                 </p>
@@ -2036,10 +2036,10 @@ export default function VentaForm() {
                                         const mostrar = logistica_envios;
                                         return (
                                             mostrar && (
-                                                <div className="grid grid-cols-1 gap-3 rounded-lg border border-green-200 bg-green-50 p-3 sm:grid-cols-1 dark:border-green-800 dark:bg-green-900/20">
+                                                <div className="grid grid-cols-1 gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:grid-cols-1 dark:border-neutral-800 dark:bg-neutral-950/40">
                                                     {/* ✅ NUEVO: Selector de Preventista */}
                                                     <div className="dark:border-green-800">
-                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                        <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                                                             👤 Preventista (Opcional)
                                                         </label>
                                                         {cargandoPrevenstitas ? (
@@ -2053,7 +2053,7 @@ export default function VentaForm() {
                                                                 onChange={(e) =>
                                                                     setData('preventista_id', e.target.value ? Number(e.target.value) : null)
                                                                 }
-                                                                className="w-full rounded-md border border-gray-300 px-2 py-2 shadow-sm focus:border-green-500 focus:ring-green-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                                                                className="w-full rounded-md border border-neutral-300 h-8 px-2 text-xs shadow-sm focus:border-neutral-500 focus:ring-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                                             >
                                                                 <option value="">-- Selecciona un preventista --</option>
                                                                 {preventistas.map((prev) => (
@@ -2071,7 +2071,7 @@ export default function VentaForm() {
 
                                                     {/* ✅ NUEVO: Selector de Entrega con Búsqueda */}
                                                     <div className="dark:border-green-800">
-                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                        <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                                                             🚚 Asignar a Entrega (Opcional)
                                                         </label>
                                                         <EntregaSearchSelector
@@ -2086,10 +2086,10 @@ export default function VentaForm() {
 
                                     {/* ✅ NUEVO: Card de información del cliente */}
                                     {clienteSeleccionado && (
-                                        <div className="space-y-4 rounded-lg border border-amber-200 bg-amber-50 p-2 dark:border-amber-800 dark:bg-amber-900/20">
+                                        <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950/40">
                                             {/* Selector de direcciones */}
                                             <div className="dark:border-amber-800">
-                                                <label className="mb-2 block text-sm font-semibold text-gray-900 dark:text-white">
+                                                <label className="mb-2 block text-sm font-semibold text-neutral-900 dark:text-white">
                                                     📍 Direcciones Disponibles
                                                 </label>
                                                 {cargandoDirecciones ? (
@@ -2106,15 +2106,15 @@ export default function VentaForm() {
                                                                 onClick={() => setData('direccion_cliente_id', dir.id)}
                                                                 className={`w-full rounded-lg border-2 px-3 py-3 text-left transition-all ${
                                                                     data.direccion_cliente_id === dir.id
-                                                                        ? 'border-blue-500 bg-blue-50 shadow-md dark:border-blue-500 dark:bg-blue-900/30'
-                                                                        : 'border-gray-300 bg-white hover:border-blue-400 dark:border-gray-600 dark:bg-zinc-800 dark:hover:border-blue-500'
+                                                                        ? 'border-neutral-900 bg-neutral-100 shadow-sm dark:border-neutral-100 dark:bg-neutral-800'
+                                                                        : 'border-neutral-300 bg-white hover:border-blue-400 dark:border-neutral-600 dark:bg-neutral-800 dark:hover:border-blue-500'
                                                                 }`}
                                                             >
                                                                 {/* Observaciones como dato principal */}
                                                                 {dir.observaciones ? (
                                                                     <>
                                                                         <div className="flex items-center justify-between">
-                                                                            <p className="text-sm font-semibold text-gray-900 uppercase dark:text-white">
+                                                                            <p className="text-sm font-semibold text-neutral-900 uppercase dark:text-white">
                                                                                 🏷️ {dir.observaciones}
                                                                             </p>
                                                                             {dir.es_principal && (
@@ -2123,11 +2123,11 @@ export default function VentaForm() {
                                                                                 </span>
                                                                             )}
                                                                         </div>
-                                                                        {/* <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                                                                        {/* <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
                                                                             📮 {dir.direccion}
                                                                         </p> */}
                                                                         {dir.localidad && (
-                                                                            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-500">
+                                                                            <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-500">
                                                                                 🏘️{' '}
                                                                                 {typeof dir.localidad === 'string'
                                                                                     ? dir.localidad
@@ -2138,7 +2138,7 @@ export default function VentaForm() {
                                                                 ) : (
                                                                     <>
                                                                         <div className="flex items-center justify-between">
-                                                                            <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                                            <p className="text-sm font-semibold text-neutral-900 dark:text-white">
                                                                                 📮 {dir.direccion}
                                                                             </p>
                                                                             {dir.es_principal && (
@@ -2148,7 +2148,7 @@ export default function VentaForm() {
                                                                             )}
                                                                         </div>
                                                                         {dir.localidad && (
-                                                                            <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                                                                            <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
                                                                                 🏘️{' '}
                                                                                 {typeof dir.localidad === 'string'
                                                                                     ? dir.localidad
@@ -2215,11 +2215,11 @@ export default function VentaForm() {
                 </div>
                 {/* Totales */}
                 {detallesWithProducts.length > 0 && (
-                    <div className="rounded-lg border border-gray-200 bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             {/* Descuento general */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Descuento general</label>
+                                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Descuento general</label>
                                 <input
                                     type="number"
                                     step="0.01"
@@ -2233,16 +2233,16 @@ export default function VentaForm() {
                                             setData('total', data.subtotal - descuento);
                                         }
                                     }}
-                                    className="w-full rounded-md border border-gray-300 p-1 text-right shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                                    className="w-full h-8 rounded-md border border-neutral-300 px-2 text-right text-xs tabular-nums shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                     placeholder="0.00"
                                 />
                             </div>
 
                             {/* Desglose de Pagos: Efectivo */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Efectivo</label>
+                                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Efectivo</label>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-sm text-gray-600 dark:text-gray-400">Bs.</span>
+                                    <span className="text-sm text-neutral-600 dark:text-neutral-400">Bs.</span>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -2253,7 +2253,7 @@ export default function VentaForm() {
                                             setMontoEfectivo(valor === '' ? '' : parseFloat(valor) || 0);
                                         }}
                                         disabled={isSubmitting}
-                                        className="flex-1 [appearance:textfield] rounded-md border border-gray-300 p-1 text-right shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white [&::-webkit-inner-spin-button]:[appearance:none] [&::-webkit-outer-spin-button]:[appearance:none]"
+                                        className="flex-1 [appearance:textfield] h-8 rounded-md border border-neutral-300 px-2 text-right text-xs tabular-nums shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white [&::-webkit-inner-spin-button]:[appearance:none] [&::-webkit-outer-spin-button]:[appearance:none]"
                                         placeholder="0.00"
                                     />
                                 </div>
@@ -2261,9 +2261,9 @@ export default function VentaForm() {
 
                             {/* Desglose de Pagos: Transferencia/QR */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Transferencia/QR</label>
+                                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Transferencia/QR</label>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-sm text-gray-600 dark:text-gray-400">Bs.</span>
+                                    <span className="text-sm text-neutral-600 dark:text-neutral-400">Bs.</span>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -2274,7 +2274,7 @@ export default function VentaForm() {
                                             setMontoTransferencia(valor === '' ? '' : parseFloat(valor) || 0);
                                         }}
                                         disabled={isSubmitting}
-                                        className="flex-1 [appearance:textfield] rounded-md border border-gray-300 p-1 text-right shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white [&::-webkit-inner-spin-button]:[appearance:none] [&::-webkit-outer-spin-button]:[appearance:none]"
+                                        className="flex-1 [appearance:textfield] h-8 rounded-md border border-neutral-300 px-2 text-right text-xs tabular-nums shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white [&::-webkit-inner-spin-button]:[appearance:none] [&::-webkit-outer-spin-button]:[appearance:none]"
                                         placeholder="0.00"
                                     />
                                 </div>
@@ -2291,11 +2291,11 @@ export default function VentaForm() {
                         </div>
 
                         {/* ✅ MEJORADO (2026-09-07): Resumen completo de la transacción con cálculo automático de cambio */}
-                        <div className="space-y-2 rounded-lg bg-gray-50 p-3 dark:bg-zinc-900/30">
+                        <div className="space-y-2 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950/40">
                             {/* Descuento */}
                             {data.descuento > 0 && (
                                 <>
-                                    <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
+                                    <div className="flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-400">
                                         <span>Subtotal:</span>
                                         <span className="font-medium">
                                             {formatCurrencyMinimalDecimals(data.subtotal)}
@@ -2311,9 +2311,9 @@ export default function VentaForm() {
                             )}
 
                             {/* Total (Siempre visible) */}
-                            <div className="flex items-center justify-between border-t border-gray-200 py-2 dark:border-zinc-700">
-                                <span className="text-sm font-bold text-gray-900 dark:text-white">Total a Pagar:</span>
-                                <span className="text-xl font-bold text-gray-900 dark:text-white">
+                            <div className="flex items-center justify-between border-t border-neutral-200 py-2 dark:border-neutral-800">
+                                <span className="text-sm font-bold text-neutral-900 dark:text-white">Total a Pagar:</span>
+                                <span className="text-xl font-bold text-neutral-900 dark:text-white">
                                     {formatCurrencyMinimalDecimals(data.total)}
                                 </span>
                             </div>
@@ -2328,7 +2328,7 @@ export default function VentaForm() {
 
                                 if (montoPagado === 0) {
                                     return (
-                                        <div className="flex items-center justify-between pt-2 text-xs text-gray-500 dark:text-gray-400">
+                                        <div className="flex items-center justify-between pt-2 text-xs text-neutral-500 dark:text-neutral-400">
                                             <span>Monto Pagado:</span>
                                             <span className="font-medium">Bs. 0.00</span>
                                         </div>
@@ -2338,9 +2338,9 @@ export default function VentaForm() {
                                 return (
                                     <>
                                         {/* Monto Pagado */}
-                                        <div className="flex items-center justify-between text-sm dark:text-gray-300">
-                                            <span className="text-gray-700 dark:text-gray-300">Monto Pagado:</span>
-                                            <span className="font-medium text-gray-900 dark:text-white">
+                                        <div className="flex items-center justify-between text-sm dark:text-neutral-300">
+                                            <span className="text-neutral-700 dark:text-neutral-300">Monto Pagado:</span>
+                                            <span className="font-medium text-neutral-900 dark:text-white">
                                                 {formatCurrencyMinimalDecimals(montoPagado)}
                                             </span>
                                         </div>
@@ -2377,10 +2377,10 @@ export default function VentaForm() {
                 )}
 
                 {/* Acciones */}
-                <div className="flex justify-end space-x-3">
+                <div className="sticky bottom-0 z-10 -mx-2 flex items-center justify-end gap-2 border-t border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/90">
                     <Link
                         href="/ventas"
-                        className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-300 dark:hover:bg-zinc-700"
+                        className="inline-flex items-center rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
                     >
                         Cancelar
                     </Link>
@@ -2389,7 +2389,7 @@ export default function VentaForm() {
                     <button
                         type="button"
                         onClick={limpiarBorrador}
-                        className="inline-flex items-center rounded-md border border-gray-300 bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-300 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600 dark:focus:ring-offset-gray-900"
+                        className="inline-flex items-center rounded-md border border-neutral-300 bg-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-300 focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 focus:outline-none dark:border-neutral-600 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600 dark:focus:ring-offset-neutral-900"
                         title="Limpiar el borrador de venta guardado en localStorage"
                     >
                         🗑️ Limpiar
@@ -2399,7 +2399,7 @@ export default function VentaForm() {
                     {/* <button
                         type="button"
                         onClick={refrescarDatos}
-                        className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-600 dark:hover:bg-blue-900/50 dark:focus:ring-offset-gray-900 transition-colors"
+                        className="inline-flex items-center px-4 py-2 text-sm font-medium text-neutral-700 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-600 dark:hover:bg-blue-900/50 dark:focus:ring-offset-neutral-900 transition-colors"
                         title="Refrescar datos desde el servidor (si cambió es_farmacia en Empresa)"
                     >
                         🔄 Refrescar datos
@@ -2415,10 +2415,10 @@ export default function VentaForm() {
                             <button
                                 type="submit"
                                 disabled={buttonDisabled}
-                                className={`inline-flex items-center rounded-md border border-transparent px-4 py-2 text-sm font-medium text-white transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-gray-900 ${
+                                className={`inline-flex items-center rounded-md border border-transparent px-4 py-2 text-sm font-medium text-white transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-neutral-900 ${
                                     !stockValido && !isCreditoPayment
                                         ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                                        : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
+                                        : 'bg-neutral-900 hover:bg-neutral-800 focus:ring-neutral-500 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200'
                                 }`}
                             >
                                 {isSubmitting
@@ -2453,24 +2453,24 @@ export default function VentaForm() {
             {/* ✅ NUEVO: Modal de confirmación para limpiar borrador */}
             {showClearDraftConfirm && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/60">
-                    <div className="bg-white dark:bg-zinc-800 rounded-lg shadow-lg max-w-sm w-full mx-4 p-6">
+                    <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-lg max-w-sm w-full mx-4 p-6">
                         <div className="flex items-center gap-3 mb-4">
                             <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center">
                                 <span className="text-2xl">⚠️</span>
                             </div>
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                            <h3 className="text-lg font-semibold text-neutral-900 dark:text-white">
                                 ¿Limpiar borrador?
                             </h3>
                         </div>
 
-                        <p className="text-gray-600 dark:text-gray-400 mb-6">
+                        <p className="text-neutral-600 dark:text-neutral-400 mb-6">
                             Se eliminará el borrador guardado en localStorage. <strong>Esta acción no se puede deshacer.</strong>
                         </p>
 
                         <div className="flex gap-3 justify-end">
                             <button
                                 onClick={() => setShowClearDraftConfirm(false)}
-                                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-zinc-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors font-medium"
+                                className="px-4 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors font-medium"
                             >
                                 Cancelar
                             </button>

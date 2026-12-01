@@ -108,15 +108,15 @@ export function NavMain({ items }: NavMainProps) {
                                 onClick={hasChildren ? () => toggleExpanded(item.title) : undefined}
                                 className={cn(
                                     // Base styles
-                                    "group relative flex items-center justify-between w-full px-3 py-2.5 rounded-lg",
+                                    "group relative flex items-center justify-between w-full px-2.5 py-1.5 rounded-md",
                                     "transition-all duration-200 ease-out",
                                     // Hover state
                                     "hover:bg-sidebar-accent/50 dark:hover:bg-sidebar-accent/40",
-                                    // Active state with better visual feedback
+                                    // Active state: fondo tenue + barra negra a la izquierda
                                     itemActive && cn(
-                                        "bg-sidebar-accent/15 dark:bg-sidebar-accent/20",
-                                        "border-l-3 border-l-blue-500 dark:border-l-blue-400",
-                                        "text-sidebar-accent-foreground font-semibold"
+                                        "bg-slate-900/5 dark:bg-white/5",
+                                        "font-semibold text-sidebar-accent-foreground",
+                                        "before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-slate-900 dark:before:bg-slate-100"
                                     ),
                                     hasChildren && "cursor-pointer"
                                 )}
@@ -131,13 +131,13 @@ export function NavMain({ items }: NavMainProps) {
                                                     "flex-shrink-0 h-5 w-5 rounded-md flex items-center justify-center",
                                                     "transition-all duration-200",
                                                     itemActive
-                                                        ? "bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400"
+                                                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                                                         : "bg-sidebar-foreground/5 dark:bg-sidebar-foreground/10 text-sidebar-foreground/70 dark:text-sidebar-foreground/60"
                                                 )}>
                                                     <item.icon className="h-4 w-4" />
                                                 </div>
                                             )}
-                                            <span className="truncate text-sm font-medium">{item.title}</span>
+                                            <span className="truncate text-xs font-medium">{item.title}</span>
                                         </div>
                                         <div className={cn(
                                             "flex-shrink-0 transition-transform duration-300",
@@ -159,13 +159,13 @@ export function NavMain({ items }: NavMainProps) {
                                                 "flex-shrink-0 h-5 w-5 rounded-md flex items-center justify-center",
                                                 "transition-all duration-200",
                                                 isActive(item.href)
-                                                    ? "bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400"
+                                                    ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                                                     : "bg-sidebar-foreground/5 dark:bg-sidebar-foreground/10 text-sidebar-foreground/70 dark:text-sidebar-foreground/60"
                                             )}>
                                                 <item.icon className="h-4 w-4" />
                                             </div>
                                         )}
-                                        <span className="truncate text-sm font-medium">{item.title}</span>
+                                        <span className="truncate text-xs font-medium">{item.title}</span>
                                     </Link>
                                 ) : (
                                     <div className="flex items-center gap-3 w-full min-w-0 opacity-50 cursor-not-allowed">
@@ -197,8 +197,8 @@ export function NavMain({ items }: NavMainProps) {
                                                     child.href && "hover:bg-sidebar-accent/40 dark:hover:bg-sidebar-accent/30",
                                                     // Active
                                                     child.href && isActive(child.href) && cn(
-                                                        "bg-blue-50 dark:bg-blue-900/20",
-                                                        "text-blue-600 dark:text-blue-400",
+                                                        "bg-slate-900/5 dark:bg-white/5",
+                                                        "text-slate-900 dark:text-slate-100",
                                                         "font-semibold"
                                                     ),
                                                     child.href && !isActive(child.href) && "text-sidebar-foreground/70 dark:text-sidebar-foreground/60",
@@ -214,13 +214,13 @@ export function NavMain({ items }: NavMainProps) {
                                                         {child.icon && (
                                                             <child.icon className={cn(
                                                                 "h-3.5 w-3.5 flex-shrink-0",
-                                                                isActive(child.href) ? "text-blue-600 dark:text-blue-400" : "text-sidebar-foreground/50 dark:text-sidebar-foreground/40"
+                                                                isActive(child.href) ? "text-slate-900 dark:text-slate-100" : "text-sidebar-foreground/50 dark:text-sidebar-foreground/40"
                                                             )} />
                                                         )}
                                                         {!child.icon && (
                                                             <div className={cn(
                                                                 "h-2 w-2 rounded-full flex-shrink-0",
-                                                                isActive(child.href) ? "bg-blue-600 dark:bg-blue-400" : "bg-sidebar-foreground/30 dark:bg-sidebar-foreground/20"
+                                                                isActive(child.href) ? "bg-slate-900 dark:bg-slate-100" : "bg-sidebar-foreground/30 dark:bg-sidebar-foreground/20"
                                                             )} />
                                                         )}
                                                         <span className="truncate">{child.title}</span>

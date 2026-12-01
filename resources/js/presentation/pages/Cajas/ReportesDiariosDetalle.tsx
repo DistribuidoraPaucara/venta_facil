@@ -346,7 +346,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
         }
 
         return (
-            <Badge className="border-gray-300 bg-gray-100 text-gray-800 dark:border-gray-700 dark:bg-gray-900/30 dark:text-gray-300">
+            <Badge className="border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-300">
                 ⚪ {mov.venta.estado_documento.nombre}
             </Badge>
         );
@@ -538,13 +538,13 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
         const Icono = !activo ? ArrowUpDown : orden.direccion === 'asc' ? ArrowUp : ArrowDown;
         return (
             <TableHead
-                className={`font-semibold dark:text-gray-300 ${className}`}
+                className={`font-semibold dark:text-slate-300 ${className}`}
                 aria-sort={activo ? (orden.direccion === 'asc' ? 'ascending' : 'descending') : 'none'}
             >
                 <button
                     type="button"
                     onClick={() => cambiarOrden(campo)}
-                    className={`inline-flex items-center gap-1 hover:text-gray-900 dark:hover:text-white ${activo ? 'text-gray-900 dark:text-white' : ''}`}
+                    className={`inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white ${activo ? 'text-slate-900 dark:text-slate-100' : ''}`}
                 >
                     {etiqueta}
                     <Icono className={`h-3.5 w-3.5 ${activo ? '' : 'opacity-40'}`} />
@@ -616,8 +616,8 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                     {/* Header */}
                     <div className="flex items-center justify-between gap-2">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Cierre de Caja #{cierre.id}</h1>
-                            <p className="mt-2 text-gray-600 dark:text-gray-400">
+                            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Cierre de Caja #{cierre.id}</h1>
+                            <p className="mt-2 text-slate-600 dark:text-slate-400">
                                 {cierre.caja.nombre} • Apertura #{cierre.apertura_caja_id}
                             </p>
                         </div>
@@ -633,19 +633,19 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                     {/* Información General */}
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                         {/* Apertura */}
-                        <Card className="border p-2 dark:border-slate-700 dark:bg-slate-800">
+                        <Card className="rounded-md border border-slate-200 p-3 dark:border-slate-800 dark:bg-slate-900">
                             <div className="space-y-1">
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Apertura #{cierre.apertura_caja_id}</h3>
+                                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Apertura #{cierre.apertura_caja_id}</h3>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Fecha/Hora</p>
-                                    <p className="mt-1 text-base font-semibold text-gray-900 dark:text-white">
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Fecha/Hora</p>
+                                    <p className="mt-1 text-base font-semibold text-slate-900 dark:text-slate-100">
                                         {format(parseISO(cierre.fecha_apertura), 'dd/MM/yyyy HH:mm:ss', {
                                             locale: es,
                                         })}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Monto de Apertura</p>
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Monto de Apertura</p>
                                     <p className="mt-1 text-lg font-bold text-blue-600 dark:text-blue-400">
                                         Bs. {Number(cierre.monto_apertura).toFixed(2)}
                                     </p>
@@ -654,25 +654,25 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                         </Card>
 
                         {/* Cierre */}
-                        <Card className="border p-2 dark:border-slate-700 dark:bg-slate-800">
+                        <Card className="rounded-md border border-slate-200 p-3 dark:border-slate-800 dark:bg-slate-900">
                             <div className="space-y-1">
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Cierre</h3>
+                                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Cierre</h3>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Fecha/Hora</p>
-                                    <p className="mt-1 text-base font-semibold text-gray-900 dark:text-white">
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Fecha/Hora</p>
+                                    <p className="mt-1 text-base font-semibold text-slate-900 dark:text-slate-100">
                                         {format(parseISO(cierre.fecha_cierre), 'dd/MM/yyyy HH:mm:ss', {
                                             locale: es,
                                         })}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Ejecutado por</p>
-                                    <p className="mt-1 text-base font-semibold text-gray-900 dark:text-white">{cierre.usuario.name}</p>
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Ejecutado por</p>
+                                    <p className="mt-1 text-base font-semibold text-slate-900 dark:text-slate-100">{cierre.usuario.name}</p>
                                 </div>
                                 {cierre.observaciones && (
                                     <div>
-                                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Observaciones</p>
-                                        <p className="mt-1 text-sm whitespace-pre-line text-gray-900 dark:text-white">{cierre.observaciones}</p>
+                                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Observaciones</p>
+                                        <p className="mt-1 text-sm whitespace-pre-line text-slate-900 dark:text-slate-100">{cierre.observaciones}</p>
                                     </div>
                                 )}
                             </div>
@@ -681,11 +681,11 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
 
                     {/* Resumen de Montos */}
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                        <Card className="border p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Monto Esperado</p>
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">Bs. {Number(cierre.monto_esperado).toFixed(2)}</p>
+                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Monto Esperado</p>
+                            <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">Bs. {Number(cierre.monto_esperado).toFixed(2)}</p>
                             {datosResumen?.esperadoEfectivo !== undefined && (
-                                <div className="mt-1 space-y-0.5 text-xs text-gray-600 dark:text-gray-400">
+                                <div className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
                                     <div className="flex justify-between">
                                         <span>💵 Efectivo</span>
                                         <span className="font-medium">Bs. {Number(datosResumen.esperadoEfectivo).toFixed(2)}</span>
@@ -706,15 +706,15 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                             )}
                         </Card>
 
-                        <Card className="border p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Monto Real</p>
-                            <p className="text-2xl font-bold text-green-600 dark:text-green-400">Bs. {Number(cierre.monto_real).toFixed(2)}</p>
+                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Monto Real</p>
+                            <p className="text-xl font-semibold tabular-nums text-green-600 dark:text-green-400">Bs. {Number(cierre.monto_real).toFixed(2)}</p>
                         </Card>
 
-                        <Card className="border p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Diferencia</p>
+                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Diferencia</p>
                             <p
-                                className={`text-2xl font-bold ${
+                                className={`text-xl font-semibold tabular-nums ${
                                     cierre.diferencia === 0 ? 'text-green-600 dark:text-green-400' : 'text-orange-600 dark:text-orange-400'
                                 }`}
                             >
@@ -722,18 +722,18 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                             </p>
                         </Card>
 
-                        <Card className="border p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Movimientos</p>
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">{movimientosFiltrados.length}</p>
+                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Movimientos</p>
+                            <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">{movimientosFiltrados.length}</p>
                         </Card>
                     </div>
 
                     {/* Panel de Filtros Mejorado */}
-                    <Card className="border p-2 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                    <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Filtros Avanzados</h3>
-                                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Filtros Avanzados</h3>
+                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                     Mostrando <span className="font-bold text-blue-600 dark:text-blue-400">{movimientosFiltrados.length}</span> de{' '}
                                     {movimientos.length} movimientos
                                 </p>
@@ -827,7 +827,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                             <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
                                 {/* Búsqueda por documento */}
                                 <div>
-                                    <label className="mb-2 block flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                    <label className="mb-2 block flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
                                         <Search className="h-4 w-4 text-blue-500" />
                                         Buscar por Documento
                                     </label>
@@ -836,16 +836,16 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         placeholder="Ej: FA-001, PC-123, NC-456..."
                                         value={busqueda}
                                         onChange={(e) => setBusqueda(e.target.value)}
-                                        className="w-full rounded-lg border-2 border-gray-200 px-4 py-2 text-sm transition focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:focus:border-blue-400"
+                                        className="h-8 w-full rounded-md border-2 border-slate-200 px-2.5 text-sm transition focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:border-blue-400"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="mb-2 block text-sm font-semibold text-gray-700 dark:text-gray-300">Tipo de Operación</label>
+                                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Tipo de Operación</label>
                                     <select
                                         value={tipoSeleccionado}
                                         onChange={(e) => setTipoSeleccionado(e.target.value)}
-                                        className="w-full rounded border border-gray-300 px-3 py-2 text-sm transition focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:focus:ring-blue-400"
+                                        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm transition focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:ring-blue-400"
                                     >
                                         <option value="">Todos</option>
                                         {tipos_operacion.map((tipo) => (
@@ -859,11 +859,11 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                 {/* Filtro por tipo de pago */}
                                 {tipos_pago.length > 0 && (
                                     <div>
-                                        <label className="mb-2 block text-sm font-semibold text-gray-700 dark:text-gray-300">💳 Tipo de Pago</label>
+                                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">💳 Tipo de Pago</label>
                                         <select
                                             value={tipoPagoSeleccionado}
                                             onChange={(e) => setTipoPagoSeleccionado(e.target.value === '' ? '' : Number(e.target.value))}
-                                            className="w-full rounded border border-gray-300 px-3 py-2 text-sm transition focus:ring-2 focus:ring-purple-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:focus:ring-purple-400"
+                                            className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm transition focus:ring-2 focus:ring-purple-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:ring-purple-400"
                                         >
                                             <option value="">Todos</option>
                                             {tipos_pago.map((tipo) => (
@@ -877,11 +877,11 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
 
                                 {/* Filtro por estado de venta */}
                                 <div>
-                                    <label className="mb-2 block text-sm font-semibold text-gray-700 dark:text-gray-300">Estado de Venta</label>
+                                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Estado de Venta</label>
                                     <select
                                         value={filtroEstadoVenta}
                                         onChange={(e) => setFiltroEstadoVenta(e.target.value)}
-                                        className="w-full rounded border border-gray-300 px-3 py-2 text-sm transition focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:focus:ring-blue-400"
+                                        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm transition focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:ring-blue-400"
                                     >
                                         <option value="">📋 Todas</option>
                                         <option value="aprobadas">✅ Aprobadas</option>
@@ -894,18 +894,18 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
 
                     {/* Totales Filtrados */}
                     {tieneFiltrantes && (
-                        <Card className="border p-6 dark:border-slate-700 dark:bg-slate-800">
+                        <Card className="rounded-md border border-slate-200 p-3 dark:border-slate-800 dark:bg-slate-900">
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <div className="rounded-lg bg-green-50 p-4 dark:bg-green-900/20">
+                                <div className="rounded-md bg-green-50 p-3 dark:bg-green-900/20">
                                     <p className="text-xs font-medium tracking-wide text-green-700 uppercase dark:text-green-400">Ingresos</p>
-                                    <p className="mt-2 text-2xl font-bold text-green-600 dark:text-green-400">Bs. {totalIngresos.toFixed(2)}</p>
+                                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-green-600 dark:text-green-400">Bs. {totalIngresos.toFixed(2)}</p>
                                 </div>
-                                <div className="rounded-lg bg-red-50 p-4 dark:bg-red-900/20">
+                                <div className="rounded-md bg-red-50 p-3 dark:bg-red-900/20">
                                     <p className="text-xs font-medium tracking-wide text-red-700 uppercase dark:text-red-400">Egresos</p>
-                                    <p className="mt-2 text-2xl font-bold text-red-600 dark:text-red-400">Bs. {totalEgresos.toFixed(2)}</p>
+                                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-red-600 dark:text-red-400">Bs. {totalEgresos.toFixed(2)}</p>
                                 </div>
                                 <div
-                                    className={`rounded-lg p-4 ${totalNeto >= 0 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}
+                                    className={`rounded-md p-3 ${totalNeto >= 0 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}
                                 >
                                     <p
                                         className={`text-xs font-medium tracking-wide uppercase ${totalNeto >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
@@ -913,17 +913,17 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         Neto
                                     </p>
                                     <p
-                                        className={`mt-2 text-2xl font-bold ${
+                                        className={`mt-0.5 text-xl font-semibold tabular-nums ${
                                             totalNeto >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                                         }`}
                                     >
                                         Bs. {totalNeto.toFixed(2)}
                                     </p>
                                 </div>
-                                <div className="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
+                                <div className="rounded-md bg-blue-50 p-3 dark:bg-blue-900/20">
                                     <p className="text-xs font-medium tracking-wide text-blue-700 uppercase dark:text-blue-400">Movimientos</p>
-                                    <p className="mt-2 text-2xl font-bold text-blue-600 dark:text-blue-400">{movimientosFiltrados.length}</p>
-                                    <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-blue-600 dark:text-blue-400">{movimientosFiltrados.length}</p>
+                                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
                                         {movimientosFiltrados.length === 1 ? 'movimiento' : 'movimientos'}
                                     </p>
                                 </div>
@@ -933,7 +933,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
 
                     {/* Selector de vista */}
                     <div className="flex items-center gap-2">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">Ver por:</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400">Ver por:</span>
                         <div className="inline-flex rounded-lg border p-0.5 dark:border-slate-700" role="group" aria-label="Vista de la tabla">
                             {(['movimientos', 'ventas'] as const).map((opcion) => (
                                 <button
@@ -944,7 +944,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                     className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${
                                         vista === opcion
                                             ? 'bg-blue-600 text-white dark:bg-blue-700'
-                                            : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-slate-700'
+                                            : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
                                     }`}
                                 >
                                     {opcion === 'movimientos' ? 'Movimientos' : 'Ventas'}
@@ -954,9 +954,9 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                     </div>
 
                     {/* Tabla de Movimientos / Ventas */}
-                    <div className="overflow-hidden rounded-lg border shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                    <div className="overflow-hidden rounded-md border border-slate-200 dark:border-slate-800 dark:bg-slate-900">
                         {vista === 'ventas' ? (
-                            <Table>
+                            <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
                                 <TableHeader>
                                     <TableRow className="dark:border-slate-700 dark:bg-slate-900">
                                         {encabezadoOrdenable('venta', 'Venta')}
@@ -964,7 +964,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         {encabezadoOrdenable('usuario', 'Usuario')}
                                         {encabezadoOrdenable('total', 'Total venta', 'text-right')}
                                         {mediosDePago.map((medio) => (
-                                            <TableHead key={medio} className="text-right font-semibold dark:text-gray-300">
+                                            <TableHead key={medio} className="text-right font-semibold dark:text-slate-300">
                                                 {medio}
                                             </TableHead>
                                         ))}
@@ -983,10 +983,10 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                     title={!cuadra ? 'Lo recibido menos el cambio no coincide con el total de la venta' : undefined}
                                                     className={`transition-colors dark:border-slate-700 ${
                                                         v.anulada
-                                                            ? 'text-gray-400 dark:text-gray-500'
+                                                            ? 'text-slate-400 dark:text-slate-500'
                                                             : !cuadra
                                                               ? 'border-l-4 border-l-red-500 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30'
-                                                              : 'dark:text-gray-300 dark:hover:bg-slate-700'
+                                                              : 'dark:text-slate-300 dark:hover:bg-slate-700'
                                                     }`}
                                                 >
                                                     <TableCell className="text-xs">
@@ -1010,7 +1010,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                             {v.pagos[medio] ? (
                                                                 `Bs. ${v.pagos[medio].toFixed(2)}`
                                                             ) : (
-                                                                <span className="text-gray-400">—</span>
+                                                                <span className="text-slate-400">—</span>
                                                             )}
                                                         </TableCell>
                                                     ))}
@@ -1019,7 +1019,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                         {v.cambio > 0 ? (
                                                             <span className="text-amber-600 dark:text-amber-400">Bs. {v.cambio.toFixed(2)}</span>
                                                         ) : (
-                                                            <span className="text-gray-400">—</span>
+                                                            <span className="text-slate-400">—</span>
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-center">
@@ -1038,7 +1038,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         <TableRow className="dark:border-slate-700">
                                             <TableCell
                                                 colSpan={7 + mediosDePago.length}
-                                                className="py-8 text-center text-gray-500 dark:text-gray-400"
+                                                className="py-6 text-center text-slate-500 dark:text-slate-400"
                                             >
                                                 No hay ventas que coincidan con los filtros seleccionados
                                             </TableCell>
@@ -1047,11 +1047,11 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
 
                                     {/* Totales de ventas vigentes (todas las páginas, sin anuladas) */}
                                     {ventasFiltradas.length > 0 && (
-                                        <TableRow className="bg-gray-50 font-semibold dark:border-slate-700 dark:bg-slate-900 dark:text-gray-200">
+                                        <TableRow className="bg-slate-50 font-semibold dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                                             <TableCell colSpan={3}>
                                                 Totales ({ventasFiltradas.filter((v) => !v.anulada).length} ventas vigentes)
                                                 {totalesVentas.porMedio['Efectivo'] !== undefined && totalesVentas.cambio > 0 && (
-                                                    <div className="text-xs font-normal text-gray-500 dark:text-gray-400">
+                                                    <div className="text-xs font-normal text-slate-500 dark:text-slate-400">
                                                         Efectivo neto (efectivo − cambio): Bs.{' '}
                                                         {(totalesVentas.porMedio['Efectivo'] - totalesVentas.cambio).toFixed(2)}
                                                     </div>
@@ -1071,7 +1071,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                 </TableBody>
                             </Table>
                         ) : (
-                            <Table>
+                            <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
                                 <TableHeader>
                                     <TableRow className="dark:border-slate-700 dark:bg-slate-900">
                                         {encabezadoOrdenable('id', 'ID')}
@@ -1080,15 +1080,15 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         {encabezadoOrdenable('tipo', 'Tipo de Operación')}
                                         {encabezadoOrdenable('documento', 'Documento')}
                                         {encabezadoOrdenable('tipo_pago', 'Tipo de Pago')}
-                                        {/* <TableHead className="font-semibold dark:text-gray-300">Cliente</TableHead> */}
+                                        {/* <TableHead className="font-semibold dark:text-slate-300">Cliente</TableHead> */}
                                         {encabezadoOrdenable('monto', 'Monto', 'text-right')}
-                                        {/* <TableHead className="text-right font-semibold dark:text-gray-300">Total Venta</TableHead> */}
-                                        {/* <TableHead className="text-right font-semibold dark:text-gray-300">Monto Pagado</TableHead> */}
-                                        {/* <TableHead className="text-right font-semibold dark:text-gray-300">Monto Pendiente</TableHead> */}
-                                        {/* <TableHead className="font-semibold dark:text-gray-300">Detalles de Pago</TableHead> */}
-                                        {/* <TableHead className="font-semibold dark:text-gray-300">Estado Venta</TableHead> */}
-                                        {/* <TableHead className="font-semibold dark:text-gray-300">Observaciones</TableHead> */}
-                                        <TableHead className="text-center font-semibold dark:text-gray-300">Acciones</TableHead>
+                                        {/* <TableHead className="text-right font-semibold dark:text-slate-300">Total Venta</TableHead> */}
+                                        {/* <TableHead className="text-right font-semibold dark:text-slate-300">Monto Pagado</TableHead> */}
+                                        {/* <TableHead className="text-right font-semibold dark:text-slate-300">Monto Pendiente</TableHead> */}
+                                        {/* <TableHead className="font-semibold dark:text-slate-300">Detalles de Pago</TableHead> */}
+                                        {/* <TableHead className="font-semibold dark:text-slate-300">Estado Venta</TableHead> */}
+                                        {/* <TableHead className="font-semibold dark:text-slate-300">Observaciones</TableHead> */}
+                                        <TableHead className="text-center font-semibold dark:text-slate-300">Acciones</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1107,12 +1107,12 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                         : 'dark:hover:bg-slate-700'
                                                 }`}
                                             >
-                                                <TableCell className="text-sm dark:text-gray-300">{mov.id}</TableCell>
-                                                <TableCell className="text-xs dark:text-gray-300">
+                                                <TableCell className="text-[13px] dark:text-slate-300">{mov.id}</TableCell>
+                                                <TableCell className="text-xs dark:text-slate-300">
                                                     {format(parseISO(mov.fecha), 'dd/MM/yyyy HH:mm:ss', { locale: es })}
                                                 </TableCell>
-                                                <TableCell className="dark:text-gray-300">{mov.usuario.name}</TableCell>
-                                                <TableCell className="dark:text-gray-300">
+                                                <TableCell className="dark:text-slate-300">{mov.usuario.name}</TableCell>
+                                                <TableCell className="dark:text-slate-300">
                                                     <Badge
                                                         variant={mov.monto > 0 ? 'default' : 'secondary'}
                                                         className={
@@ -1126,7 +1126,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                         {mov.tipo_operacion.nombre}
                                                     </Badge>
                                                 </TableCell>
-                                                <TableCell className="text-xs dark:text-gray-300">
+                                                <TableCell className="text-xs dark:text-slate-300">
                                                     {ventaIdDe(mov) ? (
                                                         <a
                                                             href={`/ventas/${ventaIdDe(mov)}`}
@@ -1141,7 +1141,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                         mov.numero_documento
                                                     )}
                                                 </TableCell>
-                                                <TableCell className="text-xs dark:text-gray-300">
+                                                <TableCell className="text-xs dark:text-slate-300">
                                                     {mov.tipo_pago ? (
                                                         <Badge
                                                             variant="outline"
@@ -1150,17 +1150,17 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                             💳 {mov.tipo_pago.nombre}
                                                         </Badge>
                                                     ) : (
-                                                        <span className="text-gray-400">-</span>
+                                                        <span className="text-slate-400">-</span>
                                                     )}
                                                 </TableCell>
-                                                {/* <TableCell className="text-sm dark:text-gray-300">{mov.venta?.cliente?.nombre || '-'}</TableCell> */}
+                                                {/* <TableCell className="text-[13px] dark:text-slate-300">{mov.venta?.cliente?.nombre || '-'}</TableCell> */}
                                                 <TableCell
                                                     className={`text-right font-semibold ${
                                                         mov.monto > 0
                                                             ? 'text-green-600 dark:text-green-400'
                                                             : mov.monto < 0
                                                               ? 'text-red-600 dark:text-red-400'
-                                                              : 'text-gray-900 dark:text-white'
+                                                              : 'text-slate-900 dark:text-slate-100'
                                                     }`}
                                                 >
                                                     {mov.monto > 0 ? '+' : ''}
@@ -1172,7 +1172,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                             : undefined;
                                                         if (!resumen) return null;
                                                         return (
-                                                            <div className="mt-0.5 text-[11px] font-normal text-gray-500 dark:text-gray-400">
+                                                            <div className="mt-0.5 text-[11px] font-normal text-slate-500 dark:text-slate-400">
                                                                 Venta Bs. {resumen.total.toFixed(2)}
                                                                 {resumen.cambio > 0 && <> · Cambio Bs. {resumen.cambio.toFixed(2)}</>}
                                                             </div>
@@ -1181,15 +1181,15 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                 </TableCell>
 
                                                 {/* ✅ NUEVO: Total Venta */}
-                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-gray-300">
+                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-slate-300">
                                                 {mov.venta?.total ? `Bs. ${Number(mov.venta.total).toFixed(2)}` : '-'}
                                             </TableCell> */}
                                                 {/* ✅ NUEVO: Monto Pagado */}
-                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-gray-300">
+                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-slate-300">
                                                 {mov.venta?.monto_pagado ? `Bs. ${Number(mov.venta.monto_pagado).toFixed(2)}` : '-'}
                                             </TableCell> */}
                                                 {/* ✅ NUEVO: Monto Pendiente (desde BD) */}
-                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-gray-300">
+                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-slate-300">
                                                 {mov.venta?.monto_pendiente !== undefined && mov.venta?.monto_pendiente !== null ? (
                                                     <span
                                                         className={
@@ -1204,29 +1204,29 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                                     '-'
                                                 )}
                                             </TableCell> */}
-                                                {/* <TableCell className="text-sm dark:text-gray-300">
+                                                {/* <TableCell className="text-[13px] dark:text-slate-300">
                                                 {mov.venta?.detallesPagoVenta && mov.venta.detallesPagoVenta.length > 0 ? (
                                                     <div className="space-y-1">
                                                         {mov.venta.detallesPagoVenta.map((detalle, idx) => (
                                                             <div key={idx} className="flex items-center gap-1">
                                                                 <Badge
                                                                     variant="outline"
-                                                                    className="bg-gray-100 px-2 py-0 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                                                                    className="bg-slate-100 px-2 py-0 text-xs text-slate-700 dark:bg-slate-700 dark:text-slate-300"
                                                                 >
                                                                     {detalle.tipoPago?.nombre || 'Sin tipo'}
                                                                 </Badge>
-                                                                <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">
+                                                                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                                                                     Bs. {Number(detalle.monto).toFixed(2)}
                                                                 </span>
                                                             </div>
                                                         ))}
                                                     </div>
                                                 ) : (
-                                                    <span className="text-gray-400">-</span>
+                                                    <span className="text-slate-400">-</span>
                                                 )}
                                             </TableCell> */}
-                                                {/* <TableCell className="text-sm dark:text-gray-300">{getEstadoVentaBadge(mov) || '-'}</TableCell> */}
-                                                {/* <TableCell className="text-xs dark:text-gray-300">{mov.observaciones || '-'}</TableCell> */}
+                                                {/* <TableCell className="text-[13px] dark:text-slate-300">{getEstadoVentaBadge(mov) || '-'}</TableCell> */}
+                                                {/* <TableCell className="text-xs dark:text-slate-300">{mov.observaciones || '-'}</TableCell> */}
                                                 <TableCell className="text-center">
                                                     <div className="flex items-center justify-center gap-2">
                                                         {/* Botón de Ver Detalles de Venta */}
@@ -1268,7 +1268,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         ))
                                     ) : (
                                         <TableRow className="dark:border-slate-700">
-                                            <TableCell colSpan={15} className="py-8 text-center text-gray-500 dark:text-gray-400">
+                                            <TableCell colSpan={15} className="py-6 text-center text-slate-500 dark:text-slate-400">
                                                 No hay movimientos que coincidan con los filtros seleccionados
                                             </TableCell>
                                         </TableRow>
@@ -1280,7 +1280,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                         {/* Paginación */}
                         {totalFilas > 0 && (
                             <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
-                                <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                                     <span>
                                         {inicioPagina + 1}–{Math.min(inicioPagina + porPagina, totalFilas)} de {totalFilas}{' '}
                                         {vista === 'ventas' ? 'ventas' : 'movimientos'}
@@ -1292,7 +1292,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                             setPagina(1);
                                         }}
                                         aria-label="Filas por página"
-                                        className="rounded border border-gray-300 bg-white px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-gray-200"
+                                        className="h-7 rounded-md border border-slate-300 bg-white px-2 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
                                     >
                                         {[10, 25, 50, 100].map((n) => (
                                             <option key={n} value={n}>
@@ -1321,7 +1321,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </Button>
-                                    <span className="px-2 text-gray-700 dark:text-gray-300">
+                                    <span className="px-2 text-slate-700 dark:text-slate-300">
                                         Página {paginaActual} de {totalPaginas}
                                     </span>
                                     <Button
@@ -1383,19 +1383,19 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
             <Dialog open={isVentaModalOpen} onOpenChange={cerrarModalVenta}>
                 <DialogContent className="max-w-2xl dark:border-slate-700 dark:bg-slate-800">
                     <DialogHeader>
-                        <DialogTitle className="dark:text-white">Detalles de Venta</DialogTitle>
+                        <DialogTitle className="dark:text-slate-100">Detalles de Venta</DialogTitle>
                     </DialogHeader>
 
                     {ventaSeleccionada && (
-                        <div className="space-y-6 py-4">
+                        <div className="space-y-3 py-2">
                             {/* Información General */}
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Número de Venta</p>
-                                    <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{ventaSeleccionada.numero_documento}</p>
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Número de Venta</p>
+                                    <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{ventaSeleccionada.numero_documento}</p>
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Estado</p>
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Estado</p>
                                     <p className="mt-1">
                                         {getEstadoVentaBadge({
                                             venta: ventaSeleccionada,
@@ -1406,23 +1406,23 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                             </div>
 
                             {/* Montos */}
-                            <div className="grid grid-cols-3 gap-4 rounded-lg bg-gray-50 p-4 dark:bg-slate-900/50">
+                            <div className="grid grid-cols-3 gap-4 rounded-lg bg-slate-50 p-4 dark:bg-slate-900/50">
                                 <div>
-                                    <p className="text-xs font-medium text-gray-600 uppercase dark:text-gray-400">Total</p>
-                                    <p className="mt-2 text-xl font-bold text-gray-900 dark:text-white">
+                                    <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Total</p>
+                                    <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                         Bs. {Number(ventaSeleccionada.total ?? 0).toFixed(2)}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-medium text-gray-600 uppercase dark:text-gray-400">Pagado</p>
-                                    <p className="mt-2 text-xl font-bold text-green-600 dark:text-green-400">
+                                    <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Pagado</p>
+                                    <p className="mt-0.5 text-lg font-semibold tabular-nums text-green-600 dark:text-green-400">
                                         Bs. {Number(ventaSeleccionada.monto_pagado ?? 0).toFixed(2)}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-medium text-gray-600 uppercase dark:text-gray-400">Pendiente</p>
+                                    <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Pendiente</p>
                                     <p
-                                        className={`mt-2 text-xl font-bold ${Number(ventaSeleccionada.monto_pendiente ?? 0) > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}
+                                        className={`mt-0.5 text-lg font-semibold tabular-nums ${Number(ventaSeleccionada.monto_pendiente ?? 0) > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}
                                     >
                                         Bs. {Number(ventaSeleccionada.monto_pendiente ?? 0).toFixed(2)}
                                     </p>
@@ -1432,14 +1432,14 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                             {/* Detalles de Pago */}
                             {ventaSeleccionada.detallesPagoVenta && ventaSeleccionada.detallesPagoVenta.length > 0 && (
                                 <div>
-                                    <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Desglose de Pagos</h3>
+                                    <h3 className="mb-2 text-xs font-semibold text-slate-900 dark:text-slate-100">Desglose de Pagos</h3>
                                     <div className="space-y-2">
                                         {ventaSeleccionada.detallesPagoVenta.map((detalle, idx) => (
-                                            <div key={idx} className="flex items-center justify-between rounded bg-gray-50 p-3 dark:bg-slate-900/50">
-                                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                            <div key={idx} className="flex items-center justify-between rounded bg-slate-50 p-3 dark:bg-slate-900/50">
+                                                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
                                                     {detalle.tipoPago?.nombre || 'Sin tipo'}
                                                 </span>
-                                                <span className="font-semibold text-gray-900 dark:text-white">
+                                                <span className="font-semibold text-slate-900 dark:text-slate-100">
                                                     Bs. {Number(detalle.monto).toFixed(2)}
                                                 </span>
                                             </div>
@@ -1451,8 +1451,8 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                             {/* Cliente */}
                             {ventaSeleccionada.cliente && (
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Cliente</p>
-                                    <p className="mt-1 text-gray-900 dark:text-white">{ventaSeleccionada.cliente.nombre}</p>
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Cliente</p>
+                                    <p className="mt-1 text-slate-900 dark:text-slate-100">{ventaSeleccionada.cliente.nombre}</p>
                                 </div>
                             )}
 

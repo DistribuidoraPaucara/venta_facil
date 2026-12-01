@@ -233,7 +233,7 @@ export default function Index(props: CajasIndexProps) {
                 <div className="space-y-2">
                     {/* ✅ NUEVO: Banner si es vista admin */}
                     {esVistaAdmin && (
-                        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+                        <div className="rounded-md border border-blue-200 bg-blue-50 p-2.5 dark:border-blue-800 dark:bg-blue-950/40">
                             <p className="text-sm text-blue-800 dark:text-blue-300">
                                 👤 Visualizando caja de: <strong>{usuarioDestino?.name}</strong> ({usuarioDestino?.email})
                             </p>
@@ -265,26 +265,26 @@ export default function Index(props: CajasIndexProps) {
 
                     {/* Tabs: Movimientos del Día vs Historial de Cajas */}
                     <Tabs value={pestana} onValueChange={cambiarPestana} className="space-y-2">
-                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm">
+                        <div className="rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                             <div className="px-2 pb-0 flex justify-between items-center">
-                                <TabsList className="bg-transparent border-gray-200 dark:border-gray-700">
-                                    <TabsTrigger value="movimientos" className="dark:text-gray-300 dark:hover:text-gray-100">
+                                <TabsList className="bg-transparent border-slate-200 dark:border-slate-700">
+                                    <TabsTrigger value="movimientos" className="text-xs dark:text-slate-300 dark:hover:text-slate-100">
                                         📊 Movimientos del Día
                                     </TabsTrigger>
-                                    <TabsTrigger value="historial" className="dark:text-gray-300 dark:hover:text-gray-100">
+                                    <TabsTrigger value="historial" className="text-xs dark:text-slate-300 dark:hover:text-slate-100">
                                         📋 Historial de Cajas
                                     </TabsTrigger>
                                 </TabsList>
 
                                 {/* ✅ NUEVO: Botones de impresión */}
                                 <div className="flex items-center gap-2">
-                                    <span className="hidden text-xs text-gray-500 sm:inline dark:text-gray-400" title="Se actualiza sola cada 2 minutos">
+                                    <span className="hidden text-xs text-slate-500 sm:inline dark:text-slate-400" title="Se actualiza sola cada 2 minutos">
                                         Actualizado {ultimaActualizacion.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })}
                                     </span>
                                     <button
                                         onClick={actualizarDatos}
                                         disabled={actualizando}
-                                        className="px-3 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg transition disabled:opacity-60 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                                        className="h-8 px-2.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md transition disabled:opacity-60 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
                                         title="Traer los totales y movimientos más recientes"
                                     >
                                         {actualizando ? '⏳ Actualizando…' : '🔄 Actualizar'}
@@ -294,7 +294,7 @@ export default function Index(props: CajasIndexProps) {
                                     {cajaAbiertaHoy && movimientosHoy && movimientosHoy.length > 0 && (
                                         <button
                                             onClick={() => setOutputModal({ isOpen: true, printType: 'movimientos' })}
-                                            className="px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition"
+                                            className="h-8 px-2.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-md transition"
                                         >
                                             📊 Movimientos
                                         </button>
@@ -304,7 +304,7 @@ export default function Index(props: CajasIndexProps) {
                                     {cajaAbiertaHoy?.cierre && (
                                         <button
                                             onClick={() => setOutputModal({ isOpen: true, printType: 'cierre' })}
-                                            className="px-3 py-2 text-sm bg-green-600 hover:bg-green-700 text-white rounded-lg transition"
+                                            className="h-8 px-2.5 text-xs bg-green-600 hover:bg-green-700 text-white rounded-md transition"
                                         >
                                             🔒 Cierre de Caja
                                         </button>
@@ -343,8 +343,8 @@ export default function Index(props: CajasIndexProps) {
                                 />
                             )}
                             {!props.historicoAperturas && (
-                                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 text-center">
-                                    <p className="text-gray-500 dark:text-gray-400">No hay historial de cajas disponible</p>
+                                <div className="rounded-md border border-slate-200 bg-white p-4 text-center dark:border-slate-800 dark:bg-slate-900">
+                                    <p className="text-slate-500 dark:text-slate-400">No hay historial de cajas disponible</p>
                                 </div>
                             )}
                         </TabsContent>
@@ -378,7 +378,7 @@ export default function Index(props: CajasIndexProps) {
             {/* ✅ NUEVO: Diálogo de confirmación para consolidación - Mejorado */}
             <AlertDialog open={showConsolidateDialog} onOpenChange={setShowConsolidateDialog}>
                 <AlertDialogContent className="max-w-2xl max-h-96 overflow-y-auto">
-                    <AlertDialogTitle className="text-xl font-bold">
+                    <AlertDialogTitle className="text-base font-semibold">
                         ✅ Consolidar Cajas de {usuarioDestino?.name}
                     </AlertDialogTitle>
 
@@ -386,10 +386,10 @@ export default function Index(props: CajasIndexProps) {
                         Diálogo de confirmación para consolidar cajas cerradas con estado pendiente
                     </AlertDialogDescription>
 
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                         {/* Información del usuario objetivo y consolidador */}
                         <div className="grid grid-cols-2 gap-3">
-                            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-3">
+                            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-md p-2.5">
                                 <p className="text-xs text-blue-600 dark:text-blue-400 font-semibold mb-1">👤 Caja de Usuario</p>
                                 <p className="text-sm text-blue-800 dark:text-blue-300">
                                     {usuarioDestino?.name}
@@ -398,7 +398,7 @@ export default function Index(props: CajasIndexProps) {
                                     {usuarioDestino?.email}
                                 </p>
                             </div>
-                            <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-3">
+                            <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-md p-2.5">
                                 <p className="text-xs text-purple-600 dark:text-purple-400 font-semibold mb-1">✅ Consolidado por</p>
                                 <p className="text-sm text-purple-800 dark:text-purple-300">
                                     Admin (Tú)
@@ -410,7 +410,7 @@ export default function Index(props: CajasIndexProps) {
                         </div>
 
                         {/* Resumen de cierres */}
-                        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-3">
+                        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-md p-2.5">
                             <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-300">
                                 🔒 Cajas Cerradas Pendiente de Consolidación:
                             </p>
@@ -422,22 +422,22 @@ export default function Index(props: CajasIndexProps) {
                         {/* Detalle de cada cierre pendiente - Mejorado */}
                         {cierresPendientesDetalle.length > 0 && (
                             <div className="space-y-2">
-                                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                                     📋 Detalles de cierres pendientes:
                                 </p>
                                 <div className="space-y-2 max-h-52 overflow-y-auto">
                                     {cierresPendientesDetalle.map((cierre) => (
                                         <div
                                             key={cierre.id}
-                                            className="bg-gray-50 dark:bg-gray-700 rounded p-3 text-xs space-y-2 border-l-4 border-yellow-400"
+                                            className="bg-slate-50 dark:bg-slate-700 rounded p-3 text-xs space-y-2 border-l-4 border-yellow-400"
                                         >
                                             {/* Encabezado: Caja y ID */}
                                             <div className="flex justify-between items-start">
                                                 <div>
-                                                    <span className="font-semibold text-gray-900 dark:text-white">
+                                                    <span className="font-semibold text-slate-900 dark:text-slate-100">
                                                         {cierre.caja_nombre}
                                                     </span>
-                                                    <span className="text-gray-500 dark:text-gray-400 ml-2">
+                                                    <span className="text-slate-500 dark:text-slate-400 ml-2">
                                                         (Apertura #{cierre.id})
                                                     </span>
                                                 </div>
@@ -447,7 +447,7 @@ export default function Index(props: CajasIndexProps) {
                                             </div>
 
                                             {/* Fechas de apertura y cierre */}
-                                            <div className="grid grid-cols-2 gap-2 text-gray-600 dark:text-gray-400">
+                                            <div className="grid grid-cols-2 gap-2 text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                                 <div>
                                                     <span className="font-medium">📅 Abierta:</span> {new Date(cierre.fecha_apertura).toLocaleDateString('es-BO', {
                                                         month: 'short',
@@ -468,12 +468,12 @@ export default function Index(props: CajasIndexProps) {
 
                                             {/* Montos */}
                                             <div className="grid grid-cols-3 gap-2">
-                                                <div className="bg-white dark:bg-gray-600 rounded p-1">
-                                                    <p className="text-gray-600 dark:text-gray-300">💰 Real</p>
+                                                <div className="bg-white dark:bg-slate-600 rounded p-1">
+                                                    <p className="text-slate-600 dark:text-slate-300">💰 Real</p>
                                                     <p className="font-semibold">{bs(cierre.monto_real)}</p>
                                                 </div>
-                                                <div className="bg-white dark:bg-gray-600 rounded p-1">
-                                                    <p className="text-gray-600 dark:text-gray-300">📊 Esperado</p>
+                                                <div className="bg-white dark:bg-slate-600 rounded p-1">
+                                                    <p className="text-slate-600 dark:text-slate-300">📊 Esperado</p>
                                                     <p className="font-semibold">{bs(cierre.monto_esperado)}</p>
                                                 </div>
                                                 <div className={`rounded p-1 ${Number(cierre.diferencia) > 0
@@ -482,7 +482,7 @@ export default function Index(props: CajasIndexProps) {
                                                         ? 'bg-red-100 dark:bg-red-900'
                                                         : 'bg-blue-100 dark:bg-blue-900'
                                                     }`}>
-                                                    <p className="text-gray-600 dark:text-gray-300">Δ Diferencia</p>
+                                                    <p className="text-slate-600 dark:text-slate-300">Δ Diferencia</p>
                                                     <p className={`font-semibold ${Number(cierre.diferencia) > 0
                                                         ? 'text-green-700 dark:text-green-300'
                                                         : Number(cierre.diferencia) < 0
@@ -496,9 +496,9 @@ export default function Index(props: CajasIndexProps) {
 
                                             {/* Observaciones si existen */}
                                             {cierre.observaciones_cierre && (
-                                                <div className="bg-white dark:bg-gray-600 rounded p-2 border-l-2 border-blue-400">
-                                                    <p className="text-gray-600 dark:text-gray-300 font-medium">📝 Notas:</p>
-                                                    <p className="text-gray-700 dark:text-gray-200">{cierre.observaciones_cierre}</p>
+                                                <div className="bg-white dark:bg-slate-600 rounded p-2 border-l-2 border-blue-400">
+                                                    <p className="text-slate-600 dark:text-slate-300 font-medium">📝 Notas:</p>
+                                                    <p className="text-slate-700 dark:text-slate-200">{cierre.observaciones_cierre}</p>
                                                 </div>
                                             )}
                                         </div>
@@ -509,30 +509,30 @@ export default function Index(props: CajasIndexProps) {
 
                         {/* Resumen de totales */}
                         {cierresPendientesDetalle.length > 0 && (
-                            <div className="bg-slate-100 dark:bg-slate-700 rounded-lg p-3">
+                            <div className="bg-slate-100 dark:bg-slate-700 rounded-md p-2.5">
                                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
                                     📊 Resumen Total
                                 </p>
                                 <div className="grid grid-cols-4 gap-2 text-xs">
                                     <div className="text-center">
-                                        <p className="text-slate-600 dark:text-slate-400">Cajas</p>
-                                        <p className="font-bold text-slate-900 dark:text-white">{cierresPendientesDetalle.length}</p>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Cajas</p>
+                                        <p className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">{cierresPendientesDetalle.length}</p>
                                     </div>
                                     <div className="text-center">
-                                        <p className="text-slate-600 dark:text-slate-400">Total Real</p>
-                                        <p className="font-bold text-slate-900 dark:text-white">{bs(totalesPendientes.real)}</p>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Real</p>
+                                        <p className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">{bs(totalesPendientes.real)}</p>
                                     </div>
                                     <div className="text-center">
-                                        <p className="text-slate-600 dark:text-slate-400">Total Esperado</p>
-                                        <p className="font-bold text-slate-900 dark:text-white">{bs(totalesPendientes.esperado)}</p>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Esperado</p>
+                                        <p className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">{bs(totalesPendientes.esperado)}</p>
                                     </div>
                                     <div className="text-center">
-                                        <p className="text-slate-600 dark:text-slate-400">Δ Total</p>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Δ Total</p>
                                         <p className={`font-bold ${totalesPendientes.diferencia > 0
                                             ? 'text-green-600'
                                             : totalesPendientes.diferencia < 0
                                                 ? 'text-red-600'
-                                                : 'text-slate-900 dark:text-white'
+                                                : 'text-slate-900 dark:text-slate-100'
                                             }`}>
                                             {totalesPendientes.diferencia > 0 ? '+' : ''}{bs(totalesPendientes.diferencia)}
                                         </p>
@@ -542,7 +542,7 @@ export default function Index(props: CajasIndexProps) {
                         )}
 
                         {/* Advertencia */}
-                        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-3">
+                        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-md p-2.5">
                             <p className="text-xs font-semibold text-red-800 dark:text-red-300">
                                 ⚠️ Advertencia:
                             </p>
@@ -552,7 +552,7 @@ export default function Index(props: CajasIndexProps) {
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-3 pt-4">
+                    <div className="flex justify-end gap-2 pt-3">
                         <AlertDialogCancel disabled={isConsolidating}>
                             Cancelar
                         </AlertDialogCancel>

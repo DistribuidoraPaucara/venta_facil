@@ -435,8 +435,14 @@ class InventarioController extends Controller
             })
             ->whereHas('producto', function ($q) {
                 $q->where('activo', true);
-            })
-            ->orderBy('fecha_vencimiento');
+            });
+
+        // Orden: columna y dirección (lista blanca; por defecto vencimiento ascendente)
+        $orden = (string) $request->string('orden', 'vencimiento');
+        if (! in_array($orden, ['vencimiento', 'producto', 'almacen', 'stock'], true)) {
+            $orden = 'vencimiento';
+        }
+        $direccion = $request->string('direccion', 'asc')->toString() === 'desc' ? 'desc' : 'asc';
 
         // Filtro por almacén
         if ($almacenId) {
@@ -466,9 +472,32 @@ class InventarioController extends Controller
             $query->where('cantidad', '>', 0);
         }
 
-        $stocks = $query->get()
-            ->map(function ($stock) {
-                $diasParaVencer = now()->diffInDays($stock->fecha_vencimiento, false);
+        // Contadores globales por estado: mismos filtros que la lista, sin el de estado.
+        // Se calculan sobre la consulta completa (no sobre la página actual).
+        $hoy = now()->startOfDay();
+        $estadisticas = [];
+        foreach (['vencido', 'critico', 'urgente', 'atencion', 'vigente'] as $estadoKey) {
+            $estadisticas[$estadoKey] = $this->aplicarRangoEstado(clone $query, $estadoKey, $hoy)->count();
+        }
+
+        // Filtro por estado en SQL, para que la paginación cuente bien
+        if ($estado && $estado !== 'todos') {
+            $this->aplicarRangoEstado($query, $estado, $hoy);
+        }
+
+        $this->aplicarOrdenVencimientos($query, $orden, $direccion);
+
+        // Paginación: 25 por defecto, opciones acotadas
+        $perPage = $request->integer('per_page', 25);
+        if (! in_array($perPage, [25, 50, 100], true)) {
+            $perPage = 25;
+        }
+
+        $productos = $query->paginate($perPage)
+            ->withQueryString()
+            ->through(function ($stock) use ($hoy) {
+                // Días calculados entre fechas (medianoche a medianoche): no depende de la hora del día
+                $diasParaVencer = (int) round($hoy->diffInDays($stock->fecha_vencimiento, false));
 
                 // Obtener sector desde StockLimite (producto -> stockLimites -> sector)
                 $stockLimiteParaEsteAlmacenSector = $stock->producto->stockLimites
@@ -508,18 +537,12 @@ class InventarioController extends Controller
                     'stock_actual'      => $stock->cantidad,
                     'cantidad_disponible' => $stock->cantidad_disponible,
                     'cantidad_reservada' => $stock->cantidad_reservada,
-                    'fecha_vencimiento' => $stock->fecha_vencimiento,
+                    // Como fecha sola (Y-m-d): sin hora, el navegador no la corre de día según su zona
+                    'fecha_vencimiento' => $stock->fecha_vencimiento?->format('Y-m-d'),
                     'dias_para_vencer'  => $diasParaVencer,
                     'estado_vencimiento' => $this->obtenerEstadoVencimiento($diasParaVencer),
                 ];
             });
-
-        // Filtro por estado
-        if ($estado && $estado !== 'todos') {
-            $stocks = $stocks->filter(function ($stock) use ($estado) {
-                return $stock['estado_vencimiento'] === $estado;
-            });
-        }
 
         // ✅ MODIFICADO: Filtrar almacenes por empresa del usuario autenticado
         $almacenes = Almacen::where('activo', true)
@@ -537,7 +560,8 @@ class InventarioController extends Controller
             ->get(['id', 'nombre']);
 
         return Inertia::render('inventario/control-vencimientos', [
-            'productos' => $stocks->values(),
+            'productos' => $productos,
+            'estadisticas' => $estadisticas,
             'almacenes' => $almacenes,
             'sectores'  => $sectores,
             'filters'   => [
@@ -546,6 +570,9 @@ class InventarioController extends Controller
                 'estado'     => $estado,
                 'busqueda'   => $busqueda,
                 'solo_con_stock' => $soloConStock,
+                'per_page'   => $perPage,
+                'orden'      => $orden,
+                'direccion'  => $direccion,
             ],
         ]);
     }
@@ -553,6 +580,43 @@ class InventarioController extends Controller
     /**
      * Helper: Obtener estado de vencimiento
      */
+    /**
+     * Ordena la lista de control de vencimientos. Sin joins (evita columnas ambiguas):
+     * el nombre de producto y de almacén se toma con subconsultas. $direccion ya viene validada.
+     */
+    private function aplicarOrdenVencimientos($query, string $orden, string $direccion): void
+    {
+        match ($orden) {
+            'producto' => $query->orderByRaw("(SELECT nombre FROM productos WHERE productos.id = stock_productos.producto_id) {$direccion}"),
+            'almacen'  => $query->orderByRaw("(SELECT nombre FROM almacenes WHERE almacenes.id = stock_productos.almacen_id) {$direccion}"),
+            'stock'    => $query->orderBy('stock_productos.cantidad', $direccion),
+            default    => $query->orderBy('stock_productos.fecha_vencimiento', $direccion),
+        };
+
+        // Desempate estable: el paginador necesita un orden total
+        $query->orderBy('stock_productos.id');
+    }
+
+    /**
+     * Restringe la consulta a un estado de vencimiento, usando fechas.
+     * Los rangos coinciden con obtenerEstadoVencimiento():
+     * vencido < hoy · crítico 0-7 · urgente 8-15 · atención 16-30 · vigente > 30 días.
+     */
+    private function aplicarRangoEstado($query, string $estado, \Carbon\Carbon $hoy)
+    {
+        $col = 'fecha_vencimiento';
+        $f = fn (int $dias) => $hoy->copy()->addDays($dias)->toDateString();
+
+        return match ($estado) {
+            'vencido'  => $query->where($col, '<', $hoy->toDateString()),
+            'critico'  => $query->whereBetween($col, [$f(0), $f(7)]),
+            'urgente'  => $query->whereBetween($col, [$f(8), $f(15)]),
+            'atencion' => $query->whereBetween($col, [$f(16), $f(30)]),
+            'vigente'  => $query->where($col, '>', $f(30)),
+            default    => $query,
+        };
+    }
+
     private function obtenerEstadoVencimiento(int $dias): string
     {
         if ($dias < 0) {

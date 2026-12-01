@@ -114,7 +114,7 @@ function DropdownPortal({ ajusteId, inputRef, searchResults, onSelectProduct, vi
 
     return createPortal(
         <div
-            className="absolute z-[9999] overflow-y-auto rounded-md border border-gray-200 bg-white shadow-2xl dark:border-slate-600 dark:bg-slate-700"
+            className="absolute z-[9999] overflow-y-auto rounded-md border border-slate-200 bg-white shadow-2xl dark:border-slate-600 dark:bg-slate-700"
             style={{
                 position: 'fixed',
                 top: `${position.top}px`,
@@ -128,18 +128,18 @@ function DropdownPortal({ ajusteId, inputRef, searchResults, onSelectProduct, vi
                 <div key={grupo.producto_id} className="border-b last:border-b-0 dark:border-slate-600">
                     {/* Encabezado del Producto */}
                     <div
-                        className={`sticky top-0 px-3 py-2 ${grupo.existe_en_almacen ? 'bg-gray-50 dark:bg-slate-600' : 'border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-900/30'
+                        className={`sticky top-0 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide ${grupo.existe_en_almacen ? 'bg-slate-50 dark:bg-slate-600' : 'border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-900/30'
                             }`}
                     >
                         <div className="flex items-center justify-between">
-                            <div className="text-sm font-semibold dark:text-gray-100">{grupo.nombre}</div>
+                            <div className="text-sm font-semibold dark:text-slate-100">{grupo.nombre}</div>
                             {!grupo.existe_en_almacen && (
                                 <span className="rounded bg-amber-100 px-2 py-1 text-xs font-bold text-amber-600 dark:bg-amber-900 dark:text-amber-400">
                                     🆕 NUEVO
                                 </span>
                             )}
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 dark:text-gray-300">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
                             <span>ID: {grupo.producto_id} · SKU: {grupo.sku}</span>
                             {grupo.existe_en_almacen && (
                                 <span>
@@ -159,9 +159,9 @@ function DropdownPortal({ ajusteId, inputRef, searchResults, onSelectProduct, vi
                                 onClick={() => {
                                     onSelectProduct(lote);
                                 }}
-                                className="cursor-pointer px-3 py-2 transition hover:bg-blue-50 dark:hover:bg-slate-500"
+                                className="cursor-pointer px-2.5 py-1.5 text-[13px] transition hover:bg-blue-50 dark:hover:bg-slate-700"
                             >
-                                <div className="space-y-1 text-xs text-gray-700 dark:text-gray-300">
+                                <div className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         {lote.lote ? (
                                             <span className="font-medium text-blue-600 dark:text-blue-400">📋 Lote: {lote.lote}</span>
@@ -171,7 +171,7 @@ function DropdownPortal({ ajusteId, inputRef, searchResults, onSelectProduct, vi
                                             </span>
                                         )}
                                         {formatVencimiento(lote.fecha_vencimiento) && (
-                                            <span className="text-gray-500 dark:text-gray-400">Vence: {formatVencimiento(lote.fecha_vencimiento)}</span>
+                                            <span className="text-slate-500 dark:text-slate-400">Vence: {formatVencimiento(lote.fecha_vencimiento)}</span>
                                         )}
                                     </div>
                                     {grupo.existe_en_almacen ? (
@@ -294,6 +294,16 @@ export default function AjusteTabla() {
 
     // ✅ NUEVOS: Estados para buscador principal (estilo ventas)
     const [mainSearchTerm, setMainSearchTerm] = useState('');
+
+    // Preselección desde la URL (p. ej. desde Control de Vencimientos): ?almacen_id=&buscar=
+    // El efecto de búsqueda exacta de abajo agrega el producto si coincide con un solo lote.
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const almacenUrl = params.get('almacen_id');
+        const buscarUrl = params.get('buscar');
+        if (almacenUrl) setAlmacenSeleccionado(almacenUrl);
+        if (buscarUrl) setMainSearchTerm(buscarUrl);
+    }, []);
     const [mainSearchResults, setMainSearchResults] = useState<any[]>([]);
     const [isSearchingMain, setIsSearchingMain] = useState(false);
     const mainInputRef = useRef<HTMLInputElement>(null);
@@ -943,23 +953,23 @@ export default function AjusteTabla() {
         <AppLayout>
             <Head title="Ajuste de Inventario por Tabla" />
 
-            <div className="space-y-4 p-2">
+            <div className="space-y-3 p-3">
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
 
                 {/* <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-3xl font-bold dark:text-white">Ajuste de Inventario</h1>
-                        <p className="mt-1 text-gray-500 dark:text-gray-400">Realiza ajustes de stock por tabla editable</p>
+                        <p className="mt-1 text-slate-500 dark:text-slate-400">Realiza ajustes de stock por tabla editable</p>
                     </div>
                 </div> */}
 
                 {/* ✅ NUEVO: Buscador Principal - Estilo Ventas */}
-                <div className="rounded-lg bg-white p-6 shadow dark:bg-slate-800 dark:shadow-slate-900">
+                <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                     <div className="space-y-4">
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                             {/* Almacén */}
                             <div>
-                                <label className="mb-2 block text-sm font-medium dark:text-gray-200">Almacén</label>
+                                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Almacén</label>
                                 <Select value={almacenSeleccionado} onValueChange={setAlmacenSeleccionado}>
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Selecciona un almacén" />
@@ -975,17 +985,16 @@ export default function AjusteTabla() {
                             </div>
                             {/* Observación General */}
                             <div>
-                                <label className="mb-2 block text-sm font-medium dark:text-gray-200">📝 Observación General (Opcional)</label>
+                                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Observación General (Opcional)</label>
                                 <Textarea
                                     value={observacionGeneral}
                                     onChange={(e) => setObservacionGeneral(e.target.value)}
                                     placeholder="Ej: Ajuste por faltantes encontrados en recuento físico..."
-                                    className="w-full"
-                                    rows={2}
+                                    className="w-full text-sm"$1
                                 />
                             </div>
                             <div>
-                                <label className="mb-2 block text-sm font-medium dark:text-gray-200">Tipo de Ajuste</label>
+                                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Tipo de Ajuste</label>
                                 <Select
                                     value={String(tipoAjusteSeleccionado || '')}
                                     onValueChange={(val) => {
@@ -1013,11 +1022,11 @@ export default function AjusteTabla() {
 
                 {/* Buscador Principal */}
                 <div className="md:col-span-2">
-                    <label className="mb-2 block text-sm font-medium dark:text-gray-200">🔍 Buscar Producto</label>
+                    <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Buscar Producto</label>
                     <div className="relative" ref={mainSearchContainerRef}>
                         <div className="flex gap-2">
                             <div className="relative flex-1">
-                                <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400" size={18} />
+                                <Search className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400" size={18} />
                                 <Input
                                     ref={mainInputRef}
                                     type="text"
@@ -1036,7 +1045,7 @@ export default function AjusteTabla() {
                                             confirmarBusquedaMain();
                                         }
                                     }}
-                                    className="w-full pl-10 text-base"
+                                    className="h-9 w-full pl-9 text-sm"
                                     disabled={!almacenSeleccionado}
                                 />
                                 {isSearchingMain && (
@@ -1050,7 +1059,7 @@ export default function AjusteTabla() {
                                 type="button"
                                 onClick={() => confirmarBusquedaMain()}
                                 disabled={!mainSearchTerm.trim() || !almacenSeleccionado || isSearchingMain}
-                                className="flex items-center justify-center rounded-md bg-blue-500 px-4 py-2 text-white transition hover:bg-blue-600 disabled:bg-gray-300 dark:disabled:bg-gray-600"
+                                className="flex h-9 items-center justify-center rounded-md bg-blue-600 px-3 text-white transition-colors hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-600"
                                 title="Buscar"
                             >
                                 <Search size={18} />
@@ -1059,7 +1068,7 @@ export default function AjusteTabla() {
 
                         {/* Listado de Sugerencias - Compacto */}
                         {mainSearchTerm && mainSearchResults.length > 0 && (
-                            <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                            <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
                                 {mainSearchResults.map((resultado, idx) => (
                                     // Clic (o Enter/Espacio con el teclado) en la sugerencia la agrega a la tabla.
                                     // agregarResultadoUnico evita duplicados por doble clic y devuelve el foco al buscador.
@@ -1075,16 +1084,16 @@ export default function AjusteTabla() {
                                             }
                                         }}
                                         title="Clic para agregar a la tabla"
-                                        className="group flex cursor-pointer items-center justify-between border-b p-2 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none dark:border-slate-700 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                                        className="group flex cursor-pointer items-center justify-between border-b border-slate-100 px-2.5 py-1.5 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none dark:border-slate-800 dark:hover:bg-slate-800 dark:focus:bg-slate-800"
                                     >
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-medium dark:text-white">
-                                                <span className="font-mono text-gray-500 dark:text-gray-400">#{resultado.producto_id} </span>
+                                            <p className="truncate text-[13px] font-medium text-slate-900 dark:text-slate-100">
+                                                <span className="font-mono text-slate-500 dark:text-slate-400">#{resultado.producto_id} </span>
                                                 {resultado.sku && `[${resultado.sku}] `}
                                                 {resultado.nombre}
                                             </p>
                                             {resultado.existe_en_almacen ? (
-                                                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+                                                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
                                                     {resultado.lote ? (
                                                         <span className="font-medium text-blue-600 dark:text-blue-400">📋 Lote: {resultado.lote}</span>
                                                     ) : (
@@ -1100,7 +1109,7 @@ export default function AjusteTabla() {
                                                         {' '}(disp. <strong className="text-green-600 dark:text-green-400">{formatCantidad(resultado.cantidad_disponible)}</strong>)
                                                     </span>
                                                     <span>
-                                                        Stock total: <strong className="text-gray-900 dark:text-white">{formatCantidad(resultado.stock_total_producto)}</strong>
+                                                        Stock total: <strong className="text-slate-900 dark:text-white">{formatCantidad(resultado.stock_total_producto)}</strong>
                                                         {resultado.cantidad_lotes > 1 && ` en ${resultado.cantidad_lotes} lotes`}
                                                     </span>
                                                 </div>
@@ -1111,7 +1120,7 @@ export default function AjusteTabla() {
                                             )}
                                         </div>
                                         <Plus
-                                            className="ml-2 h-5 w-5 flex-shrink-0 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                                            className="ml-2 h-5 w-5 flex-shrink-0 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
                                             aria-hidden="true"
                                         />
                                     </div>
@@ -1123,10 +1132,10 @@ export default function AjusteTabla() {
 
                 {/* Tabla de Ajustes */}
                 {almacenSeleccionado && (
-                    <div className="overflow-hidden rounded-lg bg-white shadow dark:bg-slate-800 dark:shadow-slate-900">
+                    <div className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                         <form onSubmit={procesarAjustes}>
                             {/* Cabecera de Control - Tipo de Ajuste Global */}
-                            {/* <div className="border-b bg-gray-50 px-6 py-4 dark:border-slate-600 dark:bg-slate-700">
+                            {/* <div className="border-b bg-slate-50 px-6 py-4 dark:border-slate-600 dark:bg-slate-700">
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                     {/* <div className="flex items-end gap-2">
                                         <Button
@@ -1145,26 +1154,26 @@ export default function AjusteTabla() {
                             {/* Tabla */}
                             <div className="overflow-x-auto overflow-y-visible">
                                 <table className="relative w-full">
-                                    <thead className="border-b bg-gray-100 dark:border-slate-600 dark:bg-slate-700">
+                                    <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
                                         <tr>
-                                            <th className="px-2 py-2 text-left text-sm font-medium dark:text-gray-200">ID</th>
-                                            <th className="px-2 py-2 text-left text-sm font-medium dark:text-gray-200">Producto</th>
-                                            <th className="px-2 py-2 text-center text-sm font-medium dark:text-gray-200">📥/📤 Movimiento</th>
-                                            <th className="px-2 py-2 text-left text-sm font-medium dark:text-gray-200">Stock Actual</th>
-                                            <th className="px-2 py-2 text-left text-sm font-medium dark:text-gray-200">Cantidad</th>
-                                            <th className="px-2 py-2 text-left text-sm font-medium dark:text-gray-200">Stock Nuevo</th>
+                                            <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">ID</th>
+                                            <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Producto</th>
+                                            <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 text-center">Movimiento</th>
+                                            <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Stock Actual</th>
+                                            <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Cantidad</th>
+                                            <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Stock Nuevo</th>
                                             {/* ✅ REMOVIDA: Columna de Observación - ahora es general */}
-                                            <th className="px-4 py-3 text-center text-sm font-medium dark:text-gray-200">Acción</th>
+                                            <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 text-center">Acción</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {ajustes.map((ajuste, idx) => (
-                                            <tr key={ajuste.id} className="border-b hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-700">
+                                            <tr key={ajuste.id} className="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60">
                                                 {/* ID DE PRODUCTO (ajuste.producto.id es el stock_producto_id, no el del producto) */}
-                                                <td className="px-2 py-2 font-mono text-sm font-medium dark:text-gray-200">
+                                                <td className="px-2 py-1.5 font-mono text-[13px] font-medium dark:text-slate-200">
                                                     {(() => {
                                                         const productoId = ajuste.producto?.producto_id ?? ajuste.producto?.producto?.id;
-                                                        if (!productoId) return <span className="text-gray-400">—</span>;
+                                                        if (!productoId) return <span className="text-slate-400">—</span>;
                                                         return can('productos.manage') ? (
                                                             <a
                                                                 href={`/productos/${productoId}/edit`}
@@ -1176,23 +1185,23 @@ export default function AjusteTabla() {
                                                                 #{productoId}
                                                             </a>
                                                         ) : (
-                                                            <span className="text-gray-400">#{productoId}</span>
+                                                            <span className="text-slate-400">#{productoId}</span>
                                                         );
                                                     })()}
                                                 </td>
                                                 {/* Producto - Mostrar seleccionado o Input de búsqueda */}
-                                                <td className="relative px-2 py-2">
+                                                <td className="relative px-2 py-1.5">
                                                     {ajuste.producto ? (
                                                         // ✅ Si hay producto seleccionado, mostrar con opción de cambiar
                                                         <div className="flex flex-col gap-2">
-                                                            <div className="flex items-center justify-between rounded-md bg-blue-50 p-2 dark:bg-blue-900/20">
+                                                            <div className="flex items-center justify-between rounded-md bg-blue-50 px-2 py-1 dark:bg-blue-900/20">
                                                                 <div className="min-w-0 flex-1">
-                                                                    <p className="truncate text-sm font-semibold dark:text-blue-300">
+                                                                    <p className="truncate text-[13px] font-semibold dark:text-blue-300">
                                                                         {ajuste.producto.sku && `[${ajuste.producto.sku}] `}
                                                                         {ajuste.producto.nombre}
                                                                     </p>
                                                                     {ajuste.producto.lote && (
-                                                                        <p className="truncate text-xs text-gray-600 dark:text-gray-400">
+                                                                        <p className="truncate text-xs text-slate-600 dark:text-slate-400">
                                                                             📦 Lote: {ajuste.producto.lote}
                                                                         </p>
                                                                     )}
@@ -1220,7 +1229,7 @@ export default function AjusteTabla() {
                                                                 <div className="relative flex-1">
                                                                     <Search
                                                                         size={16}
-                                                                        className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 transform text-gray-400 dark:text-gray-500"
+                                                                        className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 transform text-slate-400 dark:text-slate-500"
                                                                     />
                                                                     <Input
                                                                         ref={(el) => {
@@ -1248,7 +1257,7 @@ export default function AjusteTabla() {
                                                                                 [ajuste.id]: true,
                                                                             }))
                                                                         }
-                                                                        className="w-full pr-10 pl-8"
+                                                                        className="h-8 w-full pr-8 pl-7 text-sm"
                                                                     />
                                                                     {loadingSearch[ajuste.id] && (
                                                                         <Loader
@@ -1261,7 +1270,7 @@ export default function AjusteTabla() {
                                                                     type="button"
                                                                     onClick={() => buscarProductos(ajuste.id, searchTerms[ajuste.id] || '')}
                                                                     disabled={loadingSearch[ajuste.id] || !almacenSeleccionado}
-                                                                    className="flex items-center justify-center rounded-md bg-blue-500 p-2 text-white transition hover:bg-blue-600 disabled:bg-gray-300 dark:disabled:bg-gray-600"
+                                                                    className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-white transition-colors hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-600"
                                                                     title="Buscar (Enter)"
                                                                 >
                                                                     <Search size={16} />
@@ -1287,7 +1296,7 @@ export default function AjusteTabla() {
                                                     )}
                                                 </td>
                                                 {/* 📥/📤 MOVIMIENTO - ENTRADA O SALIDA - INTERACTIVO */}
-                                                <td className="px-2 py-2 text-center">
+                                                <td className="px-2 py-1.5 text-center">
                                                     <div className="mb-2 flex justify-center gap-1">
                                                         <button
                                                             type="button"
@@ -1295,9 +1304,9 @@ export default function AjusteTabla() {
                                                                 // Usar actualizarFila para ejecutar el recálculo automático
                                                                 actualizarFila(ajuste.id, 'tipo_ajuste', 'entrada');
                                                             }}
-                                                            className={`rounded-full px-3 py-1 text-xs font-bold transition ${ajuste.tipo_ajuste === 'entrada'
+                                                            className={`rounded px-2 py-0.5 text-[11px] font-semibold transition ${ajuste.tipo_ajuste === 'entrada'
                                                                     ? 'bg-green-500 text-white'
-                                                                    : 'bg-gray-200 text-gray-700 hover:bg-green-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-green-900/30'
+                                                                    : 'bg-slate-200 text-slate-700 hover:bg-green-100 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-green-900/30'
                                                                 }`}
                                                             title="Selecciona ENTRADA"
                                                         >
@@ -1309,9 +1318,9 @@ export default function AjusteTabla() {
                                                                 // Usar actualizarFila para ejecutar el recálculo automático
                                                                 actualizarFila(ajuste.id, 'tipo_ajuste', 'salida');
                                                             }}
-                                                            className={`rounded-full px-3 py-1 text-xs font-bold transition ${ajuste.tipo_ajuste === 'salida'
+                                                            className={`rounded px-2 py-0.5 text-[11px] font-semibold transition ${ajuste.tipo_ajuste === 'salida'
                                                                     ? 'bg-red-500 text-white'
-                                                                    : 'bg-gray-200 text-gray-700 hover:bg-red-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-red-900/30'
+                                                                    : 'bg-slate-200 text-slate-700 hover:bg-red-100 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-red-900/30'
                                                                 }`}
                                                             title="Selecciona SALIDA"
                                                         >
@@ -1321,13 +1330,13 @@ export default function AjusteTabla() {
                                                 </td>
 
                                                 {/* Stock Actual */}
-                                                <td className="px-2 py-2">
-                                                    <div className="text-sm font-medium dark:text-gray-200">
+                                                <td className="px-2 py-1.5">
+                                                    <div className="text-[13px] font-medium dark:text-slate-200">
                                                         <div className="font-semibold text-blue-600 dark:text-blue-400">
                                                             {ajuste.cantidad_actual.toFixed(2)}
                                                         </div>
                                                         {ajuste.producto && (
-                                                            <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                                            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                                                 📦 Disp: {parseFloat(ajuste.producto.cantidad_disponible || 0).toFixed(2)}
                                                             </div>
                                                         )}
@@ -1335,7 +1344,7 @@ export default function AjusteTabla() {
                                                 </td>
 
                                                 {/* Cantidad Ajuste */}
-                                                <td className="px-2 py-2">
+                                                <td className="px-2 py-1.5">
                                                     <Input
                                                         type="number"
                                                         min="0"
@@ -1351,20 +1360,19 @@ export default function AjusteTabla() {
                                                             // ✅ Seleccionar todo el texto al hacer foco
                                                             e.target.select();
                                                         }}
-                                                        className="w-full"
-                                                        placeholder="0"
+                                                        className="h-8 w-full text-sm text-right tabular-nums"$1
                                                     />
                                                 </td>
 
                                                 {/* Stock Nuevo */}
-                                                <td className="bg-blue-50 px-2 py-2 text-sm font-semibold dark:bg-blue-900 dark:text-blue-100">
+                                                <td className="bg-blue-50/70 px-2 py-1.5 text-[13px] font-semibold tabular-nums dark:bg-blue-950/40 dark:text-blue-100">
                                                     {ajuste.cantidad_nueva.toFixed(2)}
                                                 </td>
 
                                                 {/* ✅ REMOVIDA: Columna de Observación - ahora es general */}
 
                                                 {/* Acción */}
-                                                <td className="px-2 py-2 text-center">
+                                                <td className="px-2 py-1.5 text-center">
                                                     <button
                                                         type="button"
                                                         onClick={() => eliminarFila(ajuste.id)}
@@ -1381,24 +1389,24 @@ export default function AjusteTabla() {
 
                             {/* Resumen */}
                             {ajustes.length > 0 && (
-                                <div className="grid grid-cols-3 gap-4 border-t bg-gray-50 px-6 py-4 dark:border-slate-600 dark:bg-slate-700">
+                                <div className="grid grid-cols-3 gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
                                     <div>
-                                        <p className="text-sm text-gray-600 dark:text-gray-400">Total Productos</p>
-                                        <p className="text-2xl font-bold dark:text-white">{resumen.totalProductos}</p>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Productos</p>
+                                        <p className="text-lg font-semibold tabular-nums dark:text-slate-100">{resumen.totalProductos}</p>
                                     </div>
                                     <div>
-                                        <p className="text-sm text-gray-600 dark:text-gray-400">Total Entradas</p>
-                                        <p className="text-2xl font-bold text-green-600 dark:text-green-400">+{resumen.entradas}</p>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Entradas</p>
+                                        <p className="text-lg font-semibold tabular-nums text-green-600 dark:text-green-400">+{resumen.entradas}</p>
                                     </div>
                                     <div>
-                                        <p className="text-sm text-gray-600 dark:text-gray-400">Total Salidas</p>
-                                        <p className="text-2xl font-bold text-red-600 dark:text-red-400">-{resumen.salidas}</p>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Salidas</p>
+                                        <p className="text-lg font-semibold tabular-nums text-red-600 dark:text-red-400">-{resumen.salidas}</p>
                                     </div>
                                 </div>
                             )}
 
                             {/* Botones */}
-                            <div className="flex gap-3 border-t bg-gray-50 px-6 py-4 dark:border-slate-600 dark:bg-slate-700 items-end">
+                            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
                                 {/* <Button type="button" onClick={agregarFila} variant="outline" disabled={!almacenSeleccionado}>
                                     <Plus size={18} className="mr-2" />
                                     Agregar Fila
@@ -1419,7 +1427,7 @@ export default function AjusteTabla() {
                                         <FileText size={18} className="mr-2" />
                                         Opciones de Salida
                                     </Button> */}
-                                <Button type="submit" disabled={isSubmitting || ajustes.length === 0}>
+                                <Button type="submit" size="sm" className="h-8" disabled={isSubmitting || ajustes.length === 0}>
                                     <Save size={18} className="mr-2" />
                                     {isSubmitting ? 'Procesando...' : 'Guardar Ajustes'}
                                 </Button>
@@ -1432,7 +1440,7 @@ export default function AjusteTabla() {
 
                 {/* Mensaje cuando no hay almacén seleccionado */}
                 {!almacenSeleccionado && (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-blue-700 dark:border-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                    <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
                         <p>Selecciona un almacén para comenzar a realizar ajustes</p>
                     </div>
                 )}

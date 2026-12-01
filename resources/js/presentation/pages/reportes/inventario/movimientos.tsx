@@ -24,12 +24,12 @@ export default function ReporteMovimientos({
         ]}>
             <Head title="Reporte de Movimientos de Inventario" />
 
-            <div className="space-y-6 p-4">
+            <div className="space-y-3 p-3">
                 {/* Header con Botones de Descarga */}
                 <div className="flex items-start justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Reporte de Movimientos</h1>
-                        <p className="text-muted-foreground">
+                        <h1 className="text-lg font-semibold tracking-tight">Reporte de Movimientos</h1>
+                        <p className="text-xs text-muted-foreground">
                             Historial detallado de movimientos de inventario
                         </p>
                     </div>

@@ -110,19 +110,19 @@ export function CajaEstadoCard({
 
     if (!cajaAbiertaHoy) {
         return (
-            <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-gray-800">
+            <div className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="p-2">
                     <div className="mb-6 flex items-center justify-between">
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Mi Caja del Día</h3>
+                        <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100">Mi Caja del Día</h3>
                         <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900 dark:text-red-300">
                             ⚠️ Sin abrir
                         </span>
                     </div>
 
                     <div className="py-8 text-center">
-                        <div className="mx-auto h-12 w-12 text-4xl text-gray-400">💰</div>
-                        <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">No tienes caja abierta hoy</h3>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        <div className="mx-auto h-12 w-12 text-4xl text-slate-400">💰</div>
+                        <h3 className="mt-2 text-sm font-medium text-slate-900 dark:text-slate-100">No tienes caja abierta hoy</h3>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                             {isDiaAnterior
                                 ? '💡 Tienes una caja abierta de días anteriores. Verifica el historial.'
                                 : 'Debes abrir una caja para comenzar a trabajar.'}
@@ -130,7 +130,7 @@ export function CajaEstadoCard({
                         <div className="mt-6">
                             <button
                                 onClick={onAbrirClick}
-                                className="inline-flex items-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
+                                className="inline-flex items-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-slate-800"
                             >
                                 💰 Abrir Caja
                             </button>
@@ -142,48 +142,48 @@ export function CajaEstadoCard({
     }
 
     return (
-        <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-gray-800">
+        <div className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="p-4 sm:p-6">
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="flex-1 space-y-4">
+                    <div className="flex-1 space-y-3">
                         {cargandoDatos && <p className="text-xs text-blue-600 dark:text-blue-400">Actualizando...</p>}
 
                         {/* Resumen del día en una fila: apertura, ventas, egresos y vueltos */}
                         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                            <div className="rounded-lg bg-blue-50 p-3 dark:bg-blue-900/20">
-                                <p className="text-xs text-gray-600 dark:text-gray-400">Apertura</p>
-                                <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency(apertura)}</p>
+                            <div className="rounded-md bg-blue-50 p-2.5 dark:bg-blue-900/20">
+                                <p className="text-xs text-slate-600 dark:text-slate-400">Apertura</p>
+                                <p className="text-base font-semibold tabular-nums text-blue-700 dark:text-blue-300">{formatCurrency(apertura)}</p>
                             </div>
-                            <div className="rounded-lg bg-green-50 p-3 dark:bg-green-900/20">
-                                <p className="text-xs text-gray-600 dark:text-gray-400">Ventas</p>
-                                <p className="text-lg font-bold text-green-700 dark:text-green-300">{formatCurrency(totalVentas)}</p>
+                            <div className="rounded-md bg-green-50 p-3 dark:bg-green-900/20">
+                                <p className="text-xs text-slate-600 dark:text-slate-400">Ventas</p>
+                                <p className="text-base font-semibold tabular-nums text-green-700 dark:text-green-300">{formatCurrency(totalVentas)}</p>
                                 {(ventasEfectivo > 0 || ventasQr > 0) && (
-                                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">
                                         Efectivo {formatCurrency(ventasEfectivo)} · QR {formatCurrency(ventasQr)}
                                     </p>
                                 )}
                                 {ventasCredito > 0 && (
-                                    <p className="text-xs text-gray-600 dark:text-gray-400">Crédito {formatCurrency(ventasCredito)}</p>
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">Crédito {formatCurrency(ventasCredito)}</p>
                                 )}
                             </div>
-                            <div className="rounded-lg bg-red-50 p-3 dark:bg-red-900/20">
-                                <p className="text-xs text-gray-600 dark:text-gray-400">Egresos</p>
-                                <p className="text-lg font-bold text-red-700 dark:text-red-300">{formatCurrency(totalEgresos)}</p>
+                            <div className="rounded-md bg-red-50 p-3 dark:bg-red-900/20">
+                                <p className="text-xs text-slate-600 dark:text-slate-400">Egresos</p>
+                                <p className="text-base font-semibold tabular-nums text-red-700 dark:text-red-300">{formatCurrency(totalEgresos)}</p>
                                 {desgloseEgresos.length > 0 && (
-                                    <p className="truncate text-xs text-gray-600 dark:text-gray-400" title={desgloseEgresos.map((e) => `${e.nombre}: ${formatCurrency(e.total)}`).join(' · ')}>
+                                    <p className="truncate text-xs text-slate-600 dark:text-slate-400" title={desgloseEgresos.map((e) => `${e.nombre}: ${formatCurrency(e.total)}`).join(' · ')}>
                                         {desgloseEgresos.map((e) => e.nombre).join(' · ')}
                                     </p>
                                 )}
                             </div>
-                            <div className="rounded-lg bg-orange-50 p-3 dark:bg-orange-900/20">
-                                <p className="text-xs text-gray-600 dark:text-gray-400">Vueltos / cambio</p>
-                                <p className="text-lg font-bold text-orange-700 dark:text-orange-300">{formatCurrency(vueltos)}</p>
-                                <p className="text-xs text-gray-600 dark:text-gray-400">Salen del efectivo</p>
+                            <div className="rounded-md bg-orange-50 p-3 dark:bg-orange-900/20">
+                                <p className="text-xs text-slate-600 dark:text-slate-400">Vueltos / cambio</p>
+                                <p className="text-base font-semibold tabular-nums text-orange-700 dark:text-orange-300">{formatCurrency(vueltos)}</p>
+                                <p className="text-xs text-slate-600 dark:text-slate-400">Salen del efectivo</p>
                             </div>
                         </div>
 
                         {otrosIngresos.length > 0 && (
-                            <p className="text-xs text-gray-600 dark:text-gray-400">
+                            <p className="text-xs text-slate-600 dark:text-slate-400">
                                 Otros ingresos: {otrosIngresos.map((i) => `${i.nombre} ${formatCurrency(i.total)}`).join(' · ')}
                             </p>
                         )}
@@ -191,12 +191,12 @@ export function CajaEstadoCard({
                         {/* Resultado: lo que debe haber al cerrar. El efectivo a contar es el dato principal */}
                         {efectivoEnCaja !== undefined ? (
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                                <div className="rounded-lg border-2 border-yellow-400 bg-yellow-50 p-3 md:col-span-2 dark:border-yellow-600 dark:bg-yellow-900/20">
-                                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">💵 Efectivo a contar en caja</p>
+                                <div className="rounded-md border-2 border-yellow-400 bg-yellow-50 p-3 md:col-span-2 dark:border-yellow-600 dark:bg-yellow-900/20">
+                                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300">💵 Efectivo a contar en caja</p>
                                     <p className="text-3xl font-bold text-yellow-700 dark:text-yellow-400">{formatCurrency(efectivoEnCaja)}</p>
                                     {/* La cuenta, para que el cajero vea de dónde sale (antes era el bloque "Efectivo real esperado") */}
                                     {desgloseMovimientos && (
-                                        <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                                             {formatCurrency(apertura)} apertura + {formatCurrency(desgloseMovimientos.entradas.efectivo)} cobrado en efectivo
                                             {' − '}
                                             {formatCurrency(desgloseMovimientos.salidas.efectivo)} salidas en efectivo
@@ -205,26 +205,26 @@ export function CajaEstadoCard({
                                     )}
                                 </div>
                                 <div className="space-y-2">
-                                    <div className="rounded-lg bg-blue-50 p-3 dark:bg-blue-900/20">
-                                        <p className="text-xs text-gray-600 dark:text-gray-400">📱 Transferencias / QR</p>
-                                        <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency(transferencias ?? 0)}</p>
+                                    <div className="rounded-md bg-blue-50 p-2.5 dark:bg-blue-900/20">
+                                        <p className="text-xs text-slate-600 dark:text-slate-400">📱 Transferencias / QR</p>
+                                        <p className="text-base font-semibold tabular-nums text-blue-700 dark:text-blue-300">{formatCurrency(transferencias ?? 0)}</p>
                                     </div>
-                                    <div className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-700/40">
-                                        <p className="text-xs text-gray-600 dark:text-gray-400">
-                                            Total esperado (efectivo + QR): <strong className="text-gray-900 dark:text-white">{formatCurrency(totalEsperado)}</strong>
+                                    <div className="rounded-md bg-slate-50 px-3 py-2 dark:bg-slate-700/40">
+                                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                                            Total esperado (efectivo + QR): <strong className="text-slate-900 dark:text-slate-100">{formatCurrency(totalEsperado)}</strong>
                                         </p>
                                     </div>
                                 </div>
                             </div>
                         ) : (
-                            <div className="rounded-lg border-2 border-yellow-400 bg-yellow-50 p-3 dark:border-yellow-600 dark:bg-yellow-900/20">
-                                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Total esperado (efectivo + QR)</p>
-                                <p className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">{formatCurrency(totalEsperado)}</p>
+                            <div className="rounded-md border-2 border-yellow-400 bg-yellow-50 p-3 dark:border-yellow-600 dark:bg-yellow-900/20">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Total esperado (efectivo + QR)</p>
+                                <p className="text-xl font-semibold tabular-nums text-yellow-700 dark:text-yellow-400">{formatCurrency(totalEsperado)}</p>
                             </div>
                         )}
 
                         {anulaciones > 0 && (
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
                                 ℹ️ Ventas anuladas: {formatCurrency(anulaciones)} (referencial, no cambia el efectivo esperado)
                             </p>
                         )}
@@ -232,18 +232,18 @@ export function CajaEstadoCard({
 
                     {/* Acciones - Usuario Normal */}
                     {!esVistaAdmin && (
-                        <div className="mt-6 border-t border-gray-300 pt-6 lg:mt-0 lg:w-auto lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 dark:border-gray-700">
+                        <div className="mt-6 border-t border-slate-300 pt-6 lg:mt-0 lg:w-auto lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 dark:border-slate-700">
                             {/* Información de la Caja */}
                             <div className="space-y-2">
-                                <p className="text-xs text-gray-500 dark:text-gray-400">Caja</p>
-                                <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">{cajaAbiertaHoy.caja.nombre}</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Caja</p>
+                                <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">{cajaAbiertaHoy.caja.nombre}</p>
                                 {cajaAbiertaHoy.cierre ? (
-                                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-700 dark:text-slate-300">
                                         ❌ Cerrada
                                     </span>
                                 ) : (
                                     <span
-                                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${isDiaAnterior ? 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300' : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'}`}
+                                        className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${isDiaAnterior ? 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300' : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'}`}
                                     >
                                         {isDiaAnterior
                                             ? `⏳ Abierta desde ${fechaApertura?.toLocaleDateString('es-BO', { weekday: 'short', day: 'numeric', month: 'short' })}, ${formatTime(cajaAbiertaHoy.fecha)}`
@@ -258,14 +258,14 @@ export function CajaEstadoCard({
                                 <div className="mt-6 flex flex-wrap gap-2">
                                     <button
                                         onClick={onCerrarClick}
-                                        className="inline-flex items-center justify-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
+                                        className="inline-flex items-center justify-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-slate-800"
                                     >
                                         🔒 Cerrar Caja
                                     </button>
                                     {onGastoClick && (
                                         <button
                                             onClick={onGastoClick}
-                                            className="inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
+                                            className="inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-slate-800"
                                         >
                                             💱 Registrar Movimiento
                                         </button>
@@ -273,8 +273,8 @@ export function CajaEstadoCard({
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    <div className="rounded-lg bg-gray-50 p-4 text-center dark:bg-gray-700">
-                                        <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">
+                                    <div className="rounded-md bg-slate-50 p-4 text-center dark:bg-slate-700">
+                                        <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
                                             Caja cerrada a las {formatTime(cajaAbiertaHoy.cierre.created_at)}
                                         </p>
                                         {cajaAbiertaHoy.cierre.diferencia !== 0 && (
@@ -292,12 +292,12 @@ export function CajaEstadoCard({
                                     {cierreDatos && (
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Estado:</span>
+                                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Estado:</span>
                                                 <EstadoCierreBadge estado={cierreDatos.estado as any} size="md" />
                                             </div>
 
                                             {cierreDatos.estado === 'RECHAZADA' && cierreDatos.observaciones_rechazo && (
-                                                <div className="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
+                                                <div className="rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
                                                     <p className="mb-1 text-xs font-semibold text-red-800 dark:text-red-300">
                                                         ⚠️ Motivo del Rechazo:
                                                     </p>
@@ -319,7 +319,7 @@ export function CajaEstadoCard({
                                             )}
 
                                             {cierreDatos.estado === 'CONSOLIDADA' && (
-                                                <div className="rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-900/20">
+                                                <div className="rounded-md border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-900/20">
                                                     <p className="text-sm text-green-700 dark:text-green-200">
                                                         ✅ Tu cierre fue consolidado y aprobado
                                                     </p>

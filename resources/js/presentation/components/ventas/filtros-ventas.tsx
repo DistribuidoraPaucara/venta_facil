@@ -3,7 +3,6 @@ import ventasService from '@/infrastructure/services/ventas.service';
 import { Calendar, CalendarDays, CreditCard, DollarSign, Filter, Search, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
-import ToggleGroup from '../ui/toggle-group';
 import FloatingInput from './floating-input';
 import FloatingSearchSelect from './floating-search-select';
 import FloatingSelect from './floating-select';
@@ -225,11 +224,11 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
     };
 
     return (
-        <div className="mb-2 rounded-lg border border-gray-200 bg-white p-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="mb-2 rounded-lg shadow-sm border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
             {/* Filtros básicos */}
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-3 justify-between items-end">
+            <div className="flex flex-wrap items-center gap-2">
                 {/* Búsqueda unificada: folio (solo números) o número / cliente (texto) */}
-                <div className="md:col-span-2">
+                <div className="min-w-[220px] flex-1">
                     <FloatingInput
                         id="buscar"
                         label="Folio o Cliente"
@@ -246,27 +245,12 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
                         icon={<Search className="h-4 w-4" />}
                     />
                 </div>
-                <div className="flex flex-col justify-center">
-                    <ToggleGroup
-                        label=""
-                        options={datosSeguros.estados_documento
-                            .filter((est) => [3, 5].includes(Number(est.id))) // Solo Aprobadas (3) y Anuladas (5)
-                            .map((est) => ({
-                                value: est.id.toString(),
-                                label: est.nombre,
-                                icon: est.icono,
-                                color: est.color,
-                            }))}
-                        value={filtros.estado_documento_id?.toString() || ''}
-                        onChange={(value) => handleFiltroChange('estado_documento_id', value ? parseInt(value) : null)}
-                        allowDeselect
-                    />
+                <div className="flex items-center">
                 </div>
-            </div>
 
             {/* Filtros avanzados */}
             {mostrarFiltrosAvanzados && (
-                <div className="mt-4 border-t border-gray-200 pt-4 dark:border-zinc-700">
+                <div className="order-last mt-1 w-full basis-full border-t border-gray-200 pt-3 dark:border-gray-800">
                     <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-5">
                         {/* Rango de fechas */}
                         <div>
@@ -398,22 +382,22 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
                 </div>
             )}
             {/* Botones de acción */}
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 p-2 dark:border-zinc-700">
+            <div className="contents">
                 {/* Atajos de rango: se aplican al instante */}
                 {/* Rango de fechas: control segmentado (una sola opción activa) */}
                 <div
                     role="group"
                     aria-label="Rango de fechas"
-                    className="inline-flex overflow-hidden rounded-md border border-blue-300 dark:border-blue-700"
+                    className="inline-flex overflow-hidden rounded-md border border-gray-200 dark:border-gray-700"
                 >
                     {(() => {
                         const esHoy = filtros.fecha_desde === hoyLocal() && filtros.fecha_hasta === hoyLocal();
                         const esTodas = !filtros.fecha_desde && !filtros.fecha_hasta;
                         const claseSegmento = (activo: boolean) =>
-                            `inline-flex items-center gap-1 px-2.5 py-1 text-sm transition-colors ${
+                            `inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium transition-colors ${
                                 activo
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50'
+                                    ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white'
+                                    : 'bg-white text-gray-600 hover:bg-gray-50 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
                             }`;
                         return (
                             <>
@@ -440,7 +424,7 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
                                         setFiltros(nuevos);
                                         onFiltrosChange?.(nuevos);
                                     }}
-                                    className={`${claseSegmento(esTodas)} border-l border-blue-300 dark:border-blue-700`}
+                                    className={`${claseSegmento(esTodas)} border-l border-gray-200 dark:border-gray-700`}
                                 >
                                     <Calendar className="h-3.5 w-3.5" />
                                     Todas
@@ -459,11 +443,10 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
                                 onClick={() => setMostrarFiltrosAvanzados(!mostrarFiltrosAvanzados)}
                                 aria-label={mostrarFiltrosAvanzados ? 'Ocultar filtros' : 'Más filtros'}
                                 aria-expanded={mostrarFiltrosAvanzados}
-                                className="inline-flex items-center rounded-md border border-gray-300 bg-gray-100 px-2 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-300 dark:hover:bg-zinc-700"
+                                className="inline-flex h-8 items-center rounded-md border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
                             >
-                                <Filter className="h-4 w-4 md:mr-1" />
-                                <span className="hidden md:inline">{mostrarFiltrosAvanzados ? 'Ocultar filtros' : 'Más filtros'}</span>
-                            </button>
+                                <Filter className="h-4 w-4" />
+                                                            </button>
                         </TooltipTrigger>
                         <TooltipContent>{mostrarFiltrosAvanzados ? 'Ocultar filtros' : 'Más filtros'}</TooltipContent>
                     </Tooltip>
@@ -478,15 +461,14 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
                                 }}
                                 aria-label="Limpiar filtros"
                                 aria-disabled={!hayFiltrosActivos}
-                                className={`inline-flex items-center rounded-md px-2 py-2 text-xs font-medium transition-colors ${
+                                className={`inline-flex h-8 items-center rounded-md px-2 text-xs font-medium transition-colors ${
                                     hayFiltrosActivos
                                         ? 'text-gray-600 hover:text-gray-900 hover:underline dark:text-gray-400 dark:hover:text-gray-200'
-                                        : 'cursor-not-allowed text-gray-400 opacity-50 dark:text-gray-600'
+                                        : 'cursor-not-allowed text-gray-300 opacity-60 dark:text-gray-600'
                                 }`}
                             >
-                                <X className="h-4 w-4 md:mr-1" />
-                                <span className="hidden md:inline">Limpiar</span>
-                            </button>
+                                <X className="h-4 w-4" />
+                                                            </button>
                         </TooltipTrigger>
                         <TooltipContent>{hayFiltrosActivos ? 'Limpiar filtros' : 'No hay filtros para limpiar'}</TooltipContent>
                     </Tooltip>
@@ -499,27 +481,27 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
                             handleBuscar();
                         }}
                         title={hayCambiosPendientes ? 'Hay cambios sin aplicar' : 'Buscar'}
-                        className={`relative inline-flex items-center rounded-md border border-transparent bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none ${
-                            hayCambiosPendientes ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900' : ''
+                        className={`relative inline-flex h-8 items-center rounded-md border border-transparent bg-blue-600 px-3 text-xs font-medium text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-700 dark:focus:ring-blue-500 ${
+                            hayCambiosPendientes ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-gray-900' : ''
                         }`}
                     >
-                        <Search className="mr-1 h-4 w-4" />
-                        Buscar
+                        <Search className="h-4 w-4" />
                         {hayCambiosPendientes && (
                             <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400" aria-label="Cambios sin aplicar" />
                         )}
                     </button>
                 </div>
             </div>
+            </div>
             {/* ✅ NUEVO: Mostrar filtros seleccionados activos */}
             {obtenerFiltrosActivos().length > 0 && (
-                <div className="border-t border-gray-200 dark:border-zinc-700 mt-2">
-                    <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Filtros activos:</span>
+                <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-800">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="mr-1 text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Activos</span>
                         {obtenerFiltrosActivos().map((filtroActivo) => (
                             <div
                                 key={filtroActivo.campo}
-                                className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm text-blue-800 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-200"
+                                className="inline-flex items-center gap-1.5 rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
                             >
                                 <span>{filtroActivo.etiqueta}</span>
                                 <button
@@ -530,7 +512,7 @@ export default function FiltrosVentasComponent({ filtros: filtrosIniciales, dato
                                         setFiltros(nuevos);
                                         onFiltrosChange?.(nuevos);
                                     }}
-                                    className="ml-1 font-semibold text-blue-600 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
+                                    className="ml-0.5 font-semibold text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
                                     title="Remover filtro"
                                 >
                                     ✕

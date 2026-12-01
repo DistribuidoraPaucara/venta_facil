@@ -168,7 +168,7 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
     // Validar que los filtros existan
     if (!filtros) {
         return (
-            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
                 <div className="text-center text-gray-500 dark:text-gray-400">
                     Cargando filtros...
                 </div>
@@ -177,7 +177,7 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
     }
 
     return (
-        <div className={cn('bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2 space-y-2', className)}>
+        <div className={cn('bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-2 space-y-2', className)}>
             {/* Búsqueda rápida */}
             <form onSubmit={busquedaRapida} className="flex gap-3 flex-wrap">
                 <div className="flex-1 min-w-[200px]">

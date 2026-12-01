@@ -51,8 +51,8 @@ interface PageProps extends InertiaPageProps {
 }
 
 // Controles del panel de filtros con fondo y texto explícitos para que se lean en modo oscuro
-const selectFiltroClass = 'flex h-9 w-full rounded-md border border-input bg-white dark:bg-gray-900 text-gray-900 dark:text-white dark:border-gray-700 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
-const fechaFiltroClass = 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white dark:border-gray-700 dark:[color-scheme:dark]';
+const selectFiltroClass = 'flex h-8 w-full rounded-md border border-input bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 dark:border-slate-700 px-2.5 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
+const fechaFiltroClass = 'h-8 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 dark:border-slate-700 dark:[color-scheme:dark]';
 
 export default function MermasIndex() {
     const { props } = usePage<PageProps>();
@@ -182,10 +182,10 @@ export default function MermasIndex() {
             <AppLayout breadcrumbs={breadcrumbs}>
                 <Head title="Acceso Denegado" />
                 <div className="text-center py-8">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">
+                    <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100">
                         Acceso Denegado
                     </h3>
-                    <p className="text-gray-500 dark:text-gray-400 mt-2">
+                    <p className="text-slate-500 dark:text-slate-400 mt-2">
                         No tienes permisos para ver las mermas de inventario.
                     </p>
                 </div>
@@ -197,18 +197,18 @@ export default function MermasIndex() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Mermas de Inventario" />
 
-            <div className="flex flex-col gap-6 p-6">
+            <div className="flex flex-col gap-3 p-3">
                 {/* Header */}
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                     <div>
-                        <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+                        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                             Mermas de Inventario
                         </h2>
-                        <p className="text-sm text-gray-700 dark:text-gray-300">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                             Gestión de productos perdidos, dañados o vencidos
                         </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                         <Button
                             variant="outline"
                             onClick={() => setMostrarFiltros(!mostrarFiltros)}
@@ -240,63 +240,63 @@ export default function MermasIndex() {
                 </div>
 
                 {/* Estadísticas */}
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center">
-                            <Package className="w-8 h-8 text-blue-600" />
-                            <div className="ml-4">
-                                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Mermas</p>
-                                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                            <Package className="w-6 h-6 text-blue-600" />
+                            <div className="ml-3">
+                                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Mermas</p>
+                                <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                     {estadisticasSeguras.total_mermas}
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center">
-                            <AlertTriangle className="w-8 h-8 text-yellow-600" />
-                            <div className="ml-4">
-                                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Pendientes</p>
-                                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                            <AlertTriangle className="w-6 h-6 text-yellow-600" />
+                            <div className="ml-3">
+                                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Pendientes</p>
+                                <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                     {estadisticasSeguras.total_pendientes}
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center">
-                            <CheckCircle className="w-8 h-8 text-green-600" />
-                            <div className="ml-4">
-                                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Aprobadas</p>
-                                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                            <CheckCircle className="w-6 h-6 text-green-600" />
+                            <div className="ml-3">
+                                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Aprobadas</p>
+                                <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                     {estadisticasSeguras.total_aprobadas}
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center">
-                            <XCircle className="w-8 h-8 text-red-600" />
-                            <div className="ml-4">
-                                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Rechazadas</p>
-                                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                            <XCircle className="w-6 h-6 text-red-600" />
+                            <div className="ml-3">
+                                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Rechazadas</p>
+                                <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                     {estadisticasSeguras.total_rechazadas}
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center">
-                            <div className="w-8 h-8 bg-purple-100 dark:bg-purple-800 rounded-lg flex items-center justify-center">
+                            <div className="w-6 h-6 bg-purple-100 dark:bg-purple-800 rounded-md flex items-center justify-center">
                                 <span className="text-purple-600 dark:text-purple-300 font-bold">Bs</span>
                             </div>
-                            <div className="ml-4">
-                                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Costo Mes</p>
-                                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                            <div className="ml-3">
+                                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Costo Mes</p>
+                                <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                     {new Intl.NumberFormat('es-BO', {
                                         style: 'currency',
                                         currency: 'BOB'
@@ -309,14 +309,14 @@ export default function MermasIndex() {
 
                 {/* Filtros */}
                 {mostrarFiltros && (
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                             Filtros de Búsqueda
                         </h3>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-3 lg:grid-cols-5">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                                     Tipo de Merma
                                 </label>
                                 <select
@@ -335,7 +335,7 @@ export default function MermasIndex() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                                     Estado
                                 </label>
                                 <select
@@ -354,7 +354,7 @@ export default function MermasIndex() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                                     Almacén
                                 </label>
                                 <select
@@ -375,7 +375,7 @@ export default function MermasIndex() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                                     Fecha Desde
                                 </label>
                                 <Input
@@ -390,7 +390,7 @@ export default function MermasIndex() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                                     Fecha Hasta
                                 </label>
                                 <Input
@@ -405,7 +405,7 @@ export default function MermasIndex() {
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 mt-4">
+                        <div className="flex items-center gap-2 mt-3">
                             <Button onClick={aplicarFiltros}>
                                 Aplicar Filtros
                             </Button>
@@ -417,40 +417,40 @@ export default function MermasIndex() {
                 )}
 
                 {/* Tabla de Mermas */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                     <div className="overflow-x-auto">
-                        <table className="w-full">
-                            <thead className="bg-gray-50 dark:bg-gray-700">
+                        <table className="w-full border-collapse text-[13px]">
+                            <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
                                         Merma
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
                                         Tipo
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
                                         Almacén
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
                                         Productos
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
                                         Estado
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
                                         Fecha
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
                                         Acciones
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                            <tbody className="bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
                                 {mermas.data.length === 0 ? (
                                     <tr>
-                                        <td colSpan={7} className="px-6 py-12 text-center">
-                                            <Package className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                                            <p className="text-gray-500 dark:text-gray-400">
+                                        <td colSpan={7} className="px-2 py-8 text-center">
+                                            <Package className="w-10 h-10 mx-auto mb-2 text-slate-400" />
+                                            <p className="text-slate-500 dark:text-slate-400">
                                                 No se encontraron mermas
                                             </p>
                                             {can('inventario.mermas.registrar') && (
@@ -465,45 +465,45 @@ export default function MermasIndex() {
                                     </tr>
                                 ) : (
                                     mermas.data.map((merma) => (
-                                        <tr key={merma.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                        <tr key={merma.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+                                            <td className="px-2 py-1.5 whitespace-nowrap">
                                                 <div>
-                                                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                    <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
                                                         {merma.numero}
                                                     </div>
-                                                    <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                    <div className="text-sm text-slate-500 dark:text-slate-400">
                                                         {merma.observacion || '-'}
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-2 py-1.5 whitespace-nowrap">
                                                 <TipoMermaBadge tipo={merma.tipo_merma} />
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                            <td className="px-2 py-1.5 whitespace-nowrap text-[13px] text-slate-900 dark:text-slate-100">
                                                 {merma.almacen?.nombre || 'Sin almacén'}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="text-sm text-gray-900 dark:text-gray-100">
+                                            <td className="px-2 py-1.5 whitespace-nowrap">
+                                                <div className="text-sm text-slate-900 dark:text-slate-100">
                                                     {merma.cantidad_productos ?? 0} productos
                                                 </div>
-                                                <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                <div className="text-sm text-slate-500 dark:text-slate-400">
                                                     {merma.movimientos?.reduce((sum: number, mov: any) => sum + Math.abs(mov.cantidad ?? 0), 0) ?? 0} unidades
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-2 py-1.5 whitespace-nowrap">
                                                 <EstadoMermaBadge estado={merma.estado} />
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                            <td className="px-2 py-1.5 whitespace-nowrap">
+                                                <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
                                                     <Calendar className="w-4 h-4 mr-1" />
                                                     {merma.created_at ? new Date(merma.created_at).toLocaleDateString() : '-'}
                                                 </div>
-                                                <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                                <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
                                                     <User className="w-4 h-4 mr-1" />
                                                     {merma.user?.name || 'Sistema'}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            <td className="px-2 py-1.5 whitespace-nowrap text-[13px] text-slate-500">
                                                 <div className="flex items-center space-x-2">
                                                     <Link
                                                         href={`/inventario/mermas/${merma.id}`}
@@ -551,9 +551,9 @@ export default function MermasIndex() {
 
                     {/* Paginación */}
                     {mermas.last_page > 1 && (
-                        <div className="px-6 py-3 border-t border-gray-200 dark:border-gray-700">
+                        <div className="px-2 py-2 border-t border-slate-200 dark:border-slate-800">
                             <div className="flex items-center justify-between">
-                                <div className="text-sm text-gray-700 dark:text-gray-300">
+                                <div className="text-xs text-slate-600 dark:text-slate-400">
                                     Mostrando {(mermas.current_page - 1) * mermas.per_page + 1} a {' '}
                                     {Math.min(mermas.current_page * mermas.per_page, mermas.total)} de {mermas.total} resultados
                                 </div>
@@ -562,7 +562,7 @@ export default function MermasIndex() {
                                         <Link
                                             href={`/inventario/mermas?page=${mermas.current_page - 1}`}
                                             preserveState
-                                            className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                                            className="h-7 px-2.5 inline-flex items-center text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                                         >
                                             Anterior
                                         </Link>
@@ -571,7 +571,7 @@ export default function MermasIndex() {
                                         <Link
                                             href={`/inventario/mermas?page=${mermas.current_page + 1}`}
                                             preserveState
-                                            className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                                            className="h-7 px-2.5 inline-flex items-center text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                                         >
                                             Siguiente
                                         </Link>

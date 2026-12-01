@@ -130,10 +130,10 @@ export default function VerMerma({ merma }: VerMermaProps) {
         <AppLayout>
             <Head title={`Merma ${merma.numero || 'Detalle'}`} />
 
-            <div className="space-y-6 p-4">
+            <div className="space-y-3 p-3">
                 {/* Header */}
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
                         <Button
                             variant="ghost"
                             size="sm"
@@ -143,8 +143,8 @@ export default function VerMerma({ merma }: VerMermaProps) {
                             Volver al listado
                         </Button>
                         <div>
-                            <h1 className="text-2xl font-bold">Merma {merma.numero || `#${merma.id}`}</h1>
-                            <p className="text-muted-foreground">
+                            <h1 className="text-lg font-semibold tracking-tight">Merma {merma.numero || `#${merma.id}`}</h1>
+                            <p className="text-xs text-muted-foreground">
                                 Registrada el {new Date(merma.fecha).toLocaleDateString('es-ES')}
                             </p>
                         </div>
@@ -170,7 +170,7 @@ export default function VerMerma({ merma }: VerMermaProps) {
                             <div className="flex gap-2">
                                 <Button
                                     onClick={() => openDialog('aprobar')}
-                                    className="bg-green-600 hover:bg-green-700"
+                                    className="h-8 text-xs bg-green-600 hover:bg-green-700"
                                 >
                                     <CheckCircle className="h-4 w-4 mr-2" />
                                     Aprobar
@@ -187,39 +187,39 @@ export default function VerMerma({ merma }: VerMermaProps) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                     {/* Información Principal */}
-                    <div className="lg:col-span-2 space-y-6">
+                    <div className="lg:col-span-2 space-y-3">
                         {/* Datos Generales */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
+                        <Card className="gap-3 rounded-md py-3 shadow-none">
+                            <CardHeader className="px-3 pt-0">
+                                <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                                     <FileText className="h-5 w-5" />
                                     Información General
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <CardContent className="space-y-3 px-3">
+                                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Número
                                         </Label>
                                         <p className="font-medium">{merma.numero || `#${merma.id}`}</p>
                                     </div>
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Estado
                                         </Label>
                                         <div className="mt-1">
                                             <EstadoBadge estado={merma.estado} />
                                         </div>
                                         {merma.estado === 'PENDIENTE' && (
-                                            <p className="text-xs text-muted-foreground mt-1">
+                                            <p className="text-[11px] text-muted-foreground mt-1">
                                                 El stock se descontará al aprobarla
                                             </p>
                                         )}
                                         {merma.aprobado_por && merma.estado !== 'PENDIENTE' && (
-                                            <p className="text-xs text-muted-foreground mt-1">
+                                            <p className="text-[11px] text-muted-foreground mt-1">
                                                 {merma.estado === 'RECHAZADO' ? 'Rechazada' : 'Aprobada'} por {merma.aprobado_por.name}
                                                 {merma.fecha_aprobacion && ` el ${new Date(merma.fecha_aprobacion).toLocaleString('es-BO')}`}
                                                 {merma.observacion_aprobacion && (
@@ -231,7 +231,7 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                         )}
                                     </div>
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Almacén
                                         </Label>
                                         <p className="font-medium flex items-center gap-2">
@@ -240,7 +240,7 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                         </p>
                                     </div>
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Tipo de Merma
                                         </Label>
                                         <p className="font-medium">
@@ -248,7 +248,7 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                         </p>
                                     </div>
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Fecha de Registro
                                         </Label>
                                         <p className="font-medium flex items-center gap-2">
@@ -257,10 +257,10 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                         </p>
                                     </div>
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Valor Total Perdido
                                         </Label>
-                                        <p className="font-medium text-lg text-red-600">
+                                        <p className="font-semibold tabular-nums text-base text-red-600">
                                             Bs. {merma.total_costo?.toFixed(2) || '0.00'}
                                         </p>
                                     </div>
@@ -268,10 +268,10 @@ export default function VerMerma({ merma }: VerMermaProps) {
 
                                 {merma.motivo && (
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Motivo
                                         </Label>
-                                        <p className="mt-1 p-3 bg-muted rounded-md">
+                                        <p className="mt-1 p-2.5 bg-muted rounded-md text-sm">
                                             {merma.motivo}
                                         </p>
                                     </div>
@@ -279,10 +279,10 @@ export default function VerMerma({ merma }: VerMermaProps) {
 
                                 {merma.observaciones && (
                                     <div>
-                                        <Label className="text-sm font-medium text-muted-foreground">
+                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                                             Observaciones
                                         </Label>
-                                        <p className="mt-1 p-3 bg-muted rounded-md">
+                                        <p className="mt-1 p-2.5 bg-muted rounded-md text-sm">
                                             {merma.observaciones}
                                         </p>
                                     </div>
@@ -291,17 +291,17 @@ export default function VerMerma({ merma }: VerMermaProps) {
                         </Card>
 
                         {/* Detalles de Productos */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Productos Afectados</CardTitle>
-                                <CardDescription>
+                        <Card className="gap-3 rounded-md py-3 shadow-none">
+                            <CardHeader className="px-3 pt-0">
+                                <CardTitle className="text-sm font-semibold">Productos Afectados</CardTitle>
+                                <CardDescription className="text-xs">
                                     Listado de productos incluidos en esta merma
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="px-3">
                                 {merma.detalles && merma.detalles.length > 0 ? (
-                                    <div className="overflow-x-auto rounded-lg border">
-                                        <Table>
+                                    <div className="overflow-x-auto rounded-md border">
+                                        <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-muted-foreground [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead className="w-16">ID</TableHead>
@@ -340,7 +340,7 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                                                     .join(' · ')}
                                                             </div>
                                                             {detalle.observaciones && (
-                                                                <div className="text-xs text-muted-foreground mt-1">{detalle.observaciones}</div>
+                                                                <div className="text-[11px] text-muted-foreground mt-1">{detalle.observaciones}</div>
                                                             )}
                                                         </TableCell>
                                                         <TableCell className="text-muted-foreground">
@@ -373,8 +373,8 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                         </Table>
                                     </div>
                                 ) : (
-                                    <div className="text-center py-8 text-muted-foreground">
-                                        <AlertTriangle className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                                    <div className="text-center py-6 text-muted-foreground">
+                                        <AlertTriangle className="h-8 w-8 mx-auto mb-2 opacity-50" />
                                         <p>No hay productos registrados en esta merma</p>
                                     </div>
                                 )}
@@ -383,13 +383,13 @@ export default function VerMerma({ merma }: VerMermaProps) {
                     </div>
 
                     {/* Panel Lateral */}
-                    <div className="space-y-6">
+                    <div className="space-y-3">
                         {/* Resumen */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Resumen</CardTitle>
+                        <Card className="gap-3 rounded-md py-3 shadow-none">
+                            <CardHeader className="px-3 pt-0">
+                                <CardTitle className="text-sm font-semibold">Resumen</CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-3 px-3">
                                 <div className="space-y-2">
                                     <div className="flex justify-between">
                                         <span className="text-sm">Total productos:</span>
@@ -403,9 +403,9 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                             {merma.total_cantidad || 0}
                                         </span>
                                     </div>
-                                    <div className="flex justify-between border-t pt-2">
+                                    <div className="flex justify-between border-t pt-1.5">
                                         <span className="text-sm font-medium">Valor perdido:</span>
-                                        <span className="font-bold text-red-600">
+                                        <span className="font-semibold tabular-nums text-red-600">
                                             Bs. {merma.total_costo?.toFixed(2) || '0.00'}
                                         </span>
                                     </div>
@@ -415,14 +415,14 @@ export default function VerMerma({ merma }: VerMermaProps) {
 
                         {/* Acciones Rápidas */}
                         {merma.estado === 'PENDIENTE' && can('inventario.mermas.aprobar') && (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Acciones</CardTitle>
+                            <Card className="gap-3 rounded-md py-3 shadow-none">
+                                <CardHeader className="px-3 pt-0">
+                                    <CardTitle className="text-sm font-semibold">Acciones</CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-2">
                                     <Button
                                         onClick={() => openDialog('aprobar')}
-                                        className="w-full bg-green-600 hover:bg-green-700"
+                                        className="h-8 w-full text-xs bg-green-600 hover:bg-green-700"
                                     >
                                         <CheckCircle className="h-4 w-4 mr-2" />
                                         Aprobar Merma
@@ -430,7 +430,7 @@ export default function VerMerma({ merma }: VerMermaProps) {
                                     <Button
                                         variant="destructive"
                                         onClick={() => openDialog('rechazar')}
-                                        className="w-full"
+                                        className="h-8 w-full text-xs"
                                     >
                                         <XCircle className="h-4 w-4 mr-2" />
                                         Rechazar Merma

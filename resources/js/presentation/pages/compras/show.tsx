@@ -497,7 +497,9 @@ export default function CompraShow() {
                                     <th className="px-3 py-2 text-left font-medium">Producto</th>
                                     <th className="px-3 py-2 text-right font-medium">Cantidad</th>
                                     <th className="px-3 py-2 text-right font-medium">Precio unit.</th>
-                                    <th className="px-3 py-2 text-right font-medium">Subtotal</th>
+                                    <th className="px-3 py-2 text-right font-medium">Total</th>
+                                    <th className="px-3 py-2 text-right font-medium">Descuento</th>
+                                    <th className="px-3 py-2 text-right font-medium">Total a cobrar</th>
                                     <th className="px-3 py-2 text-center font-medium">Lote</th>
                                     <th className="px-3 py-2 text-center font-medium">Vencimiento</th>
                                 </tr>
@@ -505,7 +507,7 @@ export default function CompraShow() {
                             <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
                                 {detalles.length === 0 && (
                                     <tr>
-                                        <td colSpan={7} className="px-3 py-8 text-center text-gray-500 dark:text-gray-400">
+                                        <td colSpan={9} className="px-3 py-8 text-center text-gray-500 dark:text-gray-400">
                                             Esta compra no tiene productos.
                                         </td>
                                     </tr>
@@ -571,14 +573,20 @@ export default function CompraShow() {
                                                     <span className="text-gray-900 dark:text-white">{dinero(detalle.precio_unitario)}</span>
                                                 )}
                                             </td>
+                                            {/* Total de la línea antes del descuento (cantidad × precio) */}
+                                            <td className="whitespace-nowrap px-3 py-2 text-right align-top font-mono text-gray-900 dark:text-white">
+                                                {dinero(Number(detalle.subtotal) + Number(detalle.descuento || 0))}
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-2 text-right align-top font-mono">
+                                                {Number(detalle.descuento) > 0 ? (
+                                                    <span className="text-green-600 dark:text-green-400">−{dinero(detalle.descuento)}</span>
+                                                ) : (
+                                                    <span className="text-gray-400">-</span>
+                                                )}
+                                            </td>
+                                            {/* Total a cobrar de la línea (ya con descuento) */}
                                             <td className="whitespace-nowrap px-3 py-2 text-right align-top font-mono font-semibold text-gray-900 dark:text-white">
                                                 {dinero(detalle.subtotal)}
-                                                {/* Descuento de la línea (el subtotal ya viene descontado) */}
-                                                {Number(detalle.descuento) > 0 && (
-                                                    <div className="font-sans text-xs font-normal text-green-600 dark:text-green-400">
-                                                        −{dinero(detalle.descuento)} desc.
-                                                    </div>
-                                                )}
                                             </td>
                                             <td className="px-3 py-2 text-center align-top">
                                                 {detalle.lote ? (
@@ -616,7 +624,7 @@ export default function CompraShow() {
                             {detalles.length > 0 && (
                                 <tfoot className="bg-gray-50 dark:bg-gray-700/50">
                                     <tr>
-                                        <td colSpan={4} className="px-3 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                        <td colSpan={6} className="px-3 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-200">
                                             Total de la compra
                                         </td>
                                         <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-base font-bold text-gray-900 dark:text-white">

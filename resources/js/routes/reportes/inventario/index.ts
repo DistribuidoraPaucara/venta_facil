@@ -79,7 +79,7 @@ stockActual.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     stockActual.form = stockActualForm
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::buscarStock
- * @see app/Http/Controllers/ReporteInventarioController.php:579
+ * @see app/Http/Controllers/ReporteInventarioController.php:586
  * @route '/reportes/inventario/buscar-stock'
  */
 export const buscarStock = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -94,7 +94,7 @@ buscarStock.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::buscarStock
- * @see app/Http/Controllers/ReporteInventarioController.php:579
+ * @see app/Http/Controllers/ReporteInventarioController.php:586
  * @route '/reportes/inventario/buscar-stock'
  */
 buscarStock.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ buscarStock.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::buscarStock
- * @see app/Http/Controllers/ReporteInventarioController.php:579
+ * @see app/Http/Controllers/ReporteInventarioController.php:586
  * @route '/reportes/inventario/buscar-stock'
  */
 buscarStock.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -113,7 +113,7 @@ buscarStock.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\ReporteInventarioController::buscarStock
- * @see app/Http/Controllers/ReporteInventarioController.php:579
+ * @see app/Http/Controllers/ReporteInventarioController.php:586
  * @route '/reportes/inventario/buscar-stock'
  */
     const buscarStockForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -123,7 +123,7 @@ buscarStock.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\ReporteInventarioController::buscarStock
- * @see app/Http/Controllers/ReporteInventarioController.php:579
+ * @see app/Http/Controllers/ReporteInventarioController.php:586
  * @route '/reportes/inventario/buscar-stock'
  */
         buscarStockForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -368,7 +368,7 @@ movimientos.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     movimientos.form = movimientosForm
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportMethod
- * @see app/Http/Controllers/ReporteInventarioController.php:334
+ * @see app/Http/Controllers/ReporteInventarioController.php:341
  * @route '/reportes/inventario/export'
  */
 export const exportMethod = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -383,7 +383,7 @@ exportMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportMethod
- * @see app/Http/Controllers/ReporteInventarioController.php:334
+ * @see app/Http/Controllers/ReporteInventarioController.php:341
  * @route '/reportes/inventario/export'
  */
 exportMethod.url = (options?: RouteQueryOptions) => {
@@ -392,7 +392,7 @@ exportMethod.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportMethod
- * @see app/Http/Controllers/ReporteInventarioController.php:334
+ * @see app/Http/Controllers/ReporteInventarioController.php:341
  * @route '/reportes/inventario/export'
  */
 exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -401,7 +401,7 @@ exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportMethod
- * @see app/Http/Controllers/ReporteInventarioController.php:334
+ * @see app/Http/Controllers/ReporteInventarioController.php:341
  * @route '/reportes/inventario/export'
  */
 exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -411,7 +411,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportMethod
- * @see app/Http/Controllers/ReporteInventarioController.php:334
+ * @see app/Http/Controllers/ReporteInventarioController.php:341
  * @route '/reportes/inventario/export'
  */
     const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -421,7 +421,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportMethod
- * @see app/Http/Controllers/ReporteInventarioController.php:334
+ * @see app/Http/Controllers/ReporteInventarioController.php:341
  * @route '/reportes/inventario/export'
  */
         exportMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -430,7 +430,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportMethod
- * @see app/Http/Controllers/ReporteInventarioController.php:334
+ * @see app/Http/Controllers/ReporteInventarioController.php:341
  * @route '/reportes/inventario/export'
  */
         exportMethodForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -446,7 +446,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     exportMethod.form = exportMethodForm
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportPdf
- * @see app/Http/Controllers/ReporteInventarioController.php:285
+ * @see app/Http/Controllers/ReporteInventarioController.php:292
  * @route '/reportes/inventario/export-pdf'
  */
 export const exportPdf = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -461,7 +461,7 @@ exportPdf.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportPdf
- * @see app/Http/Controllers/ReporteInventarioController.php:285
+ * @see app/Http/Controllers/ReporteInventarioController.php:292
  * @route '/reportes/inventario/export-pdf'
  */
 exportPdf.url = (options?: RouteQueryOptions) => {
@@ -470,7 +470,7 @@ exportPdf.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportPdf
- * @see app/Http/Controllers/ReporteInventarioController.php:285
+ * @see app/Http/Controllers/ReporteInventarioController.php:292
  * @route '/reportes/inventario/export-pdf'
  */
 exportPdf.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -479,7 +479,7 @@ exportPdf.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportPdf
- * @see app/Http/Controllers/ReporteInventarioController.php:285
+ * @see app/Http/Controllers/ReporteInventarioController.php:292
  * @route '/reportes/inventario/export-pdf'
  */
 exportPdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -489,7 +489,7 @@ exportPdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportPdf
- * @see app/Http/Controllers/ReporteInventarioController.php:285
+ * @see app/Http/Controllers/ReporteInventarioController.php:292
  * @route '/reportes/inventario/export-pdf'
  */
     const exportPdfForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -499,7 +499,7 @@ exportPdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportPdf
- * @see app/Http/Controllers/ReporteInventarioController.php:285
+ * @see app/Http/Controllers/ReporteInventarioController.php:292
  * @route '/reportes/inventario/export-pdf'
  */
         exportPdfForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -508,7 +508,7 @@ exportPdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ReporteInventarioController::exportPdf
- * @see app/Http/Controllers/ReporteInventarioController.php:285
+ * @see app/Http/Controllers/ReporteInventarioController.php:292
  * @route '/reportes/inventario/export-pdf'
  */
         exportPdfForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

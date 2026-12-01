@@ -50,6 +50,27 @@ export default function VentasIndex() {
         usuarios: []
     };
 
+    // Pestañas de estado: contadores con los demás filtros aplicados (los calcula el backend)
+    const ESTADOS_PESTANAS = ['BORRADOR', 'PENDIENTE', 'APROBADO', 'FACTURADO', 'ANULADO', 'CANCELADO'];
+    const ESTADOS_SIEMPRE_VISIBLES = ['BORRADOR', 'APROBADO', 'ANULADO'];
+    const cantidadDe = (e: object) => Number((e as { cantidad?: number }).cantidad ?? 0);
+    const estadosConConteo = (datosParaFiltros.estados_documento ?? [])
+        .filter((e) => ESTADOS_PESTANAS.includes(e.codigo ?? '') && (ESTADOS_SIEMPRE_VISIBLES.includes(e.codigo ?? '') || cantidadDe(e) > 0))
+        .sort((a, b) => ESTADOS_PESTANAS.indexOf(a.codigo ?? '') - ESTADOS_PESTANAS.indexOf(b.codigo ?? ''));
+    const totalTodas = (datosParaFiltros.estados_documento ?? []).reduce((sum, e) => sum + cantidadDe(e), 0);
+    const estadoActivo = filtros.estado_documento_id ? String(filtros.estado_documento_id) : '';
+
+    // Cambia de pestaña conservando los demás filtros (y volviendo a la página 1)
+    const elegirEstado = (estadoId: string) => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('page');
+        if (estadoId) params.set('estado_documento_id', estadoId);
+        else params.delete('estado_documento_id');
+        // Sin fechas = todas las fechas (igual que el botón "Todas")
+        if (!params.get('fecha_desde') && !params.get('fecha_hasta')) params.set('todas', '1');
+        router.visit(`/ventas?${params.toString()}`);
+    };
+
     // 🔍 Handler para cambios en filtros
     const handleFiltrosChange = (nuevosFiltros: FiltrosVentas) => {
         console.log('🔄 [Index] Filtros cambiados:', nuevosFiltros);
@@ -106,6 +127,11 @@ export default function VentasIndex() {
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Ventas</h1>
+                        <p className="text-gray-600 dark:text-gray-400">
+                            {ventas.total > 0
+                                ? `${ventas.from}-${ventas.to} de ${ventas.total} ventas`
+                                : 'No se encontraron ventas'}
+                        </p>
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -118,7 +144,7 @@ export default function VentasIndex() {
                         {can('ventas.create') && (
                             <Link
                                 href="/ventas/create"
-                                className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 transition-colors"
+                                className="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:bg-blue-700 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition ease-in-out duration-150"
                             >
                                 <Plus className="w-4 h-4 mr-2" />
                                 Nueva venta
@@ -138,6 +164,29 @@ export default function VentasIndex() {
                     datosParaFiltros={datosParaFiltros}
                     onFiltrosChange={handleFiltrosChange}
                 />
+
+                {/* Pestañas de estado con conteo */}
+                {estadosConConteo.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {[
+                            { id: '', nombre: 'Todas', cantidad: totalTodas },
+                            ...estadosConConteo.map((e) => ({ id: String(e.id), nombre: e.nombre, cantidad: cantidadDe(e) })),
+                        ].map((pestana) => (
+                            <button
+                                key={pestana.id || 'todas'}
+                                type="button"
+                                onClick={() => elegirEstado(pestana.id)}
+                                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                    estadoActivo === pestana.id
+                                        ? 'border-blue-600 bg-blue-600 text-white'
+                                        : 'border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800'
+                                }`}
+                            >
+                                {pestana.nombre} ({pestana.cantidad})
+                            </button>
+                        ))}
+                    </div>
+                )}
 
                 {/* Tabla de ventas */}
                 <TablaVentas

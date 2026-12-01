@@ -1,5 +1,215 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/api/app/ingresos/{ingreso}/imprimir'
+ */
+const imprimire18e729b2ca9616a3606e8eb4a576c1d = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimire18e729b2ca9616a3606e8eb4a576c1d.url(args, options),
+    method: 'get',
+})
+
+imprimire18e729b2ca9616a3606e8eb4a576c1d.definition = {
+    methods: ["get","head"],
+    url: '/api/app/ingresos/{ingreso}/imprimir',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/api/app/ingresos/{ingreso}/imprimir'
+ */
+imprimire18e729b2ca9616a3606e8eb4a576c1d.url = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { ingreso: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { ingreso: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    ingreso: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        ingreso: typeof args.ingreso === 'object'
+                ? args.ingreso.id
+                : args.ingreso,
+                }
+
+    return imprimire18e729b2ca9616a3606e8eb4a576c1d.definition.url
+            .replace('{ingreso}', parsedArgs.ingreso.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/api/app/ingresos/{ingreso}/imprimir'
+ */
+imprimire18e729b2ca9616a3606e8eb4a576c1d.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimire18e729b2ca9616a3606e8eb4a576c1d.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/api/app/ingresos/{ingreso}/imprimir'
+ */
+imprimire18e729b2ca9616a3606e8eb4a576c1d.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: imprimire18e729b2ca9616a3606e8eb4a576c1d.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/api/app/ingresos/{ingreso}/imprimir'
+ */
+    const imprimire18e729b2ca9616a3606e8eb4a576c1dForm = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: imprimire18e729b2ca9616a3606e8eb4a576c1d.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/api/app/ingresos/{ingreso}/imprimir'
+ */
+        imprimire18e729b2ca9616a3606e8eb4a576c1dForm.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimire18e729b2ca9616a3606e8eb4a576c1d.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/api/app/ingresos/{ingreso}/imprimir'
+ */
+        imprimire18e729b2ca9616a3606e8eb4a576c1dForm.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimire18e729b2ca9616a3606e8eb4a576c1d.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    imprimire18e729b2ca9616a3606e8eb4a576c1d.form = imprimire18e729b2ca9616a3606e8eb4a576c1dForm
+    /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/ingresos/{ingreso}/imprimir'
+ */
+const imprimirf82612be4580093a101f83b00d0316f0 = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimirf82612be4580093a101f83b00d0316f0.url(args, options),
+    method: 'get',
+})
+
+imprimirf82612be4580093a101f83b00d0316f0.definition = {
+    methods: ["get","head"],
+    url: '/ingresos/{ingreso}/imprimir',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/ingresos/{ingreso}/imprimir'
+ */
+imprimirf82612be4580093a101f83b00d0316f0.url = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { ingreso: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { ingreso: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    ingreso: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        ingreso: typeof args.ingreso === 'object'
+                ? args.ingreso.id
+                : args.ingreso,
+                }
+
+    return imprimirf82612be4580093a101f83b00d0316f0.definition.url
+            .replace('{ingreso}', parsedArgs.ingreso.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/ingresos/{ingreso}/imprimir'
+ */
+imprimirf82612be4580093a101f83b00d0316f0.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimirf82612be4580093a101f83b00d0316f0.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/ingresos/{ingreso}/imprimir'
+ */
+imprimirf82612be4580093a101f83b00d0316f0.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: imprimirf82612be4580093a101f83b00d0316f0.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/ingresos/{ingreso}/imprimir'
+ */
+    const imprimirf82612be4580093a101f83b00d0316f0Form = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: imprimirf82612be4580093a101f83b00d0316f0.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/ingresos/{ingreso}/imprimir'
+ */
+        imprimirf82612be4580093a101f83b00d0316f0Form.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimirf82612be4580093a101f83b00d0316f0.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\IngresosController::imprimir
+ * @see app/Http/Controllers/IngresosController.php:79
+ * @route '/ingresos/{ingreso}/imprimir'
+ */
+        imprimirf82612be4580093a101f83b00d0316f0Form.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimirf82612be4580093a101f83b00d0316f0.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    imprimirf82612be4580093a101f83b00d0316f0.form = imprimirf82612be4580093a101f83b00d0316f0Form
+
+export const imprimir = {
+    '/api/app/ingresos/{ingreso}/imprimir': imprimire18e729b2ca9616a3606e8eb4a576c1d,
+    '/ingresos/{ingreso}/imprimir': imprimirf82612be4580093a101f83b00d0316f0,
+}
+
+/**
 * @see \App\Http\Controllers\IngresosController::index
  * @see app/Http/Controllers/IngresosController.php:19
  * @route '/ingresos'
@@ -156,108 +366,6 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     
     create.form = createForm
 /**
-* @see \App\Http\Controllers\IngresosController::imprimir
- * @see app/Http/Controllers/IngresosController.php:79
- * @route '/ingresos/{ingreso}/imprimir'
- */
-export const imprimir = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: imprimir.url(args, options),
-    method: 'get',
-})
-
-imprimir.definition = {
-    methods: ["get","head"],
-    url: '/ingresos/{ingreso}/imprimir',
-} satisfies RouteDefinition<["get","head"]>
-
-/**
-* @see \App\Http\Controllers\IngresosController::imprimir
- * @see app/Http/Controllers/IngresosController.php:79
- * @route '/ingresos/{ingreso}/imprimir'
- */
-imprimir.url = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
-    if (typeof args === 'string' || typeof args === 'number') {
-        args = { ingreso: args }
-    }
-
-            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
-            args = { ingreso: args.id }
-        }
-    
-    if (Array.isArray(args)) {
-        args = {
-                    ingreso: args[0],
-                }
-    }
-
-    args = applyUrlDefaults(args)
-
-    const parsedArgs = {
-                        ingreso: typeof args.ingreso === 'object'
-                ? args.ingreso.id
-                : args.ingreso,
-                }
-
-    return imprimir.definition.url
-            .replace('{ingreso}', parsedArgs.ingreso.toString())
-            .replace(/\/+$/, '') + queryParams(options)
-}
-
-/**
-* @see \App\Http\Controllers\IngresosController::imprimir
- * @see app/Http/Controllers/IngresosController.php:79
- * @route '/ingresos/{ingreso}/imprimir'
- */
-imprimir.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: imprimir.url(args, options),
-    method: 'get',
-})
-/**
-* @see \App\Http\Controllers\IngresosController::imprimir
- * @see app/Http/Controllers/IngresosController.php:79
- * @route '/ingresos/{ingreso}/imprimir'
- */
-imprimir.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
-    url: imprimir.url(args, options),
-    method: 'head',
-})
-
-    /**
-* @see \App\Http\Controllers\IngresosController::imprimir
- * @see app/Http/Controllers/IngresosController.php:79
- * @route '/ingresos/{ingreso}/imprimir'
- */
-    const imprimirForm = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: imprimir.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\IngresosController::imprimir
- * @see app/Http/Controllers/IngresosController.php:79
- * @route '/ingresos/{ingreso}/imprimir'
- */
-        imprimirForm.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: imprimir.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\IngresosController::imprimir
- * @see app/Http/Controllers/IngresosController.php:79
- * @route '/ingresos/{ingreso}/imprimir'
- */
-        imprimirForm.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: imprimir.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    imprimir.form = imprimirForm
-/**
 * @see \App\Http\Controllers\IngresosController::show
  * @see app/Http/Controllers/IngresosController.php:62
  * @route '/ingresos/{ingreso}'
@@ -359,6 +467,6 @@ show.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { i
         })
     
     show.form = showForm
-const IngresosController = { index, create, imprimir, show }
+const IngresosController = { imprimir, index, create, show }
 
 export default IngresosController

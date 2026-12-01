@@ -34,8 +34,8 @@ const PrecioCostoCell: React.FC<{ entity: Producto }> = ({ entity }) => {
   )?.monto || 0;
 
   return precioCosto > 0 ? (
-    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/40 dark:to-cyan-900/40 border-2 border-blue-200 dark:border-blue-700">
-      <span className="font-mono text-sm font-bold text-blue-700 dark:text-blue-200">{currency(precioCosto)}</span>
+    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-muted border border-border">
+      <span className="font-mono text-sm font-bold tabular-nums text-foreground">{currency(precioCosto)}</span>
     </span>
   ) : (
     <span className="text-xs text-gray-400 dark:text-gray-600">—</span>
@@ -83,7 +83,7 @@ const ProductCard: React.FC<{
   };
 
   return (
-    <div className="group relative flex flex-col border border-border bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+    <div className="group relative flex flex-col border border-border bg-card rounded-lg overflow-hidden transition-colors hover:border-foreground/20">
       <button
         type="button"
         onClick={() => {
@@ -103,26 +103,26 @@ const ProductCard: React.FC<{
           </div>
         )}
       </button>
-      <span className="absolute top-2 left-2 bg-blue-600/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full z-10">#{p.id}</span>
+      <span className="absolute top-2 left-2 bg-background/90 border border-border text-foreground/80 text-[10px] font-mono font-medium px-1.5 py-0.5 rounded z-10">#{p.id}</span>
       <div className="absolute top-2 right-2 flex flex-col gap-1 z-10">
         {p.activo ? (
-          <span className="bg-emerald-600/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">Activo</span>
+          <span className="bg-background/90 border border-border text-emerald-700 dark:text-emerald-400 text-[10px] font-medium px-1.5 py-0.5 rounded">Activo</span>
         ) : (
-          <span className="bg-red-600/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">Inactivo</span>
+          <span className="bg-background/90 border border-border text-red-700 dark:text-red-400 text-[10px] font-medium px-1.5 py-0.5 rounded">Inactivo</span>
         )}
         {p.visible_app ? (
-          <span className="bg-green-600/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+          <span className="bg-background/90 border border-border text-green-700 dark:text-green-400 text-[10px] font-medium px-1.5 py-0.5 rounded flex items-center gap-1">
             <span>👁️</span>
             <span>Visible</span>
           </span>
         ) : (
-          <span className="bg-gray-600/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+          <span className="bg-background/90 border border-border text-muted-foreground text-[10px] font-medium px-1.5 py-0.5 rounded flex items-center gap-1">
             <span>🚫</span>
             <span>Oculto</span>
           </span>
         )}
         {p.es_fraccionado && (
-          <span className="bg-blue-600/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+          <span className="bg-background/90 border border-border text-foreground/80 text-[10px] font-medium px-1.5 py-0.5 rounded flex items-center gap-1">
             <span>✂️</span>
             <span>Fraccionado</span>
           </span>

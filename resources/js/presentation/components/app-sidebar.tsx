@@ -128,7 +128,7 @@ export function AppSidebar() {
                 <SidebarContent>
                     <div className="space-y-2 p-2">
                         {[...Array(8)].map((_, i) => (
-                            <div key={i} className="h-8 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+                            <div key={i} className="h-7 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" />
                         ))}
                     </div>
                 </SidebarContent>
@@ -150,7 +150,7 @@ export function AppSidebar() {
                             size="lg"
                             asChild
                             className={cn(
-                                "group relative flex items-center justify-center w-full px-3 py-2.5 rounded-lg",
+                                "group relative flex items-center justify-center w-full px-2 py-1.5 rounded-md",
                                 "transition-all duration-200 ease-out",
                                 "hover:bg-sidebar-accent/50 dark:hover:bg-sidebar-accent/40",
                                 "border border-sidebar-foreground/10 dark:border-sidebar-foreground/10",

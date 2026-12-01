@@ -2060,6 +2060,17 @@ Route::prefix('egresos-analisis')->group(function () {
 Route::middleware(['auth:sanctum'])->prefix('app')->group(function () {
     Route::post('egresos', [\App\Http\Controllers\Api\EgresosController::class, 'store'])->middleware('caja.abierta');
     Route::post('ingresos', [\App\Http\Controllers\Api\IngresosController::class, 'store'])->middleware('caja.abierta');
+    // Listados para la app (solo lectura, con filtros de fecha y búsqueda)
+    Route::get('egresos', [\App\Http\Controllers\Api\EgresosController::class, 'indexApp'])->middleware('permission:egresos.index');
+    Route::get('ingresos', [\App\Http\Controllers\Api\IngresosController::class, 'indexApp'])->middleware('permission:ingresos.index');
+    // Detalle y anulación desde la app. Anular borra movimientos de caja: requiere caja abierta.
+    Route::get('egresos/{egreso}', [\App\Http\Controllers\Api\EgresosController::class, 'showApp'])->middleware('permission:egresos.index');
+    // PDF del egreso/ingreso (mismos formatos que la web: A4, TICKET_80, TICKET_58)
+    Route::get('egresos/{egreso}/imprimir', [\App\Http\Controllers\EgresosController::class, 'imprimir'])->middleware('permission:egresos.index');
+    Route::get('ingresos/{ingreso}/imprimir', [\App\Http\Controllers\IngresosController::class, 'imprimir'])->middleware('permission:ingresos.index');
+    Route::post('egresos/{egreso}/anular',[\App\Http\Controllers\Api\EgresosController::class, 'anular'])->middleware(['permission:egresos.create', 'caja.abierta']);
+    Route::get('ingresos/{ingreso}', [\App\Http\Controllers\Api\IngresosController::class, 'showApp'])->middleware('permission:ingresos.index');
+    Route::post('ingresos/{ingreso}/anular', [\App\Http\Controllers\Api\IngresosController::class, 'anular'])->middleware(['permission:ingresos.create', 'caja.abierta']);
     Route::get('inicio', [\App\Http\Controllers\Api\AppInicioController::class, 'resumen']);
     Route::get('indicadores', [\App\Http\Controllers\Api\AppInicioController::class, 'indicadores']);
 });

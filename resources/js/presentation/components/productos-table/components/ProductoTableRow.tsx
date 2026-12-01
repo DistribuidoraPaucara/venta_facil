@@ -205,7 +205,7 @@ export default function ProductoTableRow({
         productoInfo?.codigo_barras || productoInfo?.codigos_barras?.[0] || productoInfo?.codigosBarra?.[0]?.codigo;
     const skuProducto = productoInfo?.sku || productoInfo?.codigo;
     const codigoProducto = codigoBarrasProducto ? (
-        <span className="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300" title="Código de barras">
+        <span className="font-mono text-xs font-semibold text-neutral-700 dark:text-neutral-300" title="Código de barras">
             {codigoBarrasProducto}
         </span>
     ) : skuProducto ? (
@@ -319,7 +319,7 @@ export default function ProductoTableRow({
     const content = (
         <tr
             key={detalle.producto_id}
-            className={`hover:bg-gray-50 dark:hover:bg-zinc-800 ${tipo === 'compra' && tieneDiferencia && esAumento
+            className={`hover:bg-neutral-50 dark:hover:bg-neutral-800/50 ${tipo === 'compra' && tieneDiferencia && esAumento
                 ? 'bg-amber-50 px-2 py-2 dark:bg-amber-950/10'
                 : tipo === 'compra' && tieneDiferencia && !esAumento
                     ? 'bg-green-50 px-2 py-2 dark:bg-green-950/10'
@@ -330,7 +330,7 @@ export default function ProductoTableRow({
             {tipo !== 'compra' && <td className="items-start px-2 py-2 whitespace-nowrap">{enlaceProducto}</td>}
 
             {/* Código / SKU (en compras va debajo del nombre, en la columna Producto) */}
-            {tipo !== 'compra' && <td className="items-left px-2 py-2 whitespace-nowrap">{codigoProducto ?? <span className="text-xs text-gray-400 dark:text-gray-600">-</span>}</td>}
+            {tipo !== 'compra' && <td className="items-left px-2 py-2 whitespace-nowrap">{codigoProducto ?? <span className="text-xs text-neutral-400 dark:text-neutral-600">-</span>}</td>}
 
             {/* Producto Nombre */}
             <td className="items-start px-2 py-2">
@@ -378,7 +378,7 @@ export default function ProductoTableRow({
 
                     const nombre = (
                         <div
-                            className={`items-start text-sm font-bold text-gray-900 dark:text-white ${marca || categoria ? 'cursor-help decoration-gray-400 decoration-dotted underline-offset-2 hover:underline' : ''
+                            className={`items-start text-sm font-bold text-neutral-900 dark:text-white ${marca || categoria ? 'cursor-help decoration-neutral-400 decoration-dotted underline-offset-2 hover:underline' : ''
                                 }`}
                         >
                             {/* ✅ Mostrar nombre personalizado con icono 📦 si es fraccionado */}
@@ -433,14 +433,14 @@ export default function ProductoTableRow({
                     codigosDeProveedores(productoInfo, proveedorId).map((cod) => (
                         <div
                             key={`${cod.proveedor}-${cod.codigo}`}
-                            className={`mt-0.5 text-xs ${cod.esDelProveedor ? 'text-purple-700 dark:text-purple-300' : 'text-gray-500 dark:text-gray-400'}`}
+                            className={`mt-0.5 text-xs ${cod.esDelProveedor ? 'text-purple-700 dark:text-purple-300' : 'text-neutral-500 dark:text-neutral-400'}`}
                             title={cod.esDelProveedor ? 'Código en el catálogo del proveedor de la compra' : 'Código en el catálogo de otro proveedor'}
                         >
                             🏷️ <span className="font-mono font-semibold">{cod.codigo}</span> <span className="opacity-80">· {cod.proveedor}</span>
                         </div>
                     ))}
 
-                <div className="text-left text-xs text-gray-500 dark:text-gray-400">
+                <div className="text-left text-xs text-neutral-500 dark:text-neutral-400">
                     {(() => {
                         const tieneDataMedicamentos = (productoInfo as any)?.principio_activo || (productoInfo as any)?.uso_de_medicacion;
                         const mostrarMedicamentos = es_farmacia && tieneDataMedicamentos;
@@ -457,14 +457,14 @@ export default function ProductoTableRow({
 
                 {/* Transferencia de caja: vive en la misma fila del servicio (la comisión va en PRECIO) */}
                 {esServicio && tipo === 'venta' && onTransferenciaChange && (
-                    <div className="mt-2 rounded-md border border-dashed border-blue-300 bg-blue-50/60 p-2 dark:border-blue-800 dark:bg-blue-900/20">
-                        <div className="mb-1 text-[11px] font-semibold text-blue-700 dark:text-blue-300">Transferencia (efectivo por caja, no suma al total)</div>
+                    <div className="mt-2 rounded-md border border-dashed border-neutral-300 bg-neutral-50 p-2 dark:border-neutral-700 dark:bg-neutral-900/40">
+                        <div className="mb-1 text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">Transferencia (efectivo por caja, no suma al total)</div>
                         <div className="flex flex-wrap items-center gap-1.5">
                             <select
                                 disabled={readOnly}
                                 value={transferencia?.tipo ?? ''}
                                 onChange={(e) => onTransferenciaChange({ tipo: (e.target.value || null) as 'ENTRADA' | 'SALIDA' | null })}
-                                className="rounded-md border border-gray-300 px-1.5 py-1 text-xs dark:border-zinc-600 dark:bg-zinc-800 dark:text-white disabled:opacity-50"
+                                className="rounded-md border border-neutral-300 px-1.5 py-1 text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-white disabled:opacity-50"
                             >
                                 <option value="">Sin transferencia</option>
                                 <option value="SALIDA">Cliente transfirió → sale de caja</option>
@@ -478,7 +478,7 @@ export default function ProductoTableRow({
                                 value={transferencia?.monto ?? ''}
                                 placeholder="Monto Bs"
                                 onChange={(e) => onTransferenciaChange({ monto: e.target.value === '' ? null : Number(e.target.value) })}
-                                className="w-24 rounded-md border border-gray-300 px-1.5 py-1 font-mono text-xs dark:border-zinc-600 dark:bg-zinc-800 dark:text-white disabled:opacity-50"
+                                className="w-24 rounded-md border border-neutral-300 px-1.5 py-1 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-white disabled:opacity-50"
                             />
                         </div>
                         {transferenciaError && <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">{transferenciaError}</p>}
@@ -518,9 +518,9 @@ export default function ProductoTableRow({
                             setValidacionError(null);
                         }}
                         // Ancho propio como el resto de inputs de la fila (sin w-* el navegador le daba ~20 caracteres)
-                        className={`w-24 rounded-lg border px-2 py-2 text-right font-mono text-sm font-semibold focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-white ${validacionError
+                        className={`w-24 rounded-lg border px-2 py-2 text-right font-mono text-xs font-semibold tabular-nums focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-800 dark:text-white ${validacionError
                             ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500 dark:border-red-600 dark:bg-red-950/30'
-                            : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-zinc-600'
+                            : 'border-neutral-300 focus:border-neutral-500 focus:ring-neutral-500 dark:border-neutral-700'
                             }`}
                     />
                     {/* ✅ NUEVO (2026-09-07): Mostrar error de validación de stock */}
@@ -560,7 +560,7 @@ export default function ProductoTableRow({
                         >
                             {/* Almacén del precio elegido: su stock es el que se muestra */}
                             {eligeAlmacen && almacenLinea && (
-                                <span className="max-w-[7rem] truncate text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300" title={almacenLinea.nombre}>
+                                <span className="max-w-[7rem] truncate text-[10px] font-semibold uppercase text-neutral-600 dark:text-neutral-300" title={almacenLinea.nombre}>
                                     {almacenLinea.nombre}
                                 </span>
                             )}
@@ -576,19 +576,19 @@ export default function ProductoTableRow({
                                 {stockDisponible <= 0 ? 0 : formatearCantidad(Math.max(0, stockRestante))}
                             </span>
                             {/* Total del almacén (abajo) */}
-                            <span className="text-[10px] font-semibold uppercase text-gray-500 dark:text-gray-400">
+                            <span className="text-[10px] font-semibold uppercase text-neutral-500 dark:text-neutral-400">
                                 {stockDisponible <= 0 ? 'Sin stock' : `de ${formatearCantidad(stockDisponible)} ${unidadDisplay}`}
                             </span>
                         </div>
                     ) : (
-                        <span className="text-xs text-gray-400 dark:text-gray-600">—</span>
+                        <span className="text-xs text-neutral-400 dark:text-neutral-600">—</span>
                     )}
                 </td>
             )}
 
             {/* Unidad */}
             {/* <td className="items-left px-2 py-2">
-                <span className="font-small text-xs text-gray-700 uppercase dark:text-gray-300">
+                <span className="font-small text-xs text-neutral-700 uppercase dark:text-neutral-300">
                     {detalle.unidad_medida_nombre || productoInfo?.unidad?.codigo || 'UN'}
                 </span>
             </td> */}
@@ -631,11 +631,11 @@ export default function ProductoTableRow({
                                         onBlur={() => {
                                             setEditingField(null);
                                         }}
-                                        className={`w-28 rounded-lg border px-2 py-2 font-mono text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-white ${tieneDiferencia
+                                        className={`w-28 rounded-lg border px-2 py-2 font-mono text-xs font-semibold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-800 dark:text-white ${tieneDiferencia
                                             ? esAumento
                                                 ? 'border-amber-400 bg-amber-50 dark:border-amber-600 dark:bg-amber-900/20'
                                                 : 'border-green-400 bg-green-50 dark:border-green-600 dark:bg-green-900/20'
-                                            : 'border-gray-300 dark:border-zinc-600'
+                                            : 'border-neutral-300 dark:border-neutral-700'
                                             }`}
                                     />
                                 </span>
@@ -653,7 +653,7 @@ export default function ProductoTableRow({
                         {/* Costo registrado. Al aprobar la compra, el costo pasa a ser el neto de esta línea
                             (backend: procesarCompraAprobada) */}
                         <div
-                            className="mt-0.5 text-xs text-gray-500 dark:text-gray-400"
+                            className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400"
                             title="Costo registrado actualmente. Al aprobar la compra se actualiza con el costo neto (precio menos el descuento de la línea)"
                         >
                             Reg.{' '}
@@ -693,7 +693,7 @@ export default function ProductoTableRow({
                                 }
                             }}
                             onBlur={() => setEditingField(null)}
-                            className="w-28 rounded-lg border border-gray-300 px-2 py-2 font-mono text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                            className="w-28 h-8 rounded-md border border-neutral-300 px-2 font-mono text-xs font-semibold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                         />
                     </td>
                 </>
@@ -746,7 +746,7 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className="w-28 rounded-lg border border-gray-300 px-2 py-2 font-mono text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                                    className="w-28 h-8 rounded-md border border-neutral-300 px-2 font-mono text-xs font-semibold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                 />
                             );
                         }
@@ -754,7 +754,7 @@ export default function ProductoTableRow({
                         // ✅ Si solo hay un tipo de precio, mostrar solo lectura
                         if (preciosVenta.length <= 1) {
                             return (
-                                <span className="font-semibold text-gray-900 dark:text-white">
+                                <span className="font-semibold text-neutral-900 dark:text-white">
                                     {formatearPrecioVenta(detalle.precio_unitario)}
                                 </span>
                             );
@@ -901,7 +901,7 @@ export default function ProductoTableRow({
                                         }
                                     }
                                 }}
-                                className="w-full rounded-lg border border-gray-300 px-1 py-1 text-xs focus:border-green-500 focus:ring-1 focus:ring-green-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                                className="w-full h-7 rounded-md border border-neutral-300 px-1.5 text-xs focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                             >
                                 {!valorInicial && <option value="">Seleccionar precio</option>}
                                 {preciosVenta.map((precio) => {
@@ -980,11 +980,11 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className={`w-24 rounded-lg border px-2 py-2 font-mono text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-white ${excede
+                                    className={`w-24 rounded-lg border px-2 py-2 font-mono text-xs font-semibold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-800 dark:text-white ${excede
                                         ? 'border-red-500 bg-red-50 dark:border-red-600 dark:bg-red-900/20'
                                         : descuento > 0
                                             ? 'border-green-400 bg-green-50 dark:border-green-600 dark:bg-green-900/20'
-                                            : 'border-gray-300 dark:border-zinc-600'
+                                            : 'border-neutral-300 dark:border-neutral-700'
                                         }`}
                                 />
                                 {excede && (
@@ -1026,7 +1026,7 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className="w-28 rounded-lg border border-gray-300 px-2 py-2 font-mono text-sm font-bold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                                    className="w-28 h-8 rounded-md border border-neutral-300 px-2 font-mono text-xs font-bold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                 />
                             </span>
                         </TooltipTrigger>
@@ -1076,10 +1076,10 @@ export default function ProductoTableRow({
                         }}
                         // El aviso se mantiene al salir: explica por qué el campo volvió al valor anterior
                         onBlur={() => setEditingField(null)}
-                        className="w-28 rounded-lg border border-gray-300 px-2 py-2 font-mono text-sm font-bold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                        className="w-28 h-8 rounded-md border border-neutral-300 px-2 font-mono text-xs font-bold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                     />
                 ) : (
-                    <span className="text-sm font-bold text-gray-900 dark:text-white">{formatCurrencyMinimalDecimals(detalle.subtotal)}</span>
+                    <span className="text-sm font-bold text-neutral-900 dark:text-white">{formatCurrencyMinimalDecimals(detalle.subtotal)}</span>
                 )}
             </td>
 
@@ -1095,7 +1095,7 @@ export default function ProductoTableRow({
                             onChange={(e) => {
                                 onUpdateDetail(index, 'lote', e.target.value);
                             }}
-                            className="w-28 rounded-lg border border-gray-300 px-2 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                            className="w-28 h-8 rounded-md border border-neutral-300 px-2 text-xs font-semibold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                         />
                     </td>
 
@@ -1108,7 +1108,7 @@ export default function ProductoTableRow({
                             onChange={(e) => {
                                 onUpdateDetail(index, 'fecha_vencimiento', e.target.value);
                             }}
-                            className="w-32 rounded-lg border border-gray-300 px-2 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                            className="w-32 h-8 rounded-md border border-neutral-300 px-2 text-xs font-semibold tabular-nums focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                         />
                     </td>
                 </>
@@ -1185,10 +1185,10 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className={`${tipoGanancia === 'precio' ? 'w-20' : 'w-16'} rounded-lg border px-2 py-1 text-right font-mono text-xs font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-white ${editado ? 'border-blue-400 bg-blue-50 dark:border-blue-600 dark:bg-blue-900/20' : 'border-gray-300 dark:border-zinc-600'
+                                    className={`${tipoGanancia === 'precio' ? 'w-20' : 'w-16'} rounded-lg border px-2 py-1 text-right font-mono text-xs font-semibold focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-800 dark:text-white ${editado ? 'border-blue-400 bg-blue-50 dark:border-blue-600 dark:bg-blue-900/20' : 'border-neutral-300 dark:border-neutral-700'
                                         }`}
                                 />
-                                <span className="text-xs text-gray-500 dark:text-gray-400">{sufijo}</span>
+                                <span className="text-xs text-neutral-500 dark:text-neutral-400">{sufijo}</span>
                             </div>
                         );
                     };
@@ -1215,7 +1215,7 @@ export default function ProductoTableRow({
                                         Sin precio
                                     </div>
                                 ) : (
-                                    <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400" title="Precio registrado actualmente">
+                                    <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400" title="Precio registrado actualmente">
                                         Reg. <span className="font-mono font-semibold">{formatCurrencyMinimalDecimals(precioReg.precio)}</span>
                                     </div>
                                 )}
@@ -1244,14 +1244,14 @@ export default function ProductoTableRow({
 
             {/* Categoría */}
             {/* <td className="items-start px-2 py-2 text-center">
-                <span className="font-small text-xs text-gray-700 dark:text-gray-300">
+                <span className="font-small text-xs text-neutral-700 dark:text-neutral-300">
                     {typeof productoInfo?.categoria === 'string' ? productoInfo.categoria : productoInfo?.categoria?.nombre || '-'}
                 </span>
             </td> */}
 
             {/* Marca */}
             {/* <td className="items-left px-2 py-2">
-                <span className="font-small text-xs text-gray-700 uppercase dark:text-gray-300">
+                <span className="font-small text-xs text-neutral-700 uppercase dark:text-neutral-300">
                     {typeof productoInfo?.marca === 'string' ? productoInfo.marca : productoInfo?.marca?.nombre || '-'}
                 </span>
             </td> */}

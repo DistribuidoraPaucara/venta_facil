@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Api\IngresosController::store
- * @see app/Http/Controllers/Api/IngresosController.php:56
+ * @see app/Http/Controllers/Api/IngresosController.php:136
  * @route '/api/ingresos'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -94,7 +94,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\IngresosController::store
- * @see app/Http/Controllers/Api/IngresosController.php:56
+ * @see app/Http/Controllers/Api/IngresosController.php:136
  * @route '/api/ingresos'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\IngresosController::store
- * @see app/Http/Controllers/Api/IngresosController.php:56
+ * @see app/Http/Controllers/Api/IngresosController.php:136
  * @route '/api/ingresos'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -113,7 +113,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Api\IngresosController::store
- * @see app/Http/Controllers/Api/IngresosController.php:56
+ * @see app/Http/Controllers/Api/IngresosController.php:136
  * @route '/api/ingresos'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -123,7 +123,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Api\IngresosController::store
- * @see app/Http/Controllers/Api/IngresosController.php:56
+ * @see app/Http/Controllers/Api/IngresosController.php:136
  * @route '/api/ingresos'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -134,7 +134,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Api\IngresosController::show
- * @see app/Http/Controllers/Api/IngresosController.php:189
+ * @see app/Http/Controllers/Api/IngresosController.php:269
  * @route '/api/ingresos/{ingreso}'
  */
 export const show = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -149,7 +149,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\IngresosController::show
- * @see app/Http/Controllers/Api/IngresosController.php:189
+ * @see app/Http/Controllers/Api/IngresosController.php:269
  * @route '/api/ingresos/{ingreso}'
  */
 show.url = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -182,7 +182,7 @@ show.url = (args: { ingreso: number | { id: number } } | [ingreso: number | { id
 
 /**
 * @see \App\Http\Controllers\Api\IngresosController::show
- * @see app/Http/Controllers/Api/IngresosController.php:189
+ * @see app/Http/Controllers/Api/IngresosController.php:269
  * @route '/api/ingresos/{ingreso}'
  */
 show.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -191,7 +191,7 @@ show.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id
 })
 /**
 * @see \App\Http\Controllers\Api\IngresosController::show
- * @see app/Http/Controllers/Api/IngresosController.php:189
+ * @see app/Http/Controllers/Api/IngresosController.php:269
  * @route '/api/ingresos/{ingreso}'
  */
 show.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -201,7 +201,7 @@ show.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { i
 
     /**
 * @see \App\Http\Controllers\Api\IngresosController::show
- * @see app/Http/Controllers/Api/IngresosController.php:189
+ * @see app/Http/Controllers/Api/IngresosController.php:269
  * @route '/api/ingresos/{ingreso}'
  */
     const showForm = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -211,7 +211,7 @@ show.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { i
 
             /**
 * @see \App\Http\Controllers\Api\IngresosController::show
- * @see app/Http/Controllers/Api/IngresosController.php:189
+ * @see app/Http/Controllers/Api/IngresosController.php:269
  * @route '/api/ingresos/{ingreso}'
  */
         showForm.get = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -220,7 +220,7 @@ show.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { i
         })
             /**
 * @see \App\Http\Controllers\Api\IngresosController::show
- * @see app/Http/Controllers/Api/IngresosController.php:189
+ * @see app/Http/Controllers/Api/IngresosController.php:269
  * @route '/api/ingresos/{ingreso}'
  */
         showForm.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -236,7 +236,7 @@ show.head = (args: { ingreso: number | { id: number } } | [ingreso: number | { i
     show.form = showForm
 /**
 * @see \App\Http\Controllers\Api\IngresosController::anular
- * @see app/Http/Controllers/Api/IngresosController.php:202
+ * @see app/Http/Controllers/Api/IngresosController.php:282
  * @route '/api/ingresos/{ingreso}/anular'
  */
 export const anular = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -251,7 +251,7 @@ anular.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\IngresosController::anular
- * @see app/Http/Controllers/Api/IngresosController.php:202
+ * @see app/Http/Controllers/Api/IngresosController.php:282
  * @route '/api/ingresos/{ingreso}/anular'
  */
 anular.url = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -284,7 +284,7 @@ anular.url = (args: { ingreso: number | { id: number } } | [ingreso: number | { 
 
 /**
 * @see \App\Http\Controllers\Api\IngresosController::anular
- * @see app/Http/Controllers/Api/IngresosController.php:202
+ * @see app/Http/Controllers/Api/IngresosController.php:282
  * @route '/api/ingresos/{ingreso}/anular'
  */
 anular.post = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -294,7 +294,7 @@ anular.post = (args: { ingreso: number | { id: number } } | [ingreso: number | {
 
     /**
 * @see \App\Http\Controllers\Api\IngresosController::anular
- * @see app/Http/Controllers/Api/IngresosController.php:202
+ * @see app/Http/Controllers/Api/IngresosController.php:282
  * @route '/api/ingresos/{ingreso}/anular'
  */
     const anularForm = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -304,7 +304,7 @@ anular.post = (args: { ingreso: number | { id: number } } | [ingreso: number | {
 
             /**
 * @see \App\Http\Controllers\Api\IngresosController::anular
- * @see app/Http/Controllers/Api/IngresosController.php:202
+ * @see app/Http/Controllers/Api/IngresosController.php:282
  * @route '/api/ingresos/{ingreso}/anular'
  */
         anularForm.post = (args: { ingreso: number | { id: number } } | [ingreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

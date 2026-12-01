@@ -25,13 +25,13 @@ interface StockTableProps {
 export function StockTable({ stock, isLoading = false, onPageChange, onPerPageChange }: StockTableProps) {
   console.log('🔍 StockTable - Datos recibidos del backend:', stock);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Stock por Producto ({stock.total} registros)</CardTitle>
+    <Card className="gap-0 rounded-md py-0 shadow-none">
+      <CardHeader className="border-b px-3 py-2">
+        <CardTitle className="text-sm font-semibold">Stock por Producto ({stock.total} registros)</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3">
         <div className="rounded-md border">
-          <Table>
+          <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-500 [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
             <TableHeader>
               <TableRow>
                 <TableHead>ID</TableHead>
@@ -62,7 +62,7 @@ export function StockTable({ stock, isLoading = false, onPageChange, onPerPageCh
                         {item.producto.nombre}
                       </Link>
                     </TableCell>
-                    <TableCell className="font-mono text-sm">{item.producto.sku}</TableCell>
+                    <TableCell className="font-mono text-xs">{item.producto.sku}</TableCell>
                     {/* <TableCell>{item.producto.categoria?.nombre || 'Sin categoría'}</TableCell> */}
                     <TableCell>{item.almacen.nombre}</TableCell>
                     <TableCell className="text-right font-mono font-semibold">
@@ -74,11 +74,11 @@ export function StockTable({ stock, isLoading = false, onPageChange, onPerPageCh
                     <TableCell className="text-right font-mono text-amber-600 dark:text-amber-400">
                       {formatNumber(item.cantidad_reservada)}
                     </TableCell>
-                    {/* <TableCell className="text-right text-sm text-muted-foreground">
+                    {/* <TableCell className="text-right text-xs text-muted-foreground">
                       {item.producto.stock_minimo} / {item.producto.stock_maximo}
                     </TableCell> */}
                     <TableCell>
-                      <Badge variant={stockInfo.color as "default" | "secondary" | "destructive" | "outline"} className="gap-1">
+                      <Badge variant={stockInfo.color as "default" | "secondary" | "destructive" | "outline"} className="h-5 gap-1 px-1.5 text-[11px]">
                         <Icon className="h-3 w-3" />
                         {stockInfo.label}
                       </Badge>
@@ -91,21 +91,21 @@ export function StockTable({ stock, isLoading = false, onPageChange, onPerPageCh
         </div>
 
         {/* Paginación */}
-        <div className="py-4 space-y-4">
+        <div className="py-2 space-y-2">
           <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
+            <div className="text-xs text-muted-foreground">
               Mostrando {((stock.current_page - 1) * stock.per_page) + 1} a{' '}
               {Math.min(stock.current_page * stock.per_page, stock.total)} de{' '}
               {stock.total} registros
             </div>
             {onPerPageChange && (
               <div className="flex items-center gap-2">
-                <label className="text-sm text-muted-foreground">Por página:</label>
+                <label className="text-xs text-muted-foreground">Por página:</label>
                 <select
                   value={stock.per_page}
                   onChange={(e) => onPerPageChange(parseInt(e.target.value))}
                   disabled={isLoading}
-                  className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm bg-white dark:bg-slate-950 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-slate-900 disabled:opacity-50"
+                  className="h-7 px-2 border border-slate-300 dark:border-slate-600 rounded text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900 disabled:opacity-50"
                 >
                   <option value="10">10</option>
                   <option value="20">20</option>
@@ -124,7 +124,7 @@ export function StockTable({ stock, isLoading = false, onPageChange, onPerPageCh
                     disabled={stock.current_page === 1 || isLoading}
                     variant="outline"
                     size="sm"
-                    className="gap-2"
+                    className="h-7 gap-1 px-2 text-xs"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     Anterior
@@ -159,7 +159,7 @@ export function StockTable({ stock, isLoading = false, onPageChange, onPerPageCh
                           disabled={isLoading}
                           variant={isActive ? 'default' : 'outline'}
                           size="sm"
-                          className="w-10 h-10 p-0"
+                          className="h-7 w-7 p-0 text-xs"
                         >
                           {pageNum}
                         </Button>
@@ -172,7 +172,7 @@ export function StockTable({ stock, isLoading = false, onPageChange, onPerPageCh
                     disabled={stock.current_page === stock.last_page || isLoading}
                     variant="outline"
                     size="sm"
-                    className="gap-2"
+                    className="h-7 gap-1 px-2 text-xs"
                   >
                     Siguiente
                     <ChevronRight className="w-4 h-4" />

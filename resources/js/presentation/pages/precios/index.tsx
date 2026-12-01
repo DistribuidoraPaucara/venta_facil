@@ -19,6 +19,16 @@ interface PreciosIndexProps {
     tipos_precio: TipoPrecioEntity[];
 }
 
+// Clases reutilizadas: controles compactos, bordes finos, foco consistente
+const CONTROL =
+    'h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 placeholder:text-slate-400 ' +
+    'focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 ' +
+    'dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-400 dark:focus:ring-blue-400';
+
+const LABEL = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400';
+
+const CARD = 'rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
+
 export default function PreciosIndex({ tipos_precio }: PreciosIndexProps) {
     console.log('Renderizando PreciosIndex', tipos_precio);
     // Hook personalizado para gestión de precios
@@ -134,6 +144,11 @@ export default function PreciosIndex({ tipos_precio }: PreciosIndexProps) {
         })
         : [];
 
+    // Indicadores resumen (bento): calculados sobre la página actual de datos
+    const datosPagina = estado.precios?.data ?? [];
+    const conRevision = datosPagina.filter(p => p.costo_cambio_reciente || p.precios.some(pr => pr.requiere_revision)).length;
+    const conDiferencia = datosPagina.filter(p => p.tiene_diferencia_costo_en_compra).length;
+
     // Log cuando cambia el filtro de diferencia de costo
     useEffect(() => {
         if (estado.soloConDiferenciaCosto) {
@@ -149,96 +164,126 @@ export default function PreciosIndex({ tipos_precio }: PreciosIndexProps) {
         <AppLayout>
             <Head title="Gestionar Precios" />
 
-            <div className="bg-gray-50 dark:bg-slate-950">
-                {/* Header */}
-                <div className="bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-700 px-2 py-2">
-                    <div className="max-w-7xl mx-auto">
-                        <div className="flex justify-between items-start">
-                            <div>
-                                <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-50">Gestionar Precios</h1>
-                                <p className="text-gray-600 dark:text-slate-400 mt-2">
-                                    Revisa y actualiza precios de venta según cambios en costo de compras aprobadas
+            <div className="min-h-full bg-slate-50 dark:bg-slate-950">
+                <div className="mx-auto max-w-7xl space-y-3 px-3 py-3 sm:px-4">
+                    {/* Header compacto */}
+                    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+                        <div className="min-w-0">
+                            <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">Gestionar Precios</h1>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                Revisa y actualiza precios de venta según cambios en costo de compras aprobadas
+                            </p>
+                        </div>
+                        {estado.precios && (
+                            <span className="inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-1 text-xs tabular-nums text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                                {estado.total} registros
+                            </span>
+                        )}
+                    </header>
+
+                    {/* Bento: indicadores resumen */}
+                    {estado.precios && (
+                        <section className="grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="Resumen de precios">
+                            <div className={`${CARD} col-span-2 flex items-center justify-between p-3 md:col-span-1`}>
+                                <div>
+                                    <p className={LABEL}>Total productos</p>
+                                    <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">{estado.total}</p>
+                                </div>
+                                <span className="text-[11px] text-slate-400 dark:text-slate-500">pág. {estado.currentPage}/{estado.lastPage}</span>
+                            </div>
+                            <div className={`${CARD} p-3`}>
+                                <p className={LABEL}>En esta página</p>
+                                <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">{productosFiltered.length}</p>
+                            </div>
+                            <div className={`${CARD} p-3`}>
+                                <p className={LABEL}>Requieren revisión</p>
+                                <p className={`text-xl font-semibold tabular-nums ${conRevision > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}`}>
+                                    {conRevision}
                                 </p>
                             </div>
-                        </div>
-                    </div>
-                </div>
+                            <div className={`${CARD} p-3`}>
+                                <p className={LABEL}>Dif. de costo</p>
+                                <p className={`text-xl font-semibold tabular-nums ${conDiferencia > 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-slate-100'}`}>
+                                    {conDiferencia}
+                                </p>
+                            </div>
+                        </section>
+                    )}
 
-                <div className="px-2 py-2">
-                    {/* Formulario de Filtros */}
-                    <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm dark:shadow-slate-900/50 p-2 mb-2 border border-gray-200 dark:border-slate-700">
-                        <form onSubmit={handleBuscar} className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                {/* Búsqueda */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                                        Buscar producto
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={filtros.q || ''}
-                                        onChange={(e) =>
-                                            setFiltros(prev => ({ ...prev, q: e.target.value }))
-                                        }
-                                        placeholder="ID, código de barras, SKU o nombre (Enter)"
-                                        autoFocus
-                                        onFocus={(e) => e.target.select()}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-50 placeholder-gray-500 dark:placeholder-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:focus:ring-blue-400"
-                                    />
-                                </div>
+                    {/* Barra de filtros */}
+                    <div className={`${CARD} p-3`}>
+                        <form onSubmit={handleBuscar} className="grid grid-cols-1 items-end gap-2 md:grid-cols-12">
+                            {/* Búsqueda */}
+                            <div className="md:col-span-6">
+                                <label htmlFor="buscar-producto" className={LABEL}>
+                                    Buscar producto
+                                </label>
+                                <input
+                                    id="buscar-producto"
+                                    type="text"
+                                    value={filtros.q || ''}
+                                    onChange={(e) =>
+                                        setFiltros(prev => ({ ...prev, q: e.target.value }))
+                                    }
+                                    placeholder="ID, código de barras, SKU o nombre (Enter)"
+                                    autoFocus
+                                    onFocus={(e) => e.target.select()}
+                                    className={CONTROL}
+                                />
+                            </div>
 
-                                {/* Filtro por tipo de precio */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                                        Tipo de Precio
-                                    </label>
-                                    <select
-                                        value={filtros.sin_precios ? 'sin_precios' : filtros.tipo_precio_id || ''}
-                                        onChange={(e) => {
-                                            const valor = e.target.value;
-                                            setFiltros(prev => ({
-                                                ...prev,
-                                                sin_precios: valor === 'sin_precios' ? true : undefined,
-                                                tipo_precio_id: valor && valor !== 'sin_precios' ? parseInt(valor) : undefined,
-                                            }));
-                                        }}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:focus:ring-blue-400"
-                                    >
-                                        <option value="">Todos los tipos</option>
-                                        <option value="sin_precios">⚠ Sin precios registrados</option>
-                                        {tipos_precio.map((tipo) => (
-                                            <option key={tipo.id} value={tipo.id}>
-                                                {tipo.nombre}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
+                            {/* Filtro por tipo de precio */}
+                            <div className="md:col-span-3">
+                                <label htmlFor="tipo-precio" className={LABEL}>
+                                    Tipo de precio
+                                </label>
+                                <select
+                                    id="tipo-precio"
+                                    value={filtros.sin_precios ? 'sin_precios' : filtros.tipo_precio_id || ''}
+                                    onChange={(e) => {
+                                        const valor = e.target.value;
+                                        setFiltros(prev => ({
+                                            ...prev,
+                                            sin_precios: valor === 'sin_precios' ? true : undefined,
+                                            tipo_precio_id: valor && valor !== 'sin_precios' ? parseInt(valor) : undefined,
+                                        }));
+                                    }}
+                                    className={CONTROL}
+                                >
+                                    <option value="">Todos los tipos</option>
+                                    <option value="sin_precios">⚠ Sin precios registrados</option>
+                                    {tipos_precio.map((tipo) => (
+                                        <option key={tipo.id} value={tipo.id}>
+                                            {tipo.nombre}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
 
-                                {/* Botones de acción */}
-                                <div className="flex items-end gap-2">
-                                    <button
-                                        type="submit"
-                                        disabled={estado.loading}
-                                        className="w-full px-6 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium disabled:opacity-50 transition-colors"
-                                    >
-                                        Buscar
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={handleLimpiarFiltros}
-                                        disabled={estado.loading}
-                                        className="px-4 py-2 bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-slate-200 rounded-lg hover:bg-gray-300 dark:hover:bg-slate-600 font-medium disabled:opacity-50 transition-colors"
-                                    >
-                                        Limpiar
-                                    </button>
-                                </div>
+                            {/* Botones de acción */}
+                            <div className="flex gap-2 md:col-span-3">
+                                <button
+                                    type="submit"
+                                    disabled={estado.loading}
+                                    className="h-8 flex-1 rounded-md bg-blue-600 px-3 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+                                >
+                                    Buscar
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleLimpiarFiltros}
+                                    disabled={estado.loading}
+                                    className="h-8 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                >
+                                    Limpiar
+                                </button>
                             </div>
                         </form>
                     </div>
 
                     {/* Mensajes de error */}
                     {estado.error && (
-                        <div className="mb-4 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 rounded-lg text-red-800 dark:text-red-200">
+                        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
                             {estado.error}
                         </div>
                     )}

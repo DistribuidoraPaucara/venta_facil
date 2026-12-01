@@ -69,18 +69,18 @@ export default function Dashboard() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Inventario" />
 
-            <div className="flex flex-col gap-6 p-2">
+            <div className="mx-auto flex max-w-7xl flex-col gap-3 px-3 py-3 sm:px-4">
                 {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+                <header className="flex flex-col gap-2 border-b border-slate-200 pb-3 md:flex-row md:items-center md:justify-between dark:border-slate-800">
                     <div>
-                        <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+                        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                             Inventario
                         </h2>
-                        <p className=" text-sm text-gray-700 dark:text-gray-300">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                             Resumen general del estado de tu inventario
                         </p>
                     </div>
-                </div>
+                </header>
 
                 {/* Secciones del Dashboard */}
                 {/* <EstadisticasCards

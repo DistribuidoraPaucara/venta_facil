@@ -47,6 +47,8 @@ import PrestamoEventoController from './PrestamoEventoController'
 import PrestamoProveedorController from './PrestamoProveedorController'
 import ReportesController from './ReportesController'
 import Prestamos from './Prestamos'
+import EgresosController from './EgresosController'
+import IngresosController from './IngresosController'
 import RecetaController from './RecetaController'
 import ProduccionController from './ProduccionController'
 import ProduccionMasivaController from './ProduccionMasivaController'
@@ -125,8 +127,6 @@ import ConteoFisicoController from './ConteoFisicoController'
 import AnalisisAbcController from './AnalisisAbcController'
 import ImpresionStockController from './ImpresionStockController'
 import ImpresionVentasController from './ImpresionVentasController'
-import EgresosController from './EgresosController'
-import IngresosController from './IngresosController'
 import Settings from './Settings'
 import SettingsEmpresaController from './SettingsEmpresaController'
 const Controllers = {
@@ -179,6 +179,8 @@ PrestamoEventoController,
 PrestamoProveedorController,
 ReportesController,
 Prestamos,
+EgresosController,
+IngresosController,
 RecetaController,
 ProduccionController,
 ProduccionMasivaController,
@@ -257,8 +259,6 @@ ConteoFisicoController,
 AnalisisAbcController,
 ImpresionStockController,
 ImpresionVentasController,
-EgresosController,
-IngresosController,
 Settings,
 SettingsEmpresaController,
 }

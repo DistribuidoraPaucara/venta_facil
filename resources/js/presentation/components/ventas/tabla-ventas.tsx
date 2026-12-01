@@ -206,7 +206,7 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
 
     if (!ventas.data || ventas.data.length === 0) {
         return (
-            <div className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="overflow-hidden rounded-lg shadow-sm border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
                 <div className="p-8 text-center">
                     <FileText className="mx-auto h-12 w-12 text-gray-400" />
                     <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No hay ventas</h3>
@@ -230,11 +230,11 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
     }
 
     return (
-        <div className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="overflow-hidden rounded-lg shadow-sm border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             {/* Header con información de paginación */}
-            <div className="border-b border-gray-200 px-2 py-3 dark:border-zinc-700">
+            <div className="border-b border-gray-200 px-3 py-2 dark:border-gray-800">
                 <div className="flex items-center justify-between">
-                    <div className="text-sm text-gray-700 dark:text-gray-300">
+                    <div className="text-xs text-gray-600 tabular-nums dark:text-gray-400">
                         Mostrando <span className="font-medium">{ventas.from}</span> - <span className="font-medium">{ventas.to}</span> de{' '}
                         <span className="font-medium">{ventas.total}</span> ventas
                     </div>
@@ -243,7 +243,7 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
                         <select
                             value={filtros?.per_page || 15}
                             onChange={(e) => ventasService.changePerPage(Number(e.target.value))}
-                            className="rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                            className="h-7 rounded-md border-gray-200 text-xs shadow-none focus:border-blue-600 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                         >
                             <option value={10}>10 por página</option>
                             <option value={15}>15 por página</option>
@@ -256,9 +256,9 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
             </div>
 
             {/* Tabla */}
-            <div className="overflow-x-auto">
-                <Table className="divide-y divide-gray-200 dark:divide-zinc-700">
-                    <TableHeader className="border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
+            <div className="max-h-[70vh] overflow-auto">
+                <Table className="divide-y divide-gray-100 dark:divide-gray-800">
+                    <TableHeader className="sticky top-0 z-10 border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900">
                         <TableRow className="border-gray-200 dark:border-gray-700">
                             <TableHead
                                 className="cursor-pointer px-2 py-2 text-center text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700"
@@ -267,36 +267,36 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
                                 Folio {getSortIcon('id')}
                             </TableHead>
                             <TableHead
-                                className="cursor-pointer px-2 py-2 text-left text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700"
+                                className="cursor-pointer px-2 py-2 text-left text-[11px] font-medium tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                                 onClick={() => handleSort('numero')}
                             >
                                 Estado {getSortIcon('estado_documento.codigo')}
                             </TableHead>
                             <TableHead
-                                className="cursor-pointer px-2 py-2 text-left text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700"
+                                className="cursor-pointer px-2 py-2 text-left text-[11px] font-medium tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                                 onClick={() => handleSort('cliente_id')}
                             >
                                 Cliente {getSortIcon('cliente_id')}
                             </TableHead>
                             <TableHead
-                                className="cursor-pointer px-2 py-2 text-left text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700"
+                                className="cursor-pointer px-2 py-2 text-left text-[11px] font-medium tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                                 onClick={() => handleSort('total')}
                             >
                                 Total {getSortIcon('total')}
                             </TableHead>
                             <TableHead
-                                className="cursor-pointer px-2 py-2 text-left text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700"
+                                className="cursor-pointer px-2 py-2 text-left text-[11px] font-medium tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                                 onClick={() => handleSort('efectivo')}
                             >
                                 Pago {getSortIcon('efectivo')}
                             </TableHead>
 
                             {/* preventista */}
-                            {/* <TableHead className="cursor-pointer px-2 py-2 text-left text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700">
+                            {/* <TableHead className="cursor-pointer px-2 py-2 text-left text-[11px] font-medium tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800">
                                 Preventista {getSortIcon('preventista_id')}
                             </TableHead> */}
                             {/* creada por */}
-                            <TableHead className="cursor-pointer px-2 py-2 text-left text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700">
+                            <TableHead className="cursor-pointer px-2 py-2 text-left text-[11px] font-medium tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800">
                                 Creada por {getSortIcon('usuario_id')}
                             </TableHead>
 
@@ -304,7 +304,7 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
                                 🕐 Creada
                             </TableHead>
                             {/* <TableHead
-                                className="cursor-pointer px-2 py-2 text-left text-xs tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-700"
+                                className="cursor-pointer px-2 py-2 text-left text-[11px] font-medium tracking-wider text-gray-500 uppercase hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                                 onClick={() => handleSort('requiere_envio')}
                             >
                                 🚚 Est. Logisitico {getSortIcon('requiere_envio')}
@@ -315,7 +315,7 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
                     <TableBody>
                         {ventas.data.map((venta) => (
                             <React.Fragment key={venta.id}>
-                                <TableRow className="transition-colors hover:bg-gray-50 dark:hover:bg-zinc-800">
+                                <TableRow className="border-gray-100 text-xs tabular-nums transition-colors hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/50">
                                     <TableCell className="text-center text-xs">#{venta.id}</TableCell>
                                     <TableCell className="px-2 py-2">
                                         <EstadoVentaBadge
@@ -636,13 +636,13 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
 
             {/* Paginación */}
             {ventas.last_page > 1 && (
-                <div className="border-t border-gray-200 px-4 py-3 dark:border-zinc-700">
+                <div className="border-t border-gray-200 px-3 py-2 dark:border-gray-800">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2">
                             <button
                                 onClick={() => ventasService.goToPage(ventas.current_page - 1)}
                                 disabled={ventas.current_page <= 1}
-                                className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-400 dark:hover:bg-zinc-700"
+                                className="h-7 rounded-md border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
                             >
                                 Anterior
                             </button>
@@ -668,10 +668,10 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
                                         <button
                                             key={pageNum}
                                             onClick={() => ventasService.goToPage(pageNum)}
-                                            className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                            className={`h-7 min-w-7 rounded-md px-2.5 text-xs font-medium tabular-nums transition-colors ${
                                                 pageNum === ventas.current_page
-                                                    ? 'bg-blue-600 text-white'
-                                                    : 'border border-gray-300 bg-white text-gray-500 hover:bg-gray-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-400 dark:hover:bg-zinc-700'
+                                                    ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white'
+                                                    : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
                                             }`}
                                         >
                                             {pageNum}
@@ -683,13 +683,13 @@ export default function TablaVentas({ ventas, filtros }: TablaVentasProps) {
                             <button
                                 onClick={() => ventasService.goToPage(ventas.current_page + 1)}
                                 disabled={ventas.current_page >= ventas.last_page}
-                                className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-400 dark:hover:bg-zinc-700"
+                                className="h-7 rounded-md border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
                             >
                                 Siguiente
                             </button>
                         </div>
 
-                        <div className="text-sm text-gray-700 dark:text-gray-300">
+                        <div className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
                             Página {ventas.current_page} de {ventas.last_page}
                         </div>
                     </div>

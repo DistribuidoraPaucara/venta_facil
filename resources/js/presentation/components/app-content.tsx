@@ -11,7 +11,7 @@ export function AppContent({ variant = 'header', children, ...props }: AppConten
     }
 
     return (
-        <main className="mx-auto flex h-full w-full px-4 sm:px-6 lg:max-w-7xl flex-1 flex-col gap-4 rounded-xl overflow-y-auto" {...props}>
+        <main className="mx-auto flex h-full w-full px-3 py-3 sm:px-5 lg:max-w-7xl flex-1 flex-col gap-3 overflow-y-auto" {...props}>
             {children}
         </main>
     );

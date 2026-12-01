@@ -137,11 +137,13 @@ class DashboardController extends Controller
     /**
      * Obtener alertas de stock via API
      */
-    public function alertasStock()
+    public function alertasStock(Request $request)
     {
+        $page = max(1, (int) $request->query('page', 1));
+
         return response()->json([
             'success' => true,
-            'data' => $this->dashboardService->getAlertasStock(),
+            'data' => $this->dashboardService->getAlertasStockPaginado($page),
         ]);
     }
 

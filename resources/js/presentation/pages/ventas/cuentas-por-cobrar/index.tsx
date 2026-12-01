@@ -714,36 +714,16 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
 
     // ✅ NUEVO: Función para obtener color de fila según días vencido
     const getRowColorClass = (diasVencido: number, estado: string) => {
-        // Normalizar estado a mayúscula
+        // Acento de estado en el borde izquierdo (sin fondos de color en toda la fila; solo las críticas llevan tinte)
         const estadoNormalizado = (estado || '').toUpperCase().trim();
+        const base = 'border-l-2 hover:bg-neutral-50 dark:hover:bg-neutral-800/50';
 
-        // Si está pagado, color verde
-        if (estadoNormalizado === 'PAGADO') {
-            return 'bg-green-50 dark:bg-green-950/10 border-l-4 border-l-green-500 hover:bg-green-100 dark:hover:bg-green-950/20';
-        }
-
-        // Si está anulado, color gris
-        if (estadoNormalizado === 'ANULADO') {
-            return 'bg-gray-50 dark:bg-gray-950/20 border-l-4 border-l-gray-400 hover:bg-gray-100 dark:hover:bg-gray-950/30';
-        }
-
-        // Si está vencido por más de 30 días - CRÍTICO
-        if (diasVencido > 30) {
-            return 'bg-red-50 dark:bg-red-950/20 border-l-4 border-l-red-600 hover:bg-red-100 dark:hover:bg-red-950/30 shadow-md';
-        }
-
-        // Si está vencido por 15-30 días - ALTO
-        if (diasVencido > 15) {
-            return 'bg-orange-50 dark:bg-orange-950/20 border-l-4 border-l-orange-500 hover:bg-orange-100 dark:hover:bg-orange-950/30';
-        }
-
-        // Si está vencido por 1-15 días - MEDIO
-        if (diasVencido > 0) {
-            return 'bg-yellow-50 dark:bg-yellow-950/20 border-l-4 border-l-yellow-500 hover:bg-yellow-100 dark:hover:bg-yellow-950/30';
-        }
-
-        // Si está al día - NORMAL
-        return 'bg-blue-50 dark:bg-blue-950/10 border-l-4 border-l-blue-400 hover:bg-blue-100 dark:hover:bg-blue-950/20';
+        if (estadoNormalizado === 'PAGADO') return `${base} border-l-green-500`;
+        if (estadoNormalizado === 'ANULADO') return `${base} border-l-neutral-300 dark:border-l-neutral-600`;
+        if (diasVencido > 30) return `${base} border-l-red-600 bg-red-50/40 dark:bg-red-950/10`;
+        if (diasVencido > 15) return `${base} border-l-orange-500`;
+        if (diasVencido > 0) return `${base} border-l-yellow-500`;
+        return `${base} border-l-blue-400`;
     };
 
     // Color, icono y texto de urgencia según días vencido
@@ -811,8 +791,8 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Cuentas por Cobrar</h1>
-                        <p className="text-gray-600 dark:text-gray-400">Gestión de deudas de clientes</p>
+                        <h1 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Cuentas por Cobrar</h1>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">Gestión de deudas de clientes</p>
                     </div>
                     <Button onClick={() => router.visit('/admin/creditos/crear')} className="flex items-center gap-2">
                         <Plus className="h-4 w-4" />
@@ -822,61 +802,61 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
 
                 {/* Estadísticas Rápidas */}
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
-                    <div className="flex items-center rounded-lg bg-white p-2 shadow dark:bg-gray-800">
-                        <div className="rounded-lg bg-blue-100 p-1 dark:bg-blue-900/20">
-                            <CreditCard className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                    <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+                        <div className="rounded-md bg-neutral-100 p-2 dark:bg-neutral-800">
+                            <CreditCard className="h-5 w-5 text-neutral-700 dark:text-neutral-300" />
                         </div>
-                        <div className="ml-4">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Pendiente</p>
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Pendiente</p>
+                            <p className="text-xl font-semibold tabular-nums text-gray-900 dark:text-white">
                                 {formatCurrency(cuentasPorCobrar.estadisticas.monto_total_pendiente)}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center rounded-lg bg-white p-2 shadow dark:bg-gray-800">
-                        <div className="rounded-lg bg-red-100 p-1 dark:bg-red-900/20">
-                            <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
+                    <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+                        <div className="rounded-md bg-neutral-100 p-2 dark:bg-neutral-800">
+                            <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
                         </div>
-                        <div className="ml-4">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Vencidas</p>
-                            <p className="text-2xl font-bold text-red-600">{formatCurrency(cuentasPorCobrar.estadisticas.monto_total_vencido)}</p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center rounded-lg bg-white p-2 shadow dark:bg-gray-800">
-                        <div className="rounded-lg bg-yellow-100 p-1 dark:bg-yellow-900/20">
-                            <CreditCard className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
-                        </div>
-                        <div className="ml-4">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Cuentas Vencidas</p>
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">{cuentasPorCobrar.estadisticas.cuentas_vencidas}</p>
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Vencidas</p>
+                            <p className="text-xl font-semibold tabular-nums text-red-600">{formatCurrency(cuentasPorCobrar.estadisticas.monto_total_vencido)}</p>
                         </div>
                     </div>
 
-                    <div className="flex items-center rounded-lg bg-white p-2 shadow dark:bg-gray-800">
-                        <div className="rounded-lg bg-green-100 p-1 dark:bg-green-900/20">
-                            <CreditCard className="h-6 w-6 text-green-600 dark:text-green-400" />
+                    <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+                        <div className="rounded-md bg-neutral-100 p-2 dark:bg-neutral-800">
+                            <CreditCard className="h-5 w-5 text-neutral-700 dark:text-neutral-300" />
                         </div>
-                        <div className="ml-4">
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Promedio Días</p>
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">{cuentasPorCobrar.estadisticas.promedio_dias_pago}</p>
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Cuentas Vencidas</p>
+                            <p className="text-xl font-semibold tabular-nums text-gray-900 dark:text-white">{cuentasPorCobrar.estadisticas.cuentas_vencidas}</p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+                        <div className="rounded-md bg-neutral-100 p-2 dark:bg-neutral-800">
+                            <CreditCard className="h-5 w-5 text-neutral-700 dark:text-neutral-300" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Promedio Días</p>
+                            <p className="text-xl font-semibold tabular-nums text-gray-900 dark:text-white">{cuentasPorCobrar.estadisticas.promedio_dias_pago}</p>
                         </div>
                     </div>
                 </div>
 
                 {/* Filtros */}
-                <div className="border-t border-gray-200 p-2 dark:border-gray-700">
+                <div className="border-t border-gray-200 p-2 dark:border-neutral-800">
                     <div className="flex flex-wrap gap-2">
                         {chipsRapidos.map((chip) => (
                             <button
                                 key={chip.id}
                                 type="button"
                                 onClick={chip.accion}
-                                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
                                     chip.activo
-                                        ? 'border-blue-600 bg-blue-600 text-white'
-                                        : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900'
+                                        : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-gray-300 dark:hover:bg-neutral-800'
                                 }`}
                             >
                                 {chip.etiqueta}
@@ -887,19 +867,19 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                     <div className="mt-2 mb-2 grid grid-cols-2 items-end gap-2 md:grid-cols-6">
                         {/* Un solo buscador: cliente (nombre o código), número de cuenta o venta, referencia, usuario */}
                         <div className="col-span-2 space-y-1">
-                            <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Buscar</label>
+                            <label className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Buscar</label>
                             <Input
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
                                 onKeyPress={handleBusquedaEnter}
                                 placeholder="Cliente, ID cuenta, ID venta, referencia, usuario..."
-                                className="h-9 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                className="h-8 text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                             />
                         </div>
 
                         {/* Cliente: selector con búsqueda (se mantiene de la versión actual) */}
                         <div className="space-y-1">
-                            <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Cliente</label>
+                            <label className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Cliente</label>
                             <SearchSelect
                                 id="cliente"
                                 label="Cliente"
@@ -918,12 +898,12 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Estado</label>
+                            <label className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Estado</label>
                             <Select
                                 value={filtros.estado || 'all'}
                                 onValueChange={(value) => handleFiltroChange('estado', value === 'all' ? '' : value)}
                             >
-                                <SelectTrigger className="h-9 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                                <SelectTrigger className="h-8 text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
                                     <SelectValue placeholder="Seleccionar estado..." />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -939,7 +919,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
 
                         {/* Rango de vencimiento */}
                         <div className="space-y-1">
-                            <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-400">
+                            <label className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                 <span className="inline-block h-2 w-2 rounded-full bg-blue-500"></span>
                                 Vence desde
                             </label>
@@ -947,12 +927,12 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                 type="date"
                                 value={filtros.fecha_vencimiento_desde || ''}
                                 onChange={(e) => handleFiltroChange('fecha_vencimiento_desde', e.target.value)}
-                                className="h-9 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                className="h-8 text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                             />
                         </div>
 
                         <div className="space-y-1">
-                            <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-400">
+                            <label className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                 <span className="inline-block h-2 w-2 rounded-full bg-green-500"></span>
                                 Vence hasta
                             </label>
@@ -960,7 +940,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                 type="date"
                                 value={filtros.fecha_vencimiento_hasta || ''}
                                 onChange={(e) => handleFiltroChange('fecha_vencimiento_hasta', e.target.value)}
-                                className="h-9 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                className="h-8 text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                             />
                         </div>
                     </div>
@@ -978,7 +958,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                 <Printer className="h-4 w-4" />
                                 📄 Generar Reporte
                             </Button>
-                            <Button onClick={handleBusqueda} className="bg-blue-600 px-8 text-white hover:bg-blue-700">
+                            <Button onClick={handleBusqueda} className="bg-neutral-900 px-6 text-white hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200">
                                 🔍 Buscar
                             </Button>
                         </div>
@@ -987,7 +967,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
 
                 {/* Resumen de lo que muestra la tabla (responde a los filtros) */}
                 {cuentasPorCobrar.resumen_filtrado && (
-                    <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm dark:border-gray-700 dark:bg-gray-800/60">
+                    <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-800/60">
                         <span className="text-gray-600 dark:text-gray-400">
                             Resultado: <strong className="text-gray-900 dark:text-white">{cuentasPorCobrar.resumen_filtrado.cuentas}</strong> cuentas
                         </span>
@@ -1008,7 +988,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
 
                 {/* Antigüedad del saldo pendiente de lo filtrado */}
                 {cuentasPorCobrar.resumen_filtrado?.antiguedad && (
-                    <div className="mb-3 rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
+                    <div className="mb-3 rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
                         {(() => {
                             const tramos = [
                                 { clave: 'vigente', etiqueta: 'Por vencer', color: 'bg-green-500' },
@@ -1022,7 +1002,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                             return (
                                 <>
                                     <p className="mb-2 text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">Antigüedad del saldo</p>
-                                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-neutral-800">
                                         {tramos.map((t) => {
                                             const monto = Number(antig[t.clave] || 0);
                                             return monto > 0 ? (
@@ -1052,10 +1032,10 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
 
                 {/* Tabla de Cuentas por Cobrar */}
                 <div>
-                    <div className="overflow-y-auto overflow-x-visible rounded-lg border border-gray-200 shadow dark:border-gray-700">
-                        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800">
-                                <tr className="text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                    <div className="overflow-y-auto overflow-x-visible rounded-lg border border-gray-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+                        <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-800">
+                            <thead className="sticky top-0 z-10 border-b border-gray-200 bg-gray-50 dark:border-neutral-800 dark:bg-neutral-950/60">
+                                <tr className="text-[11px] font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
                                     {thOrdenable('id', 'Folio')}
                                     <th className="px-2 py-2 text-left">Venta / Ref.</th>
                                     <th className="px-2 py-2 text-left">Cliente</th>
@@ -1068,13 +1048,13 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                     <th className="px-2 py-2 text-right">Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-900">
+                            <tbody className="divide-y divide-gray-200 bg-white tabular-nums dark:divide-neutral-800 dark:bg-neutral-900">
                                 {cuentasPorCobrar.cuentas_por_cobrar.data.map((cuenta) => {
                                     const situacion = situacionVencimiento(cuenta);
                                     const cliente = cuenta.cliente || cuenta.venta?.cliente;
                                     return (
                                     <React.Fragment key={cuenta.id}>
-                                        <tr className={`${getRowColorClass(cuenta.dias_vencido, cuenta.estado)} text-sm transition-colors duration-200`}>
+                                        <tr className={`${getRowColorClass(cuenta.dias_vencido, cuenta.estado)} text-xs transition-colors duration-150`}>
                                             <td className="px-2 py-2 whitespace-nowrap text-gray-900 dark:text-white">#{cuenta.id}</td>
                                             <td className="px-2 py-2 whitespace-nowrap">
                                                 {cuenta.venta_id ? (
@@ -1138,7 +1118,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                             setModalImpresionOpen(true);
                                                         }}
                                                         title="Imprimir"
-                                                        className="text-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-900/20"
+                                                        className="text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-neutral-800"
                                                     >
                                                         <Printer className="h-4 w-4" />
                                                     </Button>
@@ -1149,7 +1129,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                             <div
                                                                 ref={menuRef}
                                                                 style={{ position: 'fixed', ...menuPos }}
-                                                                className="z-[60] w-48 rounded-lg border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800"
+                                                                className="z-[60] w-48 rounded-lg border border-gray-200 bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-800"
                                                             >
                                                                 <div className="py-1">
                                                                     {/* Opción: Ver Detalles */}
@@ -1158,7 +1138,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                                             setModalDetalle({ isOpen: true, cuenta });
                                                                             setMenuAbiertoId(null);
                                                                         }}
-                                                                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                                                                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-neutral-800"
                                                                     >
                                                                         <Eye className="h-4 w-4" />
                                                                         Ver Detalles
@@ -1170,7 +1150,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                                             setMenuAbiertoId(null);
                                                                             router.visit(`/ventas/cuentas-por-cobrar/${cuenta.id}/show`);
                                                                         }}
-                                                                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                                                                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-neutral-800"
                                                                     >
                                                                         <FileText className="h-4 w-4" />
                                                                         Abrir detalle completo
@@ -1182,7 +1162,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                                             <a
                                                                                 href={`tel:${telefonoDeCuenta(cuenta)}`}
                                                                                 onClick={() => setMenuAbiertoId(null)}
-                                                                                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                                                                                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-neutral-800"
                                                                             >
                                                                                 <Phone className="h-4 w-4" />
                                                                                 Llamar ({telefonoDeCuenta(cuenta)})
@@ -1221,7 +1201,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                                                 setCuentaAAnular(cuenta);
                                                                                 setMenuAbiertoId(null);
                                                                             }}
-                                                                            className="flex w-full items-center gap-2 border-t border-gray-200 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:border-gray-700 dark:text-red-400 dark:hover:bg-red-900/20"
+                                                                            className="flex w-full items-center gap-2 border-t border-gray-200 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:border-neutral-800 dark:text-red-400 dark:hover:bg-red-900/20"
                                                                         >
                                                                             <XCircle className="h-4 w-4" />
                                                                             Anular Cuenta
@@ -1259,7 +1239,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                             </td>
                                         </tr>
                                         {expandedRows.has(cuenta.id) && cuenta.pagos && cuenta.pagos.length > 0 && (
-                                            <tr className="bg-gray-50 dark:bg-gray-800/50">
+                                            <tr className="bg-gray-50 dark:bg-neutral-800/50">
                                                 <td colSpan={10} className="px-6 py-4">
                                                     <div className="space-y-2">
                                                         <h4 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">
@@ -1269,7 +1249,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                             {cuenta.pagos.map((pago) => (
                                                                 <div
                                                                     key={pago.id}
-                                                                    className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900"
+                                                                    className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
                                                                 >
                                                                     <div className="flex-1">
                                                                         <div className="mb-1 flex items-center gap-2">
@@ -1297,7 +1277,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                                                                 setPagoAImprimir(pago);
                                                                                 setModalImpresionPagoOpen(true);
                                                                             }}
-                                                                            className="text-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-900/20"
+                                                                            className="text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-neutral-800"
                                                                             title="Imprimir pago"
                                                                         >
                                                                             <Printer className="h-4 w-4" />
@@ -1342,7 +1322,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
 
                     {/* ✅ NUEVO: Componente de Paginación */}
                     {cuentasPorCobrar.cuentas_por_cobrar.data.length > 0 && (
-                        <div className="flex items-center justify-between gap-4 border-t border-gray-200 px-6 py-4 dark:border-gray-700">
+                        <div className="flex items-center justify-between gap-4 border-t border-gray-200 px-6 py-4 dark:border-neutral-800">
                             {/* Info de Paginación */}
                             <div className="text-sm text-gray-600 dark:text-gray-400">
                                 Mostrando{' '}
@@ -1366,7 +1346,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                 <select
                                     value={filtros.per_page || cuentasPorCobrar.cuentas_por_cobrar.per_page}
                                     onChange={(e) => handleFiltroChange('per_page', e.target.value)}
-                                    className="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    className="h-8 rounded-md border border-gray-300 px-2 text-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                 >
                                     <option value="25">25</option>
                                     <option value="50">50</option>
@@ -1536,7 +1516,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                             {modalDetalle.cuenta.pagos.map((pago) => (
                                                 <div
                                                     key={pago.id}
-                                                    className="flex items-center justify-between rounded-lg bg-gray-50 p-3 dark:bg-gray-800"
+                                                    className="flex items-center justify-between rounded-lg bg-gray-50 p-3 dark:bg-neutral-800"
                                                 >
                                                     <div className="flex-1">
                                                         <div className="mb-1 flex items-center gap-2">
@@ -1626,7 +1606,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                         value={motivoAnulacion}
                                         onChange={(e) => setMotivoAnulacion(e.target.value)}
                                         placeholder="Ej: Pago registrado erróneamente, cliente no confirma..."
-                                        className="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                        className="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                         rows={3}
                                         disabled={anulandoPago}
                                     />
@@ -1693,7 +1673,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                         value={motivoCuentaAnulacion}
                                         onChange={(e) => setMotivoCuentaAnulacion(e.target.value)}
                                         placeholder="Ej: Crédito no cobrable, acuerdo con cliente, producto dañado..."
-                                        className="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                        className="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                         rows={3}
                                         disabled={anulandoCuenta}
                                     />
@@ -1788,7 +1768,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                 {/* Fecha actual */}
                                 <div className="space-y-2">
                                     <label className="text-xs font-medium text-gray-700 dark:text-gray-400">Fecha Vencimiento Actual</label>
-                                    <div className="rounded-lg bg-gray-100 p-3 dark:bg-gray-800">
+                                    <div className="rounded-lg bg-gray-100 p-3 dark:bg-neutral-800">
                                         <p className="text-sm font-medium text-gray-900 dark:text-white">
                                             {new Date(cuentaEditarFecha.fecha_vencimiento).toLocaleDateString('es-BO')}
                                         </p>
@@ -1802,7 +1782,7 @@ const CuentasPorCobrarIndex: React.FC<Props> = ({ cuentasPorCobrar }) => {
                                         type="date"
                                         value={nuevaFechaVencimiento}
                                         onChange={(e) => setNuevaFechaVencimiento(e.target.value)}
-                                        className="bg-white dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                        className="bg-white dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                                         min={new Date().toISOString().split('T')[0]}
                                     />
                                     {nuevaFechaVencimiento && (

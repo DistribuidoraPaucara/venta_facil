@@ -43,20 +43,22 @@ function AppLayoutContent({ children, breadcrumbs, ...props }: AppLayoutProps) {
                     className: '',
                     duration: 4000,
                     style: {
-                        background: '#363636',
-                        color: '#fff',
+                        background: '#0f172a',
+                        color: '#f8fafc',
+                        fontSize: '13px',
+                        borderRadius: '8px',
                     },
                     // Default options for specific types
                     success: {
                         duration: 3000,
                         style: {
-                            background: 'green',
+                            background: '#065f46',
                         },
                     },
                     error: {
                         duration: 5000,
                         style: {
-                            background: 'red',
+                            background: '#9f1239',
                         },
                     },
                 }}

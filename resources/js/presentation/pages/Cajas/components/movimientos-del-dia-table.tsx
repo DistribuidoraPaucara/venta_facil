@@ -91,7 +91,7 @@ const getTipoOperacionColor = (codigo: string): string => {
         case 'COMPRA':
             return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300';
         case 'ANULACION':
-            return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
+            return 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300';
         case 'CREDITO':
             return 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-300';
         case 'DEVOLUCION':
@@ -175,12 +175,12 @@ export function MovimientosDelDiaTable({
 
     if (!cajaAbiertaHoy || movimientosHoy.length === 0) {
         return (
-            <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-gray-800">
+            <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-slate-800">
                 <div className="p-6">
                     <div className="flex flex-col items-center justify-center py-12">
                         <div className="mb-4 text-5xl opacity-50">📋</div>
-                        <p className="mb-2 text-lg font-medium text-gray-900 dark:text-gray-100">Aún no hay movimientos</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                        <p className="mb-2 text-lg font-medium text-slate-900 dark:text-slate-100">Aún no hay movimientos</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
                             {!cajaAbiertaHoy ? 'Abra una caja para registrar movimientos' : 'Los movimientos aparecerán aquí cuando se registren'}
                         </p>
                     </div>
@@ -543,29 +543,29 @@ export function MovimientosDelDiaTable({
     };
 
     return (
-        <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-gray-800">
+        <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-slate-800">
             <div className="p-3">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Movimientos {etiquetaPeriodo}</h3>
+                        <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100">Movimientos {etiquetaPeriodo}</h3>
                     </div>
                     <br />
                     {/* ✅ NUEVO: Rango de IDs de Venta */}
                     <div className="display-block text-right">
-                        <p className="mb-1 text-xs text-gray-600 dark:text-gray-400">Rango de Ventas (ID)</p>
+                        <p className="mb-1 text-xs text-slate-600 dark:text-slate-400">Rango de Ventas (ID)</p>
                         {rangoVentas ? (
                             <>
                                 <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
                                     {rangoVentas.minId} - {rangoVentas.maxId}
                                 </p>
-                                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                     {rangoVentas.totalVentas} venta{rangoVentas.totalVentas !== 1 ? 's' : ''}
                                 </p>
                             </>
                         ) : (
                             <>
-                                <p className="text-lg font-bold text-gray-400 dark:text-gray-500">—</p>
-                                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Sin ventas</p>
+                                <p className="text-lg font-bold text-slate-400 dark:text-slate-500">—</p>
+                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Sin ventas</p>
                             </>
                         )}
                     </div>
@@ -580,10 +580,10 @@ export function MovimientosDelDiaTable({
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
                                 placeholder="🔍 Buscar folio, descripción, cliente, N° de venta o monto…"
-                                className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white"
                             />
                         </div>
-                        <div className="flex overflow-hidden rounded-lg border border-gray-300 text-sm dark:border-gray-600">
+                        <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm dark:border-slate-600">
                             {(['todos', 'ingresos', 'egresos'] as const).map((signo) => (
                                 <button
                                     key={signo}
@@ -591,7 +591,7 @@ export function MovimientosDelDiaTable({
                                     className={`px-3 py-1.5 font-medium transition ${
                                         filtroSigno === signo
                                             ? signo === 'egresos' ? 'bg-red-600 text-white' : signo === 'ingresos' ? 'bg-green-600 text-white' : 'bg-indigo-600 text-white'
-                                            : 'bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                                            : 'bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                                     }`}
                                 >
                                     {signo === 'todos' ? 'Todos' : signo === 'ingresos' ? '📈 Ingresos' : '📉 Egresos'}
@@ -600,7 +600,7 @@ export function MovimientosDelDiaTable({
                         </div>
                         <button
                             onClick={() => setFiltrosVisibles(!filtrosVisibles)}
-                            className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                            className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
                         >
                             {filtrosVisibles ? '🔼 Menos filtros' : '🔽 Más filtros'}
                         </button>
@@ -624,7 +624,7 @@ export function MovimientosDelDiaTable({
                                 !filtroTipo ? 'ring-2 ring-indigo-500' : 'opacity-80 hover:opacity-100'
                             }`}
                         >
-                            <p className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-gray-600 uppercase dark:text-gray-400">
+                            <p className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-slate-600 uppercase dark:text-slate-400">
                                 <span>Todos · neto</span>
                                 <span className="normal-case">{movimientosHoy.length} mov.</span>
                             </p>
@@ -651,7 +651,7 @@ export function MovimientosDelDiaTable({
                                           ? 'border-purple-400 bg-purple-50 dark:bg-purple-900/20'
                                           : color.includes('bg-indigo')
                                             ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20'
-                                            : 'border-gray-400 bg-gray-50 dark:bg-gray-900/20';
+                                            : 'border-slate-400 bg-slate-50 dark:bg-slate-900/20';
                             const seleccionado = filtroTipo === tipo;
                             // ✅ ACTUALIZADO (2026-04-30): Para VENTA, mostrar desglose de tipos de pago
                             const esVenta = tipo === 'Venta' || tipo === 'VENTA';
@@ -668,7 +668,7 @@ export function MovimientosDelDiaTable({
                                         seleccionado ? 'ring-2 ring-indigo-500' : filtroTipo ? 'opacity-60 hover:opacity-100' : ''
                                     }`}
                                 >
-                                    <p className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-gray-600 uppercase dark:text-gray-400">
+                                    <p className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-slate-600 uppercase dark:text-slate-400">
                                         <span className="truncate">{tipo}</span>
                                         <span className="shrink-0 normal-case">{movimientosAgrupados[tipo]?.length ?? 0} mov.</span>
                                     </p>
@@ -676,7 +676,7 @@ export function MovimientosDelDiaTable({
 
                                     {/* ✅ ACTUALIZADO (2026-05-03): SOLO EFECTIVO + TRANSFERENCIA (CRÉDITO tiene su propio card) */}
                                     {mostrarDesglose && (
-                                        <div className="mt-1 space-y-0.5 border-t border-gray-300 pt-1 dark:border-gray-600">
+                                        <div className="mt-1 space-y-0.5 border-t border-slate-300 pt-1 dark:border-slate-600">
                                             {detallesPagoDesglosado
                                                 .filter((detalle) => {
                                                     const c = String((detalle as { codigo?: string }).codigo ?? detalle.tipo).toUpperCase();
@@ -684,8 +684,8 @@ export function MovimientosDelDiaTable({
                                                 })
                                                 .map((detalle) => (
                                                     <div key={detalle.tipo_pago_id} className="flex items-center justify-between text-xs">
-                                                        <span className="text-gray-600 dark:text-gray-400">{detalle.tipo}</span>
-                                                        <span className="font-semibold text-gray-700 dark:text-gray-300">{formatCurrency(detalle.total)}</span>
+                                                        <span className="text-slate-600 dark:text-slate-400">{detalle.tipo}</span>
+                                                        <span className="font-semibold text-slate-700 dark:text-slate-300">{formatCurrency(detalle.total)}</span>
                                                     </div>
                                                 ))}
                                         </div>
@@ -698,12 +698,12 @@ export function MovimientosDelDiaTable({
                     {/* Medio de pago: clave para cuadrar el efectivo al cerrar */}
                     {mediosPago.length > 1 && (
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Pago:</span>
+                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Pago:</span>
                             {mediosPago.map((medio) => (
                                 <button
                                     key={medio}
                                     onClick={() => setFiltroPago(filtroPago === medio ? '' : medio)}
-                                    className={`rounded-full px-3 py-1 text-sm font-medium transition ${filtroPago === medio ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'}`}
+                                    className={`rounded-full px-3 py-1 text-sm font-medium transition ${filtroPago === medio ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600'}`}
                                 >
                                     {medio} ({movimientosHoy.filter((m) => nombrePago(m) === medio).length})
                                 </button>
@@ -714,26 +714,26 @@ export function MovimientosDelDiaTable({
 
                 {/* Filtros avanzados */}
                 {filtrosVisibles && (
-                    <div className="mt-3 grid grid-cols-1 gap-4 rounded-lg bg-gray-50 p-4 md:grid-cols-2 xl:grid-cols-5 dark:bg-gray-700">
+                    <div className="mt-3 grid grid-cols-1 gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-2 xl:grid-cols-5 dark:bg-slate-700">
                         <div>
-                            <p className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Hora (turno)</p>
+                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Hora (turno)</p>
                             <div className="flex items-center gap-1">
-                                <input type="time" value={horaDesde} onChange={(e) => setHoraDesde(e.target.value)} className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white" aria-label="Desde la hora" />
-                                <span className="text-gray-500">–</span>
-                                <input type="time" value={horaHasta} onChange={(e) => setHoraHasta(e.target.value)} className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white" aria-label="Hasta la hora" />
+                                <input type="time" value={horaDesde} onChange={(e) => setHoraDesde(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white" aria-label="Desde la hora" />
+                                <span className="text-slate-500">–</span>
+                                <input type="time" value={horaHasta} onChange={(e) => setHoraHasta(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white" aria-label="Hasta la hora" />
                             </div>
                         </div>
                         <div>
-                            <p className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Monto (Bs.)</p>
+                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Monto (Bs.)</p>
                             <div className="flex items-center gap-1">
-                                <input type="number" min={0} placeholder="Mín." value={montoMin} onChange={(e) => setMontoMin(e.target.value)} className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white w-24" />
-                                <span className="text-gray-500">–</span>
-                                <input type="number" min={0} placeholder="Máx." value={montoMax} onChange={(e) => setMontoMax(e.target.value)} className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white w-24" />
+                                <input type="number" min={0} placeholder="Mín." value={montoMin} onChange={(e) => setMontoMin(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-24" />
+                                <span className="text-slate-500">–</span>
+                                <input type="number" min={0} placeholder="Máx." value={montoMax} onChange={(e) => setMontoMax(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-24" />
                             </div>
                         </div>
                         <div>
-                            <p className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Usuario</p>
-                            <select value={filtroUsuario} onChange={(e) => setFiltroUsuario(e.target.value)} className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white w-full">
+                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Usuario</p>
+                            <select value={filtroUsuario} onChange={(e) => setFiltroUsuario(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-full">
                                 <option value="">Todos</option>
                                 {usuariosUnicos.map((u) => (
                                     <option key={u} value={u}>
@@ -743,11 +743,11 @@ export function MovimientosDelDiaTable({
                             </select>
                         </div>
                         <div>
-                            <p className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Estado de venta</p>
+                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Estado de venta</p>
                             <select
                                 value={filtroEstadoVenta}
                                 onChange={(e) => setFiltroEstadoVenta(e.target.value as 'todos' | 'APROBADO' | 'ANULADO')}
-                                className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white w-full"
+                                className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-full"
                             >
                                 <option value="todos">Todas</option>
                                 <option value="APROBADO">✅ Aprobadas</option>
@@ -755,11 +755,11 @@ export function MovimientosDelDiaTable({
                             </select>
                         </div>
                         <div>
-                            <p className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Ordenar por</p>
+                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Ordenar por</p>
                             <select
                                 value={ordenarPor}
                                 onChange={(e) => setOrdenarPor(e.target.value as 'fecha' | 'monto' | 'tipo')}
-                                className="rounded border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white w-full"
+                                className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-full"
                             >
                                 <option value="fecha">📅 Más reciente</option>
                                 <option value="monto">💰 Mayor monto</option>
@@ -771,9 +771,9 @@ export function MovimientosDelDiaTable({
 
                 {/* Resultado: solo con filtros activos (sin filtros repetía lo de las tarjetas): chips con ✕ y totales de lo filtrado */}
                 {filtrosActivos.length > 0 && (
-                <div className="mt-2 mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900/40">
+                <div className="mt-2 mb-2 flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-900/40">
                     {filtrosActivos.map((f) => (
-                        <span key={f.etiqueta} className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">
+                        <span key={f.etiqueta} className="inline-flex items-center gap-1 rounded bg-indigo-100 px-1.5 py-px text-[11px] font-medium text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">
                             {f.etiqueta}
                             <button onClick={f.quitar} className="ml-0.5 hover:text-indigo-950 dark:hover:text-white" aria-label={`Quitar filtro ${f.etiqueta}`}>
                                 ✕
@@ -785,7 +785,7 @@ export function MovimientosDelDiaTable({
                             Limpiar todo
                         </button>
                     )}
-                    <span className="text-gray-600 dark:text-gray-300">
+                    <span className="text-slate-600 dark:text-slate-300">
                         <strong>{movimientosAMostrar.length}</strong> de {movimientosHoy.length} movimientos
                         {movimientosAMostrar.length > 0 && (
                             <>
@@ -801,38 +801,38 @@ export function MovimientosDelDiaTable({
                 </div>
                 )}
                 {movimientosAMostrar.length === 0 && (
-                    <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Ningún movimiento coincide con los filtros.</p>
+                    <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Ningún movimiento coincide con los filtros.</p>
                 )}
 
-                <div className="overflow-x-auto mt-2 rounded-lg border border-gray-200 dark:border-gray-700">
-                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 rounded-lg border border-gray-200 dark:border-gray-700">
-                        <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
+                <div className="overflow-x-auto mt-2 rounded-md border border-slate-200 dark:border-slate-800">
+                    <table className="min-w-full border-collapse text-[13px]">
+                        <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
                             <tr>
-                                <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Id</th>
-                                <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Tipo Operación</th>
-                                <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Estado</th>
-                                {/* <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Estado Pago</th> */}
-                                <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Pago</th>
-                                <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Monto</th>
-                                <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Fecha</th>
-                                <th className="px-1 py-2 text-left text-xs font-medium text-gray-500 uppercase dark:text-gray-400">Descripcion</th>
-                                <th className="px-1 py-2 text-center text-xs font-medium text-gray-500 uppercase dark:text-gray-400">-</th>
+                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Id</th>
+                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Tipo Operación</th>
+                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Estado</th>
+                                {/* <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Estado Pago</th> */}
+                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Pago</th>
+                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Monto</th>
+                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Fecha</th>
+                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Descripcion</th>
+                                <th className="h-8 px-2 text-center text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">-</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800 rounded-lg">
+                        <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
                             {movimientosPagina.map((movimiento) => (
                                 <React.Fragment key={movimiento.id}>
-                                    <tr className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                        <td className="px-1 py-2 text-sm text-gray-900 dark:text-gray-100">
-                                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">#{movimiento.id}</p>
+                                    <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+                                        <td className="px-2 py-1.5 text-[13px] text-slate-900 dark:text-slate-100">
+                                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">#{movimiento.id}</p>
                                         </td>
-                                        <td className="px-1 py-2 text-left text-sm">
+                                        <td className="px-2 py-1.5 text-left text-sm">
                                             <span
-                                                className={`inline-flex items-center rounded-full px-1 py-1 text-left text-xs ${getTipoOperacionColor(movimiento.tipo_operacion.codigo)}`}
+                                                className={`inline-flex items-center rounded px-1.5 py-px text-left text-[11px] ${getTipoOperacionColor(movimiento.tipo_operacion.codigo)}`}
                                             >
                                                 {movimiento.tipo_operacion.nombre}{' '}
                                                 {(movimiento.venta_id || movimiento.pago_id || movimiento.egreso_id) && (
-                                                    <div className="ml-1 text-xs text-gray-500 dark:text-gray-400">
+                                                    <div className="ml-1 text-xs text-slate-500 dark:text-slate-400">
                                                         {movimiento.venta_id && (
                                                             <span className="mr-2 inline-block">
                                                                 {' '}
@@ -852,7 +852,7 @@ export function MovimientosDelDiaTable({
                                                         {movimiento.pago_id && (
                                                             <span className="mr-2 inline-block">
                                                                 {' '}
-                                                                <span className="font-semibold text-gray-700 dark:text-gray-300">
+                                                                <span className="font-semibold text-slate-700 dark:text-slate-300">
                                                                     Pgo #{movimiento.pago_id}
                                                                 </span>
                                                             </span>
@@ -860,7 +860,7 @@ export function MovimientosDelDiaTable({
                                                         {movimiento.egreso_id && (
                                                             <span className="inline-block">
                                                                 {' '}
-                                                                <span className="font-semibold text-white-600 dark:text-white-400">
+                                                                <span className="font-semibold text-slate-700 dark:text-slate-300">
                                                                     Egr #{movimiento.egreso_id}
                                                                 </span>
                                                             </span>
@@ -870,17 +870,17 @@ export function MovimientosDelDiaTable({
                                             </span>
                                         </td>
 
-                                        <td className="px-1 py-2 text-sm">
+                                        <td className="px-2 py-1.5 text-[13px]">
                                             {movimiento.venta?.estado_documento && (
                                                 <span
-                                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
                                                         movimiento.venta.estado_documento.codigo === 'APROBADO'
                                                             ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
                                                             : movimiento.venta.estado_documento.codigo === 'ANULADO'
                                                               ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                                                               : movimiento.venta.estado_documento.codigo === 'PENDIENTE'
                                                                 ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
-                                                                : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
+                                                                : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
                                                     }`}
                                                 >
                                                     {movimiento.venta.estado_documento.nombre}
@@ -888,12 +888,12 @@ export function MovimientosDelDiaTable({
                                             )}
                                             {movimiento.pago?.estado && (
                                                 <span
-                                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
                                                         movimiento.pago.estado.toUpperCase() === 'REGISTRADO'
                                                             ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
                                                             : movimiento.pago.estado.toUpperCase() === 'ANULADO'
                                                               ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                                                              : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
+                                                              : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
                                                     }`}
                                                     title={`Estado de pago: ${movimiento.pago.estado}`}
                                                 >
@@ -902,12 +902,12 @@ export function MovimientosDelDiaTable({
                                             )}
                                             {movimiento.egreso?.estado_documento && (
                                                 <span
-                                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
                                                         movimiento.egreso.estado_documento.codigo === 'APROBADO'
                                                             ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
                                                             : movimiento.egreso.estado_documento.codigo === 'ANULADO'
                                                               ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                                                              : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
+                                                              : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
                                                     }`}
                                                     title={`Estado de egreso: ${movimiento.egreso.estado_documento.nombre}`}
                                                 >
@@ -915,10 +915,10 @@ export function MovimientosDelDiaTable({
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-1 py-2 text-sm">
+                                        <td className="px-2 py-1.5 text-[13px]">
                                             {movimiento.tipo_pago?.nombre ? (
                                                 <span
-                                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
                                                         movimiento.tipo_pago.nombre.toUpperCase() === 'EFECTIVO'
                                                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300'
                                                             : movimiento.tipo_pago.nombre.toUpperCase() === 'TRANSFERENCIA/QR'
@@ -927,28 +927,28 @@ export function MovimientosDelDiaTable({
                                                                 ? 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300'
                                                                 : movimiento.tipo_pago.nombre.toUpperCase() === 'CREDITO'
                                                                   ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-300'
-                                                                  : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
+                                                                  : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
                                                     }`}
                                                 >
                                                     {movimiento.tipo_pago.nombre}
                                                 </span>
                                             ) : (
-                                                <span className="text-gray-400 dark:text-gray-500">—</span>
+                                                <span className="text-slate-400 dark:text-slate-500">—</span>
                                             )}
                                         </td>
-                                        <td className="px-1 py-2 text-sm">
+                                        <td className="px-2 py-1.5 text-[13px]">
                                             {/* Monto */}
                                             <div className="flex items-center">
                                                 {getMovimientoIcon(toNumber(movimiento.monto))}
-                                                <span className={`ml-1 text-sm font-medium ${getMovimientoColor(toNumber(movimiento.monto))}`}>
+                                                <span className={`ml-1 font-semibold tabular-nums ${getMovimientoColor(toNumber(movimiento.monto))}`}>
                                                     {formatCurrency(Math.abs(toNumber(movimiento.monto)))}
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="px-1 py-2 text-left text-xs text-gray-500 dark:text-gray-400">
+                                        <td className="px-2 py-1.5 text-left text-xs text-slate-500 dark:text-slate-400">
                                             {formatDateTime(movimiento.fecha)}
                                         </td>
-                                        <td className="max-w-[180px] px-1 py-2 text-xs text-gray-900 dark:text-gray-100">
+                                        <td className="max-w-[180px] px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100">
                                             {movimiento.observaciones ? (
                                                 <div className="truncate" title={movimiento.observaciones}>
                                                     {movimiento.observaciones.length > 25
@@ -956,10 +956,10 @@ export function MovimientosDelDiaTable({
                                                         : movimiento.observaciones}
                                                 </div>
                                             ) : (
-                                                <span className="text-gray-400 dark:text-gray-500">—</span>
+                                                <span className="text-slate-400 dark:text-slate-500">—</span>
                                             )}
                                         </td>
-                                        <td className="px-1 py-2 text-right">
+                                        <td className="px-2 py-1.5 text-right">
                                             {/* ✅ MENÚ DROPDOWN DE ACCIONES */}
                                             <div className="flex items-center justify-end">
                                                 {/* Imprimir Movimiento Individual */}
@@ -981,7 +981,7 @@ export function MovimientosDelDiaTable({
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
                                                         <button
-                                                            className="inline-flex items-center justify-center rounded-lg p-1.5 transition hover:bg-gray-100 dark:hover:bg-gray-800"
+                                                            className="inline-flex items-center justify-center rounded-lg p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800"
                                                             title="Acciones"
                                                         >
                                                             <MoreVertical className="h-4 w-4" />
@@ -1042,7 +1042,7 @@ export function MovimientosDelDiaTable({
 
                 {/* Paginación */}
                 {movimientosAMostrar.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-300">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-300">
                         <div className="flex items-center gap-2">
                             <span>
                                 {(paginaActual - 1) * porPagina + 1}–{Math.min(paginaActual * porPagina, movimientosAMostrar.length)} de{' '}
@@ -1051,7 +1051,7 @@ export function MovimientosDelDiaTable({
                             <select
                                 value={porPagina}
                                 onChange={(e) => cambiarPorPagina(Number(e.target.value))}
-                                className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100"
                                 aria-label="Movimientos por página"
                             >
                                 {[10, 25, 50, 100].map((n) => (
@@ -1066,7 +1066,7 @@ export function MovimientosDelDiaTable({
                                 <button
                                     onClick={() => setPagina(1)}
                                     disabled={paginaActual === 1}
-                                    className="rounded-md px-2 py-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"
+                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
                                     aria-label="Primera página"
                                 >
                                     «
@@ -1074,7 +1074,7 @@ export function MovimientosDelDiaTable({
                                 <button
                                     onClick={() => setPagina(paginaActual - 1)}
                                     disabled={paginaActual === 1}
-                                    className="rounded-md px-2 py-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"
+                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
                                     aria-label="Página anterior"
                                 >
                                     ‹ Anterior
@@ -1085,7 +1085,7 @@ export function MovimientosDelDiaTable({
                                 <button
                                     onClick={() => setPagina(paginaActual + 1)}
                                     disabled={paginaActual === totalPaginas}
-                                    className="rounded-md px-2 py-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"
+                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
                                     aria-label="Página siguiente"
                                 >
                                     Siguiente ›
@@ -1093,7 +1093,7 @@ export function MovimientosDelDiaTable({
                                 <button
                                     onClick={() => setPagina(totalPaginas)}
                                     disabled={paginaActual === totalPaginas}
-                                    className="rounded-md px-2 py-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"
+                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
                                     aria-label="Última página"
                                 >
                                     »
@@ -1134,22 +1134,22 @@ export function MovimientosDelDiaTable({
                         </AlertDialogHeader>
 
                         {/* ✅ Detalles del movimiento */}
-                        <div className="space-y-3 border-y border-gray-200 py-4 dark:border-gray-700">
+                        <div className="space-y-3 border-y border-slate-200 py-4 dark:border-slate-700">
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Monto:</span>
-                                <span className="font-semibold text-gray-900 dark:text-gray-100">
+                                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Monto:</span>
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">
                                     {formatCurrency(Math.abs(toNumber(movimientoAEliminar?.monto || 0)))}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Fecha:</span>
-                                <span className="text-sm text-gray-900 dark:text-gray-100">
+                                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Fecha:</span>
+                                <span className="text-sm text-slate-900 dark:text-slate-100">
                                     {movimientoAEliminar && formatDateTime(movimientoAEliminar.fecha)}
                                 </span>
                             </div>
                             <div className="flex items-start justify-between">
-                                <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Observación:</span>
-                                <span className="max-w-xs text-right text-sm text-gray-900 dark:text-gray-100">
+                                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Observación:</span>
+                                <span className="max-w-xs text-right text-sm text-slate-900 dark:text-slate-100">
                                     {movimientoAEliminar?.observaciones || 'Sin observaciones'}
                                 </span>
                             </div>
@@ -1221,13 +1221,13 @@ export function MovimientosDelDiaTable({
                                 {/* Información General */}
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Número de Venta</p>
-                                        <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
+                                        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Número de Venta</p>
+                                        <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-white">
                                             {movimientoVentaSeleccionado.venta.numero_documento || movimientoVentaSeleccionado.venta.numero}
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Estado</p>
+                                        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Estado</p>
                                         <p className="mt-1">
                                             {movimientoVentaSeleccionado.venta.estado_documento ? (
                                                 <span
@@ -1236,7 +1236,7 @@ export function MovimientosDelDiaTable({
                                                             ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
                                                             : movimientoVentaSeleccionado.venta.estado_documento.codigo === 'ANULADO'
                                                               ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                                                              : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
+                                                              : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
                                                     }`}
                                                 >
                                                     {movimientoVentaSeleccionado.venta.estado_documento.nombre}
@@ -1249,21 +1249,21 @@ export function MovimientosDelDiaTable({
                                 </div>
 
                                 {/* Montos */}
-                                <div className="grid grid-cols-3 gap-4 rounded-lg bg-gray-50 p-4 dark:bg-slate-900/50">
+                                <div className="grid grid-cols-3 gap-4 rounded-lg bg-slate-50 p-4 dark:bg-slate-900/50">
                                     <div>
-                                        <p className="text-xs font-medium text-gray-600 uppercase dark:text-gray-400">Total</p>
-                                        <p className="mt-2 text-xl font-bold text-gray-900 dark:text-white">
+                                        <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Total</p>
+                                        <p className="mt-2 text-xl font-bold text-slate-900 dark:text-white">
                                             Bs. {Number(movimientoVentaSeleccionado.venta.total ?? 0).toFixed(2)}
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-xs font-medium text-gray-600 uppercase dark:text-gray-400">Pagado</p>
+                                        <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Pagado</p>
                                         <p className="mt-2 text-xl font-bold text-green-600 dark:text-green-400">
                                             Bs. {Number(movimientoVentaSeleccionado.venta.monto_pagado ?? 0).toFixed(2)}
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-xs font-medium text-gray-600 uppercase dark:text-gray-400">Pendiente</p>
+                                        <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Pendiente</p>
                                         <p
                                             className={`mt-2 text-xl font-bold ${Number(movimientoVentaSeleccionado.venta.monto_pendiente ?? 0) > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}
                                         >
@@ -1276,17 +1276,17 @@ export function MovimientosDelDiaTable({
                                 {movimientoVentaSeleccionado.venta.detallesPagoVenta &&
                                     movimientoVentaSeleccionado.venta.detallesPagoVenta.length > 0 && (
                                         <div>
-                                            <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Desglose de Pagos</h3>
+                                            <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Desglose de Pagos</h3>
                                             <div className="space-y-2">
                                                 {movimientoVentaSeleccionado.venta.detallesPagoVenta.map((detalle, idx) => (
                                                     <div
                                                         key={idx}
-                                                        className="flex items-center justify-between rounded bg-gray-50 p-3 dark:bg-slate-900/50"
+                                                        className="flex items-center justify-between rounded bg-slate-50 p-3 dark:bg-slate-900/50"
                                                     >
-                                                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                        <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                                                             {detalle.tipoPago?.nombre || 'Sin tipo'}
                                                         </span>
-                                                        <span className="font-semibold text-gray-900 dark:text-white">
+                                                        <span className="font-semibold text-slate-900 dark:text-white">
                                                             Bs. {Number(detalle.monto).toFixed(2)}
                                                         </span>
                                                     </div>
@@ -1298,8 +1298,8 @@ export function MovimientosDelDiaTable({
                                 {/* Cliente */}
                                 {movimientoVentaSeleccionado.venta.cliente && (
                                     <div>
-                                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Cliente</p>
-                                        <p className="mt-1 text-gray-900 dark:text-white">{movimientoVentaSeleccionado.venta.cliente.nombre}</p>
+                                        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Cliente</p>
+                                        <p className="mt-1 text-slate-900 dark:text-white">{movimientoVentaSeleccionado.venta.cliente.nombre}</p>
                                     </div>
                                 )}
 
@@ -1307,7 +1307,7 @@ export function MovimientosDelDiaTable({
                                 <div className="flex justify-end gap-2 border-t pt-4 dark:border-slate-700">
                                     <button
                                         onClick={() => setMostrarModalVenta(false)}
-                                        className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 transition hover:bg-gray-50 dark:border-slate-600 dark:text-gray-300 dark:hover:bg-slate-700"
+                                        className="rounded-lg border border-slate-300 px-4 py-2 text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
                                     >
                                         Cerrar
                                     </button>

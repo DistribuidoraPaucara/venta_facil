@@ -45,12 +45,12 @@ export default function ReporteStockActual({
         ]}>
             <Head title="Reporte de Stock Actual" />
 
-            <div className="space-y-6 p-4">
+            <div className="space-y-3 p-3">
                 {/* Header con Botones de Descarga */}
                 <div className="flex items-start justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Reporte de Stock Actual</h1>
-                        <p className="text-muted-foreground">
+                        <h1 className="text-lg font-semibold tracking-tight">Reporte de Stock Actual</h1>
+                        <p className="text-xs text-muted-foreground">
                             Visualiza el estado actual del inventario por almacén
                         </p>
                     </div>

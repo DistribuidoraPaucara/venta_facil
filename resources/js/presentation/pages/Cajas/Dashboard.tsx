@@ -421,17 +421,17 @@ export default function Dashboard({
 
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
-      <Head title="Dashboard de Cajas" />
+      <Head title="Control de Cajas" />
 
       <div className="py-2">
-        <div className="sm:px-2 lg:px-2 space-y-2">
+        <div className="sm:px-2 lg:px-2 space-y-3">
           {/* Header */}
           <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Gestión de Cajas
+              <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                Control de Cajas
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Monitoreo en tiempo real de todas las cajas y sus aperturas/cierres, con métricas y reportes diarios.
               </p>
             </div>
@@ -440,7 +440,7 @@ export default function Dashboard({
               <Button
                 onClick={() => window.location.href = '/cajas/admin/reporte-excel'}
                 variant="default"
-                className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 text-white"
+                className="h-8 text-xs bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 text-white"
               >
                 <Download className="mr-2 h-4 w-4" />
                 📊 Reporte Excel
@@ -448,14 +448,14 @@ export default function Dashboard({
               <Button
                 onClick={() => router.visit('/cajas/admin/reportes-diarios')}
                 variant="outline"
-                className="dark:border-slate-600 dark:text-white dark:hover:bg-slate-700"
+                className="h-8 text-xs dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
               >
                 <FileText className="mr-2 h-4 w-4" />
                 Mostrar Todas las Aperturas y Cierres
               </Button>
               {/* <Button
                 onClick={() => setMostrarModalCierre(true)}
-                className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 text-white"
+                className="h-8 text-xs bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 text-white"
               >
                 <Lock className="mr-2 h-4 w-4" />
                 Cierre Diario General
@@ -468,87 +468,87 @@ export default function Dashboard({
 
           {/* ✅ NUEVO (2026-08-07): Resumen Diario Consolidado (TODOS los turnos del día) */}
           {resumen_diario_total && (
-            <Card className="p-4 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 border-2 border-blue-200 dark:border-blue-800">
+            <Card className="gap-3 rounded-md px-3 py-3 shadow-none bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 border-2 border-blue-200 dark:border-blue-800">
               <div>
-                <h3 className="text-lg font-bold text-blue-900 dark:text-blue-200 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-200 flex items-center gap-2">
                   📊 Resumen Diario Consolidado
                   <Badge className="bg-blue-600 dark:bg-blue-700">{resumen_diario_total.turnos_count} turnos</Badge>
                 </h3>
-                <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
                   Consolidación de todos los turnos del día (abiertos + cerrados)
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Total de Montos de Apertura */}
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-gray-200 dark:border-slate-700">
+                <div className="bg-white dark:bg-slate-900 p-3 rounded-md border border-slate-200 dark:border-slate-700">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">
+                      <p className="text-[11px] font-medium tracking-wide text-slate-600 dark:text-slate-400 uppercase">
                         Total Montos Apertura
                       </p>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mt-2">
+                      <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
                         Bs. {resumen_diario_total.total_montos_apertura.toLocaleString('es-BO', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}
                       </p>
                     </div>
-                    <div className="text-3xl">💰</div>
+                    <div className="text-2xl">💰</div>
                   </div>
                 </div>
 
                 {/* Total de Ingresos */}
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-green-200 dark:border-green-800">
+                <div className="bg-white dark:bg-slate-900 p-3 rounded-md border border-green-200 dark:border-green-800">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-medium text-green-600 dark:text-green-400 uppercase">
+                      <p className="text-[11px] font-medium tracking-wide text-green-600 dark:text-green-400 uppercase">
                         Total Ingresos
                       </p>
-                      <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-2">
+                      <p className="text-xl font-semibold tabular-nums text-green-600 dark:text-green-400 mt-0.5">
                         +Bs. {resumen_diario_total.total_ingresos.toLocaleString('es-BO', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}
                       </p>
                     </div>
-                    <div className="text-3xl">📈</div>
+                    <div className="text-2xl">📈</div>
                   </div>
                 </div>
 
                 {/* Total de Egresos */}
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-red-200 dark:border-red-800">
+                <div className="bg-white dark:bg-slate-900 p-3 rounded-md border border-red-200 dark:border-red-800">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-medium text-red-600 dark:text-red-400 uppercase">
+                      <p className="text-[11px] font-medium tracking-wide text-red-600 dark:text-red-400 uppercase">
                         Total Egresos
                       </p>
-                      <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-2">
+                      <p className="text-xl font-semibold tabular-nums text-red-600 dark:text-red-400 mt-0.5">
                         -Bs. {resumen_diario_total.total_egresos.toLocaleString('es-BO', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}
                       </p>
                     </div>
-                    <div className="text-3xl">📉</div>
+                    <div className="text-2xl">📉</div>
                   </div>
                 </div>
 
                 {/* Efectivo Esperado Total */}
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                <div className="bg-white dark:bg-slate-900 p-3 rounded-md border border-blue-200 dark:border-blue-800">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase">
+                      <p className="text-[11px] font-medium tracking-wide text-blue-600 dark:text-blue-400 uppercase">
                         Efectivo Esperado
                       </p>
-                      <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-2">
+                      <p className="text-xl font-semibold tabular-nums text-blue-600 dark:text-blue-400 mt-0.5">
                         Bs. {resumen_diario_total.efectivo_esperado.toLocaleString('es-BO', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}
                       </p>
                     </div>
-                    <div className="text-3xl">🎯</div>
+                    <div className="text-2xl">🎯</div>
                   </div>
                 </div>
               </div>
@@ -556,14 +556,14 @@ export default function Dashboard({
               {/* Desglose de Turnos */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Turnos Abiertos */}
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-green-200 dark:border-green-800">
+                <div className="bg-white dark:bg-slate-900 p-3 rounded-md border border-green-200 dark:border-green-800">
                   <div className="flex items-center gap-3">
-                    <div className="text-3xl">🟢</div>
+                    <div className="text-2xl">🟢</div>
                     <div>
-                      <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">
+                      <p className="text-[11px] font-medium tracking-wide text-slate-600 dark:text-slate-400 uppercase">
                         Turnos Abiertos
                       </p>
-                      <p className="text-2xl font-bold text-green-600 dark:text-green-400">
+                      <p className="text-xl font-semibold tabular-nums text-green-600 dark:text-green-400">
                         {resumen_diario_total.turnos_abiertos}
                       </p>
                     </div>
@@ -571,14 +571,14 @@ export default function Dashboard({
                 </div>
 
                 {/* Turnos Cerrados */}
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-orange-200 dark:border-orange-800">
+                <div className="bg-white dark:bg-slate-900 p-3 rounded-md border border-orange-200 dark:border-orange-800">
                   <div className="flex items-center gap-3">
-                    <div className="text-3xl">🔴</div>
+                    <div className="text-2xl">🔴</div>
                     <div>
-                      <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">
+                      <p className="text-[11px] font-medium tracking-wide text-slate-600 dark:text-slate-400 uppercase">
                         Turnos Cerrados
                       </p>
-                      <p className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+                      <p className="text-xl font-semibold tabular-nums text-orange-600 dark:text-orange-400">
                         {resumen_diario_total.turnos_cerrados}
                       </p>
                     </div>
@@ -589,31 +589,31 @@ export default function Dashboard({
           )}
 
           {/* ✅ NUEVO (2026-08-07): Tabla de Desglose de Turnos del Día */}
-          <Card className="p-4">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <Card className="gap-3 rounded-md px-3 py-3 shadow-none">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               📋 Desglose de Turnos del Día
-              <Badge className="bg-gray-600 dark:bg-gray-700">
+              <Badge className="bg-slate-600 dark:bg-slate-700">
                 {aperturas_hoy.length} turnos
               </Badge>
             </h3>
 
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
                 <TableHeader>
-                  <TableRow className="bg-gray-100 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700">
-                    <TableHead className="text-gray-700 dark:text-gray-300 font-semibold text-xs">ID Apertura</TableHead>
-                    <TableHead className="text-gray-700 dark:text-gray-300 font-semibold text-xs">ID Cierre</TableHead>
-                    <TableHead className="text-gray-700 dark:text-gray-300 font-semibold">Usuario</TableHead>
-                    {/* <TableHead className="text-gray-700 dark:text-gray-300 font-semibold">Caja</TableHead> */}
-                    <TableHead className="text-gray-700 dark:text-gray-300 font-semibold">Apertura</TableHead>
-                    <TableHead className="text-gray-700 dark:text-gray-300 font-semibold">Cierre</TableHead>
-                    <TableHead className="text-right text-gray-700 dark:text-gray-300 font-semibold">Monto Apertura</TableHead>
-                    <TableHead className="text-right text-gray-700 dark:text-gray-300 font-semibold">Ingresos</TableHead>
-                    <TableHead className="text-right text-gray-700 dark:text-gray-300 font-semibold">Egresos</TableHead>
-                    <TableHead className="text-right text-gray-700 dark:text-gray-300 font-semibold">Esperado</TableHead>
-                    <TableHead className="text-center text-gray-700 dark:text-gray-300 font-semibold">Estado</TableHead>
-                    <TableHead className="text-center text-gray-700 dark:text-gray-300 font-semibold">Diferencia</TableHead>
-                    <TableHead className="text-center text-gray-700 dark:text-gray-300 font-semibold">Acciones</TableHead>
+                  <TableRow className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                    <TableHead className="text-slate-700 dark:text-slate-300 font-semibold text-xs">ID Apertura</TableHead>
+                    <TableHead className="text-slate-700 dark:text-slate-300 font-semibold text-xs">ID Cierre</TableHead>
+                    <TableHead className="text-slate-700 dark:text-slate-300 font-semibold">Usuario</TableHead>
+                    {/* <TableHead className="text-slate-700 dark:text-slate-300 font-semibold">Caja</TableHead> */}
+                    <TableHead className="text-slate-700 dark:text-slate-300 font-semibold">Apertura</TableHead>
+                    <TableHead className="text-slate-700 dark:text-slate-300 font-semibold">Cierre</TableHead>
+                    <TableHead className="text-right text-slate-700 dark:text-slate-300 font-semibold">Monto Apertura</TableHead>
+                    <TableHead className="text-right text-slate-700 dark:text-slate-300 font-semibold">Ingresos</TableHead>
+                    <TableHead className="text-right text-slate-700 dark:text-slate-300 font-semibold">Egresos</TableHead>
+                    <TableHead className="text-right text-slate-700 dark:text-slate-300 font-semibold">Esperado</TableHead>
+                    <TableHead className="text-center text-slate-700 dark:text-slate-300 font-semibold">Estado</TableHead>
+                    <TableHead className="text-center text-slate-700 dark:text-slate-300 font-semibold">Diferencia</TableHead>
+                    <TableHead className="text-center text-slate-700 dark:text-slate-300 font-semibold">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -638,44 +638,44 @@ export default function Dashboard({
                     return (
                       <TableRow
                         key={apertura.id}
-                        className={`border-b border-gray-200 dark:border-slate-700 ${
+                        className={`border-b border-slate-200 dark:border-slate-700 ${
                           esCerrada
                             ? 'bg-red-50 dark:bg-red-950/20'
                             : esAperturaAntigua
                             ? 'bg-yellow-50 dark:bg-yellow-950/20'  // ✅ Amarillo para cajas abiertas hace días
                             : 'bg-green-50 dark:bg-green-950/20'
-                        } hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors`}
+                        } hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors`}
                       >
                         {/* ✅ NUEVO (2026-08-07): ID Apertura */}
-                        <TableCell className="text-xs font-mono text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/30">
+                        <TableCell className="text-xs font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/30">
                           <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 rounded">
                             #{apertura.id}
                           </span>
                         </TableCell>
 
                         {/* ✅ NUEVO (2026-08-07): ID Cierre */}
-                        <TableCell className="text-xs font-mono text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/30">
+                        <TableCell className="text-xs font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/30">
                           {esCerrada && apertura.cierre ? (
                             <span className="px-2 py-1 bg-orange-100 dark:bg-orange-900/30 rounded">
                               #{apertura.cierre.id}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-slate-400">-</span>
                           )}
                         </TableCell>
 
                         {/* Usuario */}
-                        <TableCell className="font-medium text-gray-900 dark:text-white">
+                        <TableCell className="font-medium text-slate-900 dark:text-slate-100">
                           {caja?.usuario?.name || 'N/A'}
                         </TableCell>
 
                         {/* Caja */}
-                        {/* <TableCell className="text-gray-700 dark:text-gray-300">
+                        {/* <TableCell className="text-slate-700 dark:text-slate-300">
                           {caja?.nombre || `Caja ${apertura.caja_id}`}
                         </TableCell> */}
 
                         {/* Hora Apertura */}
-                        <TableCell className={`text-sm ${esAperturaAntigua ? 'font-bold text-orange-600 dark:text-orange-400' : 'text-gray-600 dark:text-gray-400'}`}>
+                        <TableCell className={`text-sm ${esAperturaAntigua ? 'font-bold text-orange-600 dark:text-orange-400' : 'text-slate-600 dark:text-slate-400'}`}>
                           <div>
                             {new Date(apertura.fecha).toLocaleTimeString('es-BO', {
                               hour: '2-digit',
@@ -696,7 +696,7 @@ export default function Dashboard({
                         </TableCell>
 
                         {/* Hora Cierre */}
-                        <TableCell className="text-sm text-gray-600 dark:text-gray-400">
+                        <TableCell className="text-sm text-slate-600 dark:text-slate-400">
                           {esCerrada && apertura.cierre
                             ? new Date(apertura.cierre.fecha_cierre).toLocaleTimeString('es-BO', {
                                 hour: '2-digit',
@@ -707,7 +707,7 @@ export default function Dashboard({
                         </TableCell>
 
                         {/* Monto Apertura */}
-                        <TableCell className="text-right font-medium text-gray-900 dark:text-white">
+                        <TableCell className="text-right font-medium text-slate-900 dark:text-slate-100">
                           Bs. {Number(apertura.monto_apertura).toLocaleString('es-BO', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -771,7 +771,7 @@ export default function Dashboard({
                               })}
                             </span>
                           ) : (
-                            <span className="text-gray-400">-</span>
+                            <span className="text-slate-400">-</span>
                           )}
                         </TableCell>
 
@@ -780,7 +780,7 @@ export default function Dashboard({
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="dark:hover:bg-slate-600 dark:text-gray-300"
+                            className="dark:hover:bg-slate-600 dark:text-slate-300"
                             title={apertura.cierre ? 'Ver reporte diario' : 'Ver detalles de la caja'}
                             onClick={() => {
                               if (apertura.cierre) {
@@ -802,7 +802,7 @@ export default function Dashboard({
               </Table>
 
               {aperturas_hoy.length === 0 && (
-                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <div className="text-center py-6 text-slate-500 dark:text-slate-400">
                   <p className="text-lg font-medium">No hay turnos registrados hoy</p>
                   <p className="text-sm">Las aperturas de cajas aparecerán aquí</p>
                 </div>
@@ -814,16 +814,16 @@ export default function Dashboard({
           <Dialog open={mostrarModalCierre} onOpenChange={setMostrarModalCierre}>
             <DialogContent className="dark:bg-slate-800 dark:border-slate-700">
               <DialogHeader>
-                <DialogTitle className="text-xl font-bold text-gray-900 dark:text-white">
+                <DialogTitle className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   🔒 Cierre Diario General
                 </DialogTitle>
-                <DialogDescription className="text-gray-600 dark:text-gray-400">
+                <DialogDescription className="text-slate-600 dark:text-slate-400">
                   Esta operación cerrará y consolidará TODAS las cajas activas que tengan aperturas sin cierre.
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4 py-4">
-                <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+              <div className="space-y-3 py-3">
+                <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md p-3">
                   <p className="text-sm font-semibold text-yellow-800 dark:text-yellow-200 flex items-center gap-2">
                     <AlertCircle className="h-4 w-4" />
                     Advertencia Importante
@@ -838,7 +838,7 @@ export default function Dashboard({
                 </div>
 
                 {errorCierre && (
-                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md p-3">
                     <p className="text-sm font-semibold text-red-800 dark:text-red-200 flex items-center gap-2">
                       <XCircle className="h-4 w-4" />
                       Error
@@ -856,14 +856,14 @@ export default function Dashboard({
                     setErrorCierre(null);
                   }}
                   disabled={cargandoCierre}
-                  className="dark:border-slate-600 dark:text-white dark:hover:bg-slate-700"
+                  className="h-8 text-xs dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
                 >
                   Cancelar
                 </Button>
                 <Button
                   onClick={ejecutarCierreDiario}
                   disabled={cargandoCierre}
-                  className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 text-white"
+                  className="h-8 text-xs bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800 text-white"
                 >
                   {cargandoCierre ? (
                     <>
@@ -886,31 +886,31 @@ export default function Dashboard({
             <Dialog open={mostrarReporte} onOpenChange={setMostrarReporte}>
               <DialogContent className="dark:bg-slate-800 dark:border-slate-700 max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <DialogTitle className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                     <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
                     Cierre Diario General - Reporte
                   </DialogTitle>
-                  <DialogDescription className="text-gray-600 dark:text-gray-400">
+                  <DialogDescription className="text-slate-600 dark:text-slate-400">
                     Operación completada exitosamente
                   </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-6 py-4">
+                <div className="space-y-4 py-3">
                   {/* Información General */}
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
+                    <div className="bg-blue-50 dark:bg-blue-900/20 rounded-md p-3">
                       <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
                         Ejecutado Por
                       </p>
-                      <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                         {resultadoCierre.ejecutado_por}
                       </p>
                     </div>
-                    <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-4">
+                    <div className="bg-purple-50 dark:bg-purple-900/20 rounded-md p-3">
                       <p className="text-xs font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wide">
                         Fecha/Hora
                       </p>
-                      <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                         {new Date(resultadoCierre.fecha_ejecucion).toLocaleString('es-BO')}
                       </p>
                     </div>
@@ -918,27 +918,27 @@ export default function Dashboard({
 
                   {/* Métricas Principales */}
                   <div className="grid grid-cols-4 gap-4">
-                    <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                    <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md p-3">
                       <p className="text-xs font-semibold text-green-600 dark:text-green-400 uppercase">Cajas Cerradas</p>
-                      <p className="text-3xl font-bold text-green-700 dark:text-green-300 mt-2">
+                      <p className="text-xl font-semibold tabular-nums text-green-700 dark:text-green-300 mt-0.5">
                         {resultadoCierre.total_cajas_cerradas}
                       </p>
                     </div>
-                    <div className={`rounded-lg p-4 ${resultadoCierre.total_cajas_con_discrepancia > 0 ? 'bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800' : 'bg-gray-50 dark:bg-gray-700'}`}>
-                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Con Discrepancias</p>
-                      <p className={`text-3xl font-bold mt-2 ${resultadoCierre.total_cajas_con_discrepancia > 0 ? 'text-yellow-700 dark:text-yellow-300' : 'text-gray-700 dark:text-gray-300'}`}>
+                    <div className={`rounded-md p-3 ${resultadoCierre.total_cajas_con_discrepancia > 0 ? 'bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800' : 'bg-slate-50 dark:bg-slate-700'}`}>
+                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase">Con Discrepancias</p>
+                      <p className={`text-xl font-semibold tabular-nums mt-0.5 ${resultadoCierre.total_cajas_con_discrepancia > 0 ? 'text-yellow-700 dark:text-yellow-300' : 'text-slate-700 dark:text-slate-300'}`}>
                         {resultadoCierre.total_cajas_con_discrepancia}
                       </p>
                     </div>
-                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md p-3">
                       <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase">Total Esperado</p>
-                      <p className="text-2xl font-bold text-blue-700 dark:text-blue-300 mt-2">
+                      <p className="text-xl font-semibold tabular-nums text-blue-700 dark:text-blue-300 mt-2">
                         ${resultadoCierre.total_monto_esperado.toFixed(2)}
                       </p>
                     </div>
-                    <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg p-4">
+                    <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-md p-3">
                       <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase">Diferencia Total</p>
-                      <p className={`text-2xl font-bold mt-2 ${resultadoCierre.total_diferencias === 0 ? 'text-green-700 dark:text-green-300' : 'text-orange-700 dark:text-orange-300'}`}>
+                      <p className={`text-xl font-semibold tabular-nums mt-2 ${resultadoCierre.total_diferencias === 0 ? 'text-green-700 dark:text-green-300' : 'text-orange-700 dark:text-orange-300'}`}>
                         ${resultadoCierre.total_diferencias.toFixed(2)}
                       </p>
                     </div>
@@ -947,16 +947,16 @@ export default function Dashboard({
                   {/* Cajas Procesadas */}
                   {resultadoCierre.cajas_procesadas.length > 0 && (
                     <div>
-                      <h4 className="font-semibold text-gray-900 dark:text-white mb-3">✅ Cajas Cerradas</h4>
+                      <h4 className="font-semibold text-slate-900 dark:text-slate-100 mb-3">✅ Cajas Cerradas</h4>
                       <div className="space-y-2 max-h-64 overflow-y-auto">
                         {resultadoCierre.cajas_procesadas.map((caja: any, idx: number) => (
-                          <div key={idx} className="bg-gray-50 dark:bg-slate-700 rounded-lg p-3 text-sm">
+                          <div key={idx} className="bg-slate-50 dark:bg-slate-700 rounded-lg p-3 text-sm">
                             <div className="flex justify-between items-start">
                               <div>
-                                <p className="font-semibold text-gray-900 dark:text-white">
+                                <p className="font-semibold text-slate-900 dark:text-slate-100">
                                   Caja #{caja.caja_id} - {caja.caja_nombre}
                                 </p>
-                                <p className="text-gray-600 dark:text-gray-400 text-xs">
+                                <p className="text-slate-600 dark:text-slate-400 text-xs">
                                   Usuario: {caja.usuario}
                                 </p>
                               </div>
@@ -966,19 +966,19 @@ export default function Dashboard({
                             </div>
                             <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
                               <div>
-                                <p className="text-gray-600 dark:text-gray-400">Esperado</p>
-                                <p className="font-semibold text-gray-900 dark:text-white">
+                                <p className="text-slate-600 dark:text-slate-400">Esperado</p>
+                                <p className="font-semibold text-slate-900 dark:text-slate-100">
                                   Bs {caja.monto_esperado.toFixed(2)}
                                 </p>
                               </div>
                               <div>
-                                <p className="text-gray-600 dark:text-gray-400">Real</p>
-                                <p className="font-semibold text-gray-900 dark:text-white">
+                                <p className="text-slate-600 dark:text-slate-400">Real</p>
+                                <p className="font-semibold text-slate-900 dark:text-slate-100">
                                   Bs {caja.monto_real.toFixed(2)}
                                 </p>
                               </div>
                               <div>
-                                <p className="text-gray-600 dark:text-gray-400">Diferencia</p>
+                                <p className="text-slate-600 dark:text-slate-400">Diferencia</p>
                                 <p className={`font-semibold ${caja.diferencia === 0 ? 'text-green-700 dark:text-green-300' : 'text-orange-700 dark:text-orange-300'}`}>
                                   Bs {caja.diferencia.toFixed(2)}
                                 </p>
@@ -993,16 +993,16 @@ export default function Dashboard({
                   {/* Cajas Sin Apertura */}
                   {resultadoCierre.cajas_sin_apertura_abierta.length > 0 && (
                     <div>
-                      <h4 className="font-semibold text-gray-900 dark:text-white mb-3">📭 Cajas Sin Apertura Abierta</h4>
+                      <h4 className="font-semibold text-slate-900 dark:text-slate-100 mb-3">📭 Cajas Sin Apertura Abierta</h4>
                       <div className="space-y-2 max-h-32 overflow-y-auto">
                         {resultadoCierre.cajas_sin_apertura_abierta.map((caja: any, idx: number) => (
-                          <div key={idx} className="bg-gray-50 dark:bg-slate-700 rounded-lg p-3 text-sm">
+                          <div key={idx} className="bg-slate-50 dark:bg-slate-700 rounded-lg p-3 text-sm">
                             <div className="flex justify-between items-center">
                               <div>
-                                <p className="font-semibold text-gray-900 dark:text-white">
+                                <p className="font-semibold text-slate-900 dark:text-slate-100">
                                   Caja #{caja.caja_id} - {caja.caja_nombre}
                                 </p>
-                                <p className="text-gray-600 dark:text-gray-400 text-xs">
+                                <p className="text-slate-600 dark:text-slate-400 text-xs">
                                   Usuario: {caja.usuario}
                                 </p>
                               </div>
@@ -1019,7 +1019,7 @@ export default function Dashboard({
                   {/* Errores */}
                   {resultadoCierre.errores.length > 0 && (
                     <div>
-                      <h4 className="font-semibold text-gray-900 dark:text-white mb-3">❌ Errores</h4>
+                      <h4 className="font-semibold text-slate-900 dark:text-slate-100 mb-3">❌ Errores</h4>
                       <div className="space-y-2 max-h-32 overflow-y-auto">
                         {resultadoCierre.errores.map((error: any, idx: number) => (
                           <div key={idx} className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm">
@@ -1044,7 +1044,7 @@ export default function Dashboard({
                       window.location.href = `/cajas/admin/reportes-diarios/${cajaId}/descargar?formato=A4`;
                     }}
                     variant="outline"
-                    className="dark:border-slate-600 dark:text-white dark:hover:bg-slate-700"
+                    className="h-8 text-xs dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
                     <Download className="mr-2 h-4 w-4" />
                     Descargar PDF
@@ -1057,7 +1057,7 @@ export default function Dashboard({
                       router.visit('/cajas/admin/reportes-diarios');
                     }}
                     variant="outline"
-                    className="dark:border-slate-600 dark:text-white dark:hover:bg-slate-700"
+                    className="h-8 text-xs dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
                     <BarChart3 className="mr-2 h-4 w-4" />
                     Ver Histórico
@@ -1067,7 +1067,7 @@ export default function Dashboard({
                       setMostrarReporte(false);
                       setResultadoCierre(null);
                     }}
-                    className="dark:text-white"
+                    className="dark:text-slate-100"
                   >
                     Cerrar
                   </Button>

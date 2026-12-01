@@ -1,5 +1,215 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/api/app/egresos/{egreso}/imprimir'
+ */
+const imprimir7f839e0952c61dbffe06b867029f3420 = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimir7f839e0952c61dbffe06b867029f3420.url(args, options),
+    method: 'get',
+})
+
+imprimir7f839e0952c61dbffe06b867029f3420.definition = {
+    methods: ["get","head"],
+    url: '/api/app/egresos/{egreso}/imprimir',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/api/app/egresos/{egreso}/imprimir'
+ */
+imprimir7f839e0952c61dbffe06b867029f3420.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { egreso: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { egreso: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    egreso: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        egreso: typeof args.egreso === 'object'
+                ? args.egreso.id
+                : args.egreso,
+                }
+
+    return imprimir7f839e0952c61dbffe06b867029f3420.definition.url
+            .replace('{egreso}', parsedArgs.egreso.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/api/app/egresos/{egreso}/imprimir'
+ */
+imprimir7f839e0952c61dbffe06b867029f3420.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimir7f839e0952c61dbffe06b867029f3420.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/api/app/egresos/{egreso}/imprimir'
+ */
+imprimir7f839e0952c61dbffe06b867029f3420.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: imprimir7f839e0952c61dbffe06b867029f3420.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/api/app/egresos/{egreso}/imprimir'
+ */
+    const imprimir7f839e0952c61dbffe06b867029f3420Form = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: imprimir7f839e0952c61dbffe06b867029f3420.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/api/app/egresos/{egreso}/imprimir'
+ */
+        imprimir7f839e0952c61dbffe06b867029f3420Form.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimir7f839e0952c61dbffe06b867029f3420.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/api/app/egresos/{egreso}/imprimir'
+ */
+        imprimir7f839e0952c61dbffe06b867029f3420Form.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimir7f839e0952c61dbffe06b867029f3420.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    imprimir7f839e0952c61dbffe06b867029f3420.form = imprimir7f839e0952c61dbffe06b867029f3420Form
+    /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/egresos/{egreso}/imprimir'
+ */
+const imprimir63543fbca0887694eb920f1e1b5f82a1 = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimir63543fbca0887694eb920f1e1b5f82a1.url(args, options),
+    method: 'get',
+})
+
+imprimir63543fbca0887694eb920f1e1b5f82a1.definition = {
+    methods: ["get","head"],
+    url: '/egresos/{egreso}/imprimir',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/egresos/{egreso}/imprimir'
+ */
+imprimir63543fbca0887694eb920f1e1b5f82a1.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { egreso: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { egreso: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    egreso: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        egreso: typeof args.egreso === 'object'
+                ? args.egreso.id
+                : args.egreso,
+                }
+
+    return imprimir63543fbca0887694eb920f1e1b5f82a1.definition.url
+            .replace('{egreso}', parsedArgs.egreso.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/egresos/{egreso}/imprimir'
+ */
+imprimir63543fbca0887694eb920f1e1b5f82a1.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: imprimir63543fbca0887694eb920f1e1b5f82a1.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/egresos/{egreso}/imprimir'
+ */
+imprimir63543fbca0887694eb920f1e1b5f82a1.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: imprimir63543fbca0887694eb920f1e1b5f82a1.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/egresos/{egreso}/imprimir'
+ */
+    const imprimir63543fbca0887694eb920f1e1b5f82a1Form = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: imprimir63543fbca0887694eb920f1e1b5f82a1.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/egresos/{egreso}/imprimir'
+ */
+        imprimir63543fbca0887694eb920f1e1b5f82a1Form.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimir63543fbca0887694eb920f1e1b5f82a1.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\EgresosController::imprimir
+ * @see app/Http/Controllers/EgresosController.php:94
+ * @route '/egresos/{egreso}/imprimir'
+ */
+        imprimir63543fbca0887694eb920f1e1b5f82a1Form.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: imprimir63543fbca0887694eb920f1e1b5f82a1.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    imprimir63543fbca0887694eb920f1e1b5f82a1.form = imprimir63543fbca0887694eb920f1e1b5f82a1Form
+
+export const imprimir = {
+    '/api/app/egresos/{egreso}/imprimir': imprimir7f839e0952c61dbffe06b867029f3420,
+    '/egresos/{egreso}/imprimir': imprimir63543fbca0887694eb920f1e1b5f82a1,
+}
+
+/**
 * @see \App\Http\Controllers\EgresosController::index
  * @see app/Http/Controllers/EgresosController.php:21
  * @route '/egresos'
@@ -156,108 +366,6 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     
     create.form = createForm
 /**
-* @see \App\Http\Controllers\EgresosController::imprimir
- * @see app/Http/Controllers/EgresosController.php:94
- * @route '/egresos/{egreso}/imprimir'
- */
-export const imprimir = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: imprimir.url(args, options),
-    method: 'get',
-})
-
-imprimir.definition = {
-    methods: ["get","head"],
-    url: '/egresos/{egreso}/imprimir',
-} satisfies RouteDefinition<["get","head"]>
-
-/**
-* @see \App\Http\Controllers\EgresosController::imprimir
- * @see app/Http/Controllers/EgresosController.php:94
- * @route '/egresos/{egreso}/imprimir'
- */
-imprimir.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
-    if (typeof args === 'string' || typeof args === 'number') {
-        args = { egreso: args }
-    }
-
-            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
-            args = { egreso: args.id }
-        }
-    
-    if (Array.isArray(args)) {
-        args = {
-                    egreso: args[0],
-                }
-    }
-
-    args = applyUrlDefaults(args)
-
-    const parsedArgs = {
-                        egreso: typeof args.egreso === 'object'
-                ? args.egreso.id
-                : args.egreso,
-                }
-
-    return imprimir.definition.url
-            .replace('{egreso}', parsedArgs.egreso.toString())
-            .replace(/\/+$/, '') + queryParams(options)
-}
-
-/**
-* @see \App\Http\Controllers\EgresosController::imprimir
- * @see app/Http/Controllers/EgresosController.php:94
- * @route '/egresos/{egreso}/imprimir'
- */
-imprimir.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: imprimir.url(args, options),
-    method: 'get',
-})
-/**
-* @see \App\Http\Controllers\EgresosController::imprimir
- * @see app/Http/Controllers/EgresosController.php:94
- * @route '/egresos/{egreso}/imprimir'
- */
-imprimir.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
-    url: imprimir.url(args, options),
-    method: 'head',
-})
-
-    /**
-* @see \App\Http\Controllers\EgresosController::imprimir
- * @see app/Http/Controllers/EgresosController.php:94
- * @route '/egresos/{egreso}/imprimir'
- */
-    const imprimirForm = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: imprimir.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\EgresosController::imprimir
- * @see app/Http/Controllers/EgresosController.php:94
- * @route '/egresos/{egreso}/imprimir'
- */
-        imprimirForm.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: imprimir.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\EgresosController::imprimir
- * @see app/Http/Controllers/EgresosController.php:94
- * @route '/egresos/{egreso}/imprimir'
- */
-        imprimirForm.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: imprimir.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    imprimir.form = imprimirForm
-/**
 * @see \App\Http\Controllers\EgresosController::show
  * @see app/Http/Controllers/EgresosController.php:72
  * @route '/egresos/{egreso}'
@@ -359,6 +467,6 @@ show.head = (args: { egreso: number | { id: number } } | [egreso: number | { id:
         })
     
     show.form = showForm
-const EgresosController = { index, create, imprimir, show }
+const EgresosController = { imprimir, index, create, show }
 
 export default EgresosController

@@ -91,8 +91,8 @@ function AccionesCompraDropdown({ compra, can, onPrimir, onAnular, isAnulando }:
             <button
                 ref={botonRef}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`inline-flex items-center rounded p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700 ${
-                    isOpen ? 'bg-gray-100 dark:bg-gray-700' : ''
+                className={`inline-flex items-center rounded p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 ${
+                    isOpen ? 'bg-gray-100 dark:bg-gray-900' : ''
                 }`}
                 title="Más acciones"
                 aria-haspopup="menu"
@@ -107,7 +107,7 @@ function AccionesCompraDropdown({ compra, can, onPrimir, onAnular, isAnulando }:
                     role="menu"
                     // Se mide primero invisible (pos null) y luego se ubica: evita un parpadeo en la esquina
                     style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: 'hidden' }}
-                    className="fixed z-[100] w-52 rounded-lg border border-gray-200 bg-white shadow-xl ring-1 ring-black/5 dark:border-gray-600 dark:bg-gray-800 dark:ring-white/10"
+                    className="fixed z-[100] w-52 rounded-lg border border-gray-200 bg-white shadow-xl ring-1 ring-black/5 dark:border-gray-800 dark:bg-gray-900 dark:ring-white/10"
                 >
                     <div className="py-1">
                         {/* Ver Detalle */}
@@ -115,7 +115,7 @@ function AccionesCompraDropdown({ compra, can, onPrimir, onAnular, isAnulando }:
                             <Link
                                 href={`/compras/${compra.id}`}
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                                className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
                             >
                                 <Eye className="h-4 w-4" />
                                 Ver detalle
@@ -129,7 +129,7 @@ function AccionesCompraDropdown({ compra, can, onPrimir, onAnular, isAnulando }:
                                     onPrimir();
                                     setIsOpen(false);
                                 }}
-                                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
                             >
                                 <Printer className="h-4 w-4" />
                                 Imprimir
@@ -183,7 +183,7 @@ function AccionesCompraDropdown({ compra, can, onPrimir, onAnular, isAnulando }:
                         {/* Eliminar */}
                         {can('compras.delete') && (
                             <button
-                                className="w-full border-t border-gray-200 flex items-center gap-3 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 dark:border-gray-700 dark:text-red-400 dark:hover:bg-red-900/20"
+                                className="w-full border-t border-gray-200 flex items-center gap-3 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 dark:border-gray-800 dark:text-red-400 dark:hover:bg-red-900/20"
                             >
                                 <Trash2 className="h-4 w-4" />
                                 Eliminar
@@ -198,7 +198,7 @@ function AccionesCompraDropdown({ compra, can, onPrimir, onAnular, isAnulando }:
 }
 
 const getEstadoColor = (estado?: EstadoDocumento) => {
-    if (!estado) return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
+    if (!estado) return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
 
     // Por código (con el nombre como respaldo): FACTURADO y CANCELADO no tenían color
     switch ((estado.codigo || estado.nombre).toUpperCase()) {
@@ -207,7 +207,7 @@ const getEstadoColor = (estado?: EstadoDocumento) => {
         case 'CANCELADO':
             return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
         case 'BORRADOR':
-            return 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200';
+            return 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-200';
         case 'PENDIENTE':
             return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
         case 'APROBADO':
@@ -228,7 +228,7 @@ const getEstadoColor = (estado?: EstadoDocumento) => {
         case 'CANCELADA':
             return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
         default:
-            return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
+            return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
     }
 };
 
@@ -305,7 +305,7 @@ export default function TablaCompras({ compras, sortBy = 'created_at', sortDir =
 
     const SortableHeader = ({ field, children }: { field: string; children: React.ReactNode }) => (
         <th
-            className="cursor-pointer px-2 py-3 text-center text-xs font-medium tracking-wider text-gray-500 uppercase transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-600"
+            className="cursor-pointer px-2 py-3 text-center text-[11px] font-medium tracking-wider text-gray-500 uppercase transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
             onClick={() => handleSort(field)}
             title="Clic para ordenar (otro clic invierte el orden)"
         >
@@ -318,7 +318,7 @@ export default function TablaCompras({ compras, sortBy = 'created_at', sortDir =
 
     if (comprasSeguras.length === 0) {
         return (
-            <div className="overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800">
+            <div className="overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-900">
                 <div className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                     <div className="flex flex-col items-center">
                         <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -351,10 +351,10 @@ export default function TablaCompras({ compras, sortBy = 'created_at', sortDir =
     }
 
     return (
-        <div className={`overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800 ${className}`}>
+        <div className={`overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-900 ${className}`}>
             <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead className="bg-gray-50 dark:bg-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-900">
                         <tr>
                             {/* Los campos deben coincidir con los sort_by que acepta CompraController::index */}
                             <SortableHeader field="id">Folio</SortableHeader>
@@ -366,12 +366,12 @@ export default function TablaCompras({ compras, sortBy = 'created_at', sortDir =
                             <SortableHeader field="total">Total</SortableHeader>
                             <SortableHeader field="fecha">Fecha</SortableHeader>
                             <SortableHeader field="usuario">Creador</SortableHeader>
-                            <th className="px-6 py-3 text-center text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">-</th>
+                            <th className="px-6 py-3 text-center text-[11px] font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">-</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                    <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-900">
                         {comprasSeguras.map((compra) => (
-                            <tr key={compra.id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700">
+                            <tr key={compra.id} className="transition-colors text-xs tabular-nums hover:bg-gray-50 dark:hover:bg-gray-800">
                                 <td className="px-2 py-2 text-center text-sm font-medium whitespace-nowrap text-gray-900 dark:text-white">
                                     <Link href={`/compras/${compra.id}`} className="text-blue-600 hover:underline dark:text-blue-400">
                                         #{compra.id}
@@ -410,7 +410,7 @@ export default function TablaCompras({ compras, sortBy = 'created_at', sortDir =
                                 </td>
                                 <td className="px-2 py-2 text-center text-xs whitespace-nowrap">
                                     {compra.tipo_pago?.nombre ? (
-                                        <span className="inline-flex rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                                        <span className="inline-flex rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-200">
                                             {compra.tipo_pago.nombre}
                                         </span>
                                     ) : (

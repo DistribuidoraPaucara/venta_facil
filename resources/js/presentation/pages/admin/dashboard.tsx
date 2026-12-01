@@ -19,10 +19,11 @@ import {
 
 import { MetricCard } from '@/presentation/components/dashboard/metric-card';
 import { ChartWrapper } from '@/presentation/components/dashboard/chart-wrapper';
+import { VentasPorCanalCard } from '@/presentation/components/dashboard/ventas-por-canal-card';
 import { AlertasStock } from '@/presentation/components/dashboard/alertas-stock';
 import { ProductosMasVendidos } from '@/presentation/components/dashboard/productos-mas-vendidos';
 import { PeriodSelector } from '@/presentation/components/dashboard/period-selector';
-import { AlertCircle, TrendingDown } from 'lucide-react';
+import { AlertCircle, ChevronDown, TrendingDown } from 'lucide-react';
 import CalendarioVencimientos, { type CuentaCalendario, type LoteCalendario } from '@/presentation/pages/compras/lotes-vencimientos/components/calendario-vencimientos';
 
 interface AdminDashboardProps {
@@ -196,6 +197,8 @@ export default function AdminDashboard({
         }],
     };
 
+    const [cuentasAbiertas, setCuentasAbiertas] = useState(false);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={titulo} />
@@ -204,7 +207,7 @@ export default function AdminDashboard({
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
+                        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
                             {titulo}
                         </h1>
                         <p className="text-neutral-600 dark:text-neutral-400">
@@ -218,7 +221,7 @@ export default function AdminDashboard({
                 </div>
 
                 {/* Calendario de vencimientos de lotes */}
-                <div className="rounded-lg border bg-card p-4">
+                <div className="rounded-xl border bg-card p-4 shadow-sm">
                     <CalendarioVencimientos
                         lotes={calendario}
                         cuentas={cuentasCalendario}
@@ -228,74 +231,70 @@ export default function AdminDashboard({
                     />
                 </div>
 
-                {/* Cuentas por Cobrar Vencidas */}
+                {/* Cuentas por Cobrar Vencidas (tabla densa) */}
                 {totalCuentasVencidas > 0 && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-6 dark:border-amber-900/30 dark:bg-amber-950/20">
-                        <div className="mb-4 flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                                <h3 className="text-lg font-semibold text-amber-900 dark:text-amber-100">
-                                    🚨 Cuentas por Cobrar Vencidas
-                                </h3>
+                    <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+                        <div
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={cuentasAbiertas}
+                            onClick={() => setCuentasAbiertas(!cuentasAbiertas)}
+                            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setCuentasAbiertas(!cuentasAbiertas)}
+                            className="flex cursor-pointer flex-wrap items-center justify-between gap-4 px-4 py-3"
+                        >
+                            <div className="flex min-w-0 items-center gap-3">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400">
+                                    <AlertCircle className="h-4 w-4" />
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Cuentas por cobrar vencidas</p>
+                                    <p className="text-sm font-semibold text-foreground">
+                                        {totalCuentasVencidas} cuenta{totalCuentasVencidas !== 1 ? 's' : ''}
+                                    </p>
+                                </div>
                             </div>
                             <div className="text-right">
-                                <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
-                                    Total: {totalCuentasVencidas} cuenta{totalCuentasVencidas !== 1 ? 's' : ''}
-                                </p>
-                                <p className="text-lg font-bold text-amber-900 dark:text-amber-100">
+                                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Monto vencido</p>
+                                <p className="text-lg font-semibold tabular-nums text-red-700 dark:text-red-300">
                                     Bs. {totalMontoVencido.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </p>
                             </div>
+                            <ChevronDown className={`h-4 w-4 text-neutral-500 transition-transform ${cuentasAbiertas ? 'rotate-180' : ''}`} />
                         </div>
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-amber-200 dark:border-amber-900/30">
-                                        <th className="px-3 py-2 text-left font-medium text-amber-800 dark:text-amber-200">
-                                            Cliente
-                                        </th>
-                                        <th className="px-3 py-2 text-left font-medium text-amber-800 dark:text-amber-200">
-                                            Referencia
-                                        </th>
-                                        <th className="px-3 py-2 text-right font-medium text-amber-800 dark:text-amber-200">
-                                            Saldo
-                                        </th>
-                                        <th className="px-3 py-2 text-center font-medium text-amber-800 dark:text-amber-200">
-                                            Días Vencido
-                                        </th>
-                                        <th className="px-3 py-2 text-left font-medium text-amber-800 dark:text-amber-200">
-                                            Fecha Vencimiento
-                                        </th>
+                        {cuentasAbiertas && (<>
+                        <div className="max-h-[360px] overflow-auto border-t">
+                            <table className="w-full text-xs tabular-nums">
+                                <thead className="sticky top-0 z-10 bg-muted/60 text-[11px] uppercase tracking-wider text-muted-foreground">
+                                    <tr>
+                                        <th className="px-4 py-2 text-left font-medium">Cliente</th>
+                                        <th className="px-4 py-2 text-left font-medium">Referencia</th>
+                                        <th className="px-4 py-2 text-left font-medium">Vencimiento</th>
+                                        <th className="px-4 py-2 text-right font-medium">Saldo</th>
+                                        <th className="px-4 py-2 text-center font-medium">Días vencido</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody className="divide-y divide-border/50">
                                     {cuentasVencidas.map((cuenta) => (
-                                        <tr
-                                            key={cuenta.id}
-                                            className="border-b border-amber-100 hover:bg-amber-100/50 dark:border-amber-900/20 dark:hover:bg-amber-900/10"
-                                        >
-                                            <td className="px-3 py-3 font-medium text-amber-900 dark:text-amber-100">
-                                                {cuenta.cliente_nombre}
-                                            </td>
-                                            <td className="px-3 py-3 text-amber-800 dark:text-amber-300">
-                                                {cuenta.referencia_documento}
-                                            </td>
-                                            <td className="px-3 py-3 text-right font-semibold text-amber-900 dark:text-amber-100">
+                                        <tr key={cuenta.id} className="hover:bg-accent/50">
+                                            <td className="px-4 py-2 font-medium text-foreground">{cuenta.cliente_nombre}</td>
+                                            <td className="px-4 py-2 text-muted-foreground">{cuenta.referencia_documento}</td>
+                                            <td className="px-4 py-2 text-muted-foreground">{cuenta.fecha_vencimiento}</td>
+                                            <td className="px-4 py-2 text-right font-semibold text-foreground">
                                                 Bs. {cuenta.saldo_pendiente.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
-                                            <td className="px-3 py-3 text-center">
-                                                <span className={`inline-block rounded px-2 py-1 text-xs font-bold ${cuenta.dias_vencido > 30
-                                                    ? 'bg-red-200 text-red-800 dark:bg-red-900/30 dark:text-red-200'
-                                                    : cuenta.dias_vencido > 15
-                                                        ? 'bg-orange-200 text-orange-800 dark:bg-orange-900/30 dark:text-orange-200'
-                                                        : 'bg-yellow-200 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-200'
-                                                    }`}>
+                                            <td className="px-4 py-2 text-center">
+                                                <span
+                                                    className={`inline-flex min-w-[64px] justify-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                                        cuenta.dias_vencido > 30
+                                                            ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                                                            : cuenta.dias_vencido > 15
+                                                              ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'
+                                                              : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                                                    }`}
+                                                >
                                                     {cuenta.dias_vencido} días
                                                 </span>
-                                            </td>
-                                            <td className="px-3 py-3 text-amber-700 dark:text-amber-300">
-                                                {cuenta.fecha_vencimiento}
                                             </td>
                                         </tr>
                                     ))}
@@ -304,17 +303,16 @@ export default function AdminDashboard({
                         </div>
 
                         {cuentasVencidas.length < totalCuentasVencidas && (
-                            <div className="mt-4 text-center">
-                                <p className="text-xs text-amber-700 dark:text-amber-400">
-                                    Mostrando {cuentasVencidas.length} de {totalCuentasVencidas} cuentas. Ver todas en módulo de Cuentas por Cobrar.
-                                </p>
-                            </div>
+                            <p className="border-t px-4 py-2 text-[11px] text-muted-foreground">
+                                Mostrando {cuentasVencidas.length} de {totalCuentasVencidas} cuentas. Ver todas en módulo de Cuentas por Cobrar.
+                            </p>
                         )}
+                        </>)}
                     </div>
                 )}
 
                 {/* Gráficos y datos detallados */}
-                <div className="grid gap-6 lg:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2">
                     {/* Gráfico de ventas */}
                     {/* <ChartWrapper
                         title="Evolución de Ventas"
@@ -325,13 +323,7 @@ export default function AdminDashboard({
                     /> */}
 
                     {/* Ventas por canal */}
-                    <ChartWrapper
-                        title="Ventas por Canal"
-                        type="doughnut"
-                        data={ventasPorCanalData}
-                        loading={loading}
-                        height={250}
-                    />
+                    <VentasPorCanalCard datos={safeVentasPorCanal} loading={loading} />
 
                     {/* Productos más vendidos */}
                     <ProductosMasVendidos

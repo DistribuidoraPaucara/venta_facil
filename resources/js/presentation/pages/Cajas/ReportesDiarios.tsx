@@ -182,87 +182,87 @@ export default function ReportesDiarios({
       <Head title="Reportes Diarios de Cajas" />
 
       <div className="py-1">
-        <div className="p-2 space-y-2">
+        <div className="space-y-3 p-3">
           {/* Header */}
           <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Reportes de Cierres Diarioss
+              <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                Reportes de Cierres Diarios
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Histórico de todos los cierres diarios generales realizados
               </p>
             </div>
           </div>
 
           {/* Estadísticas */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-2 dark:bg-slate-800 border dark:border-slate-700 shadow-sm dark:shadow-lg">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
+            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Total Cierres
                   </p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white mt-2">
+                  <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
                     {estadisticas.total_cierres}
                   </p>
                 </div>
-                <Calendar className="h-8 w-8 text-blue-500 dark:text-blue-400" />
+                <Calendar className="h-6 w-6 text-blue-500 dark:text-blue-400" />
               </div>
             </Card>
 
-            <Card className="p-2 dark:bg-slate-800 border dark:border-slate-700 shadow-sm dark:shadow-lg">
+            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Cajas Cerradas
                   </p>
-                  <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-2">
+                  <p className="text-xl font-semibold tabular-nums text-green-600 dark:text-green-400 mt-0.5">
                     {estadisticas.total_cajas_cerradas}
                   </p>
                 </div>
-                <Users className="h-8 w-8 text-green-500 dark:text-green-400" />
+                <Users className="h-6 w-6 text-green-500 dark:text-green-400" />
               </div>
             </Card>
 
-            <Card className="p-2 dark:bg-slate-800 border dark:border-slate-700 shadow-sm dark:shadow-lg">
+            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Monto Procesado
                   </p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white mt-2">
+                  <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
                     Bs. {Number(estadisticas.total_monto_procesado).toFixed(2)}
                   </p>
                 </div>
-                {/* <TrendingDown className="h-8 w-8 text-purple-500 dark:text-purple-400" /> */}
+                {/* <TrendingDown className="h-6 w-6 text-purple-500 dark:text-purple-400" /> */}
               </div>
             </Card>
 
-            <Card className="p-2 dark:bg-slate-800 border dark:border-slate-700 shadow-sm dark:shadow-lg">
+            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Con Discrepancias
                   </p>
-                  <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-2">
+                  <p className="text-xl font-semibold tabular-nums text-red-600 dark:text-red-400 mt-0.5">
                     {estadisticas.cierres_con_discrepancias}
                   </p>
                 </div>
-                <AlertCircle className="h-8 w-8 text-red-500 dark:text-red-400" />
+                <AlertCircle className="h-6 w-6 text-red-500 dark:text-red-400" />
               </div>
             </Card>
           </div>
 
           {/* Filtros */}
-          <div className="p-2 dark:bg-slate-800 border dark:border-slate-700 rounded-lg shadow-sm dark:shadow-lg">
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Filtros</h3>
+          <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Filtros</h3>
               {/* Otros filtros */}
               <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-2">
                 {/* Búsqueda general */}
                 <div className="flex flex-col h-full">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">
+                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Buscar (ID)
                   </label>
                   <input
@@ -275,42 +275,42 @@ export default function ReportesDiarios({
                         aplicarFiltros();
                       }
                     }}
-                    className="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>
 
                 <div className="flex flex-col h-full">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">
+                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Desde
                   </label>
                   <input
                     type="date"
                     value={desde}
                     onChange={(e) => setDesde(e.target.value)}
-                    className="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>
 
                 <div className="flex flex-col h-full">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">
+                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Hasta
                   </label>
                   <input
                     type="date"
                     value={hasta}
                     onChange={(e) => setHasta(e.target.value)}
-                    className="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>
 
                 <div className="flex flex-col h-full">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">
+                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Usuario
                   </label>
                   <select
                     value={usuarioId}
                     onChange={(e) => setUsuarioId(e.target.value)}
-                    className="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   >
                     <option value="">Todos</option>
                     {usuarios.map((u) => (
@@ -322,21 +322,21 @@ export default function ReportesDiarios({
                 </div>
 
                 <div className="flex flex-col h-full justify-end">
-                  <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
                     <input
                       type="checkbox"
                       checked={soloDiscrepancias}
                       onChange={(e) => setSoloDiscrepancias(e.target.checked)}
-                      className="rounded border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:accent-blue-500"
+                      className="rounded border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:accent-blue-500"
                     />
-                    <span className="text-gray-700 dark:text-gray-300">Solo cierres con discrepancias</span>
+                    <span className="text-slate-700 dark:text-slate-300">Solo cierres con discrepancias</span>
                   </label>
                 </div>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                   <Button
                     onClick={aplicarFiltros}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 dark:text-white"
+                    className="h-8 flex-1 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 dark:text-white"
                   >
                     <Search className="mr-2 h-4 w-4" />
                     Buscar
@@ -345,43 +345,43 @@ export default function ReportesDiarios({
                     onClick={limpiarFiltros}
                     disabled={!hayFiltrosActivos}
                     variant="outline"
-                    className={`flex-1 ${
+                    className={`h-8 flex-1 ${
                       hayFiltrosActivos
-                        ? 'dark:border-slate-600 dark:text-gray-300 dark:hover:bg-slate-700 text-gray-700 border-gray-300 hover:bg-gray-50'
-                        : 'opacity-50 cursor-not-allowed dark:border-slate-700 dark:text-gray-500 text-gray-400 border-gray-200'
+                        ? 'dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700 text-slate-700 border-slate-300 hover:bg-slate-50'
+                        : 'opacity-50 cursor-not-allowed dark:border-slate-700 dark:text-slate-500 text-slate-400 border-slate-200'
                     }`}
                   >
                     Limpiar
                   </Button>
                 </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                 Busca en ID del cierre, ID de apertura o nombre de usuario
               </p>
             </div>
           </div>
 
           {/* Tabla de cierres */}
-          <div className="dark:bg-slate-800 border dark:border-slate-700 overflow-hidden rounded-lg shadow-sm dark:shadow-lg">
-            <Table>
+          <div className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
               <TableHeader>
                 <TableRow className="dark:border-slate-700 dark:bg-slate-900">
-                  <TableHead className="dark:text-gray-300 font-semibold">Folio</TableHead>
-                  <TableHead className="dark:text-gray-300 font-semibold">Apertura ID</TableHead>
-                  {/* <TableHead className="dark:text-gray-300 font-semibold">Fecha/Hora</TableHead> */}
-                  <TableHead className="dark:text-gray-300 font-semibold">Apertura</TableHead>
-                  <TableHead className="dark:text-gray-300 font-semibold">Cierre</TableHead>
-                  <TableHead className="dark:text-gray-300 font-semibold">Ejecutado por</TableHead>
-                  <TableHead className="dark:text-gray-300 text-right font-semibold">Esperado</TableHead>
-                  <TableHead className="dark:text-gray-300 text-right font-semibold">Real (contado)</TableHead>
-                  <TableHead className="dark:text-gray-300 text-right font-semibold">Diferencia</TableHead>
-                  <TableHead className="text-right dark:text-gray-300 font-semibold">Acciones</TableHead>
+                  <TableHead className="dark:text-slate-300 font-semibold">Folio</TableHead>
+                  <TableHead className="dark:text-slate-300 font-semibold">Apertura ID</TableHead>
+                  {/* <TableHead className="dark:text-slate-300 font-semibold">Fecha/Hora</TableHead> */}
+                  <TableHead className="dark:text-slate-300 font-semibold">Apertura</TableHead>
+                  <TableHead className="dark:text-slate-300 font-semibold">Cierre</TableHead>
+                  <TableHead className="dark:text-slate-300 font-semibold">Ejecutado por</TableHead>
+                  <TableHead className="dark:text-slate-300 text-right font-semibold">Esperado</TableHead>
+                  <TableHead className="dark:text-slate-300 text-right font-semibold">Real (contado)</TableHead>
+                  <TableHead className="dark:text-slate-300 text-right font-semibold">Diferencia</TableHead>
+                  <TableHead className="text-right dark:text-slate-300 font-semibold">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {cierres.data.length > 0 ? (
                   cierres.data.map((cierre) => (
                     <TableRow key={cierre.id} className="dark:border-slate-700 dark:hover:bg-slate-700 transition-colors">
-                      <TableCell className="dark:text-gray-300 font-mono text-sm">
+                      <TableCell className="dark:text-slate-300 font-mono text-xs">
                         #{cierre.id}
                         {cierre.observaciones && (
                           <span className="ml-1 cursor-help" title={cierre.observaciones} aria-label={`Observaciones: ${cierre.observaciones}`}>
@@ -389,29 +389,29 @@ export default function ReportesDiarios({
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="dark:text-gray-300 font-mono text-sm">
-                        <Badge variant="secondary" className="dark:bg-slate-700 dark:text-gray-300">
+                      <TableCell className="dark:text-slate-300 font-mono text-xs">
+                        <Badge variant="secondary" className="h-5 px-1.5 text-[11px] dark:bg-slate-700 dark:text-slate-300">
                           #{cierre.apertura_caja_id}
                         </Badge>
                       </TableCell>
-                      {/* <TableCell className="dark:text-gray-300">
+                      {/* <TableCell className="dark:text-slate-300">
                         {format(parseISO(cierre.fecha_ejecucion), 'dd/MM/yyyy HH:mm', { locale: es })}
                       </TableCell> */}
-                      <TableCell className="dark:text-gray-300">
+                      <TableCell className="dark:text-slate-300">
                         {cierre.fecha_apertura
                           ? format(parseISO(cierre.fecha_apertura), 'dd/MM/yyyy HH:mm:ss', { locale: es })
                           : '—'}
                       </TableCell>
-                      <TableCell className="dark:text-gray-300">
+                      <TableCell className="dark:text-slate-300">
                         {cierre.fecha_cierre
                           ? format(parseISO(cierre.fecha_cierre), 'dd/MM/yyyy HH:mm:ss', { locale: es })
                           : '—'}
                       </TableCell>
-                      <TableCell className="dark:text-gray-300">{cierre.usuario.name}</TableCell>
-                      <TableCell className="text-right text-gray-600 dark:text-gray-400">
+                      <TableCell className="dark:text-slate-300">{cierre.usuario.name}</TableCell>
+                      <TableCell className="text-right text-slate-600 dark:text-slate-400">
                         Bs. {Number(cierre.total_monto_esperado).toFixed(2)}
                       </TableCell>
-                      <TableCell className="text-right dark:text-gray-300 font-semibold">
+                      <TableCell className="text-right dark:text-slate-300 font-semibold">
                         Bs. {Number(cierre.total_monto_real).toFixed(2)}
                       </TableCell>
                       <TableCell className="text-right">
@@ -436,7 +436,7 @@ export default function ReportesDiarios({
                               size="sm"
                               variant="ghost"
                               aria-label="Acciones"
-                              className="dark:hover:bg-slate-600 dark:text-gray-300 dark:hover:text-white transition-colors"
+                              className="dark:hover:bg-slate-600 dark:text-slate-300 dark:hover:text-white transition-colors"
                             >
                               <MoreVertical className="h-4 w-4" />
                             </Button>
@@ -472,7 +472,7 @@ export default function ReportesDiarios({
                   ))
                 ) : (
                   <TableRow className="dark:border-slate-700">
-                    <TableCell colSpan={9} className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    <TableCell colSpan={9} className="text-center py-6 text-slate-500 dark:text-slate-400">
                       No se encontraron cierres diarios
                     </TableCell>
                   </TableRow>
@@ -481,7 +481,7 @@ export default function ReportesDiarios({
             </Table>
 
             {/* Paginación */}
-            <div className="p-1 border-t dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+            <div className="border-t border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900">
               <Pagination
                 links={cierres.links}
                 onPageChange={handlePageChange}

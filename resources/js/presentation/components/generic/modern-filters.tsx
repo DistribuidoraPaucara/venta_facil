@@ -279,14 +279,14 @@ export default function ModernFilters({
             <div className="flex gap-2">
                 <div className="flex-1">
                     <div className="relative group">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 h-4 w-4 transition-colors" />
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-slate-500 h-4 w-4 transition-colors" />
                         <Input
                             type="text"
                             placeholder="Escribe y presiona Enter para buscar..."
                             value={searchQuery}
                             onChange={e => handleSearchChange(e.target.value)}
                             onKeyDown={handleSearchKeyDown}
-                            className="pl-10 pr-10 border-gray-300 dark:border-gray-600 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            className="pl-10 pr-10 border-gray-300 dark:border-gray-600 focus:border-slate-500 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-500/20 transition-all"
                         />
                         {searchQuery && (
                             <button
@@ -303,7 +303,7 @@ export default function ModernFilters({
                     type="button"
                     size="sm"
                     onClick={handleSearchSubmit}
-                    className="bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-all duration-200"
+                    className="bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 text-white shadow-md transition-all duration-200"
                     title="Ejecutar búsqueda"
                 >
                     <Search className="h-4 w-4 mr-1" />
@@ -317,7 +317,7 @@ export default function ModernFilters({
                     className={cn(
                         'relative transition-all duration-200',
                         mostrarFiltrosAvanzados
-                            ? 'bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-300 shadow-md'
+                            ? 'bg-gradient-to-r from-slate-50 to-slate-50 dark:from-slate-900/30 dark:to-slate-900/30 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 shadow-md'
                             : 'hover:bg-gray-100 dark:hover:bg-gray-700'
                     )}
                 >
@@ -327,7 +327,7 @@ export default function ModernFilters({
                     )} />
                     Filtros
                     {contadorFiltrosActivos > 0 && (
-                        <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full shadow-lg animate-pulse">
+                        <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-gradient-to-br from-slate-500 to-slate-600 rounded-full shadow-lg animate-pulse">
                             {contadorFiltrosActivos}
                         </span>
                     )}
@@ -403,7 +403,7 @@ export default function ModernFilters({
                             type="button"
                             onClick={aplicarFiltros}
                             size="sm"
-                            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
+                            className="bg-gradient-to-r from-slate-600 to-slate-600 hover:from-slate-700 hover:to-slate-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
                         >
                             <Filter className="h-4 w-4 mr-2" />
                             Aplicar Filtros
@@ -420,7 +420,7 @@ export default function ModernFilters({
                         Activos:
                     </div>
                     {searchQuery && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800 dark:from-blue-900/40 dark:to-blue-800/40 dark:text-blue-200 border border-blue-300 dark:border-blue-700 shadow-sm">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-slate-100 to-slate-200 text-slate-800 dark:from-slate-900/40 dark:to-slate-800/40 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-sm">
                             <Search className="h-3 w-3" />
                             <span className="font-semibold">Búsqueda:</span>
                             <span className="font-normal">{searchQuery}</span>

@@ -1,6 +1,7 @@
 import { preciosService } from '@/application/services/precios.service';
 import type { Producto } from '@/domain/entities/ventas';
 import { ModalComprasDiferenciaCostoComponent } from '@/presentation/components/precios/modal-compras-diferencia-costo';
+import { Eye, EyeOff } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import FarmaciaMedicamentoModal from './components/FarmaciaMedicamentoModal';
 import ProductSearchBar from './components/ProductSearchBar';
@@ -129,6 +130,9 @@ export default function ProductosTable({
 
     // ✅ Estado para tipos de precio seleccionados (clave: linea_id si la línea lo tiene, si no producto_id)
     const [selectedTipoPrecio, setSelectedTipoPrecio] = useState<Record<string, string | number>>({});
+
+    // ✅ Compras: mostrar u ocultar las columnas de precios de venta por tipo (los valores editados se conservan al ocultar)
+    const [mostrarPreciosVenta, setMostrarPreciosVenta] = useState(true);
 
     // ✅ Estado para combos expandidos
     const [expandedCombos, setExpandedCombos] = useState<Record<number, boolean>>({});
@@ -368,7 +372,7 @@ export default function ProductosTable({
                         nuevosTipoPrecio[detalle.producto_id] = nuevoTipoPrecio;
                         huboActualizacionSelect = true;
                         console.log(
-                            `🔄 [Actualizar Select] Producto ${detalle.producto_id}: tipo_precio cambia de "${tipoPrecioActual}" a "${nuevoTipoPrecio}"`
+                            `🔄 [Actualizar Select] Producto ${detalle.producto_id}: tipo_precio cambia de "${tipoPrecioActual}" a "${nuevoTipoPrecio}"`,
                         );
                     }
                 }
@@ -463,6 +467,8 @@ export default function ProductosTable({
                   }, {}),
               ).sort((a, b) => a.tipo_precio_id - b.tipo_precio_id)
             : [];
+    // Columnas de precios de venta realmente visibles (ocultas = lista vacía: no se renderizan en cabecera ni en filas)
+    const tiposPrecioVentaVisibles = mostrarPreciosVenta ? tiposPrecioVenta : [];
 
     const handleUpdateDetail = (index: number, field: keyof DetalleProducto, value: number | string) => {
         // ✅ NUEVO: Si se actualiza precio_unitario, validar si corresponde a un tipo de precio
@@ -582,189 +588,208 @@ export default function ProductosTable({
 
             {/* Lista de productos agregados */}
             {detalles.length > 0 ? (
-                <div className="relative w-full overflow-x-auto rounded-lg border border-gray-300 dark:border-zinc-600">
-                    {/* Indicador de carga */}
-                    {isCalculatingPrices && (
-                        <div className="absolute top-0 right-0 z-10 flex items-center gap-1.5 rounded-bl-lg border-b border-l border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
-                            <div className="h-3 w-3 animate-spin rounded-full border-2 border-blue-400 border-t-blue-700 dark:border-t-blue-300"></div>
-                            <span className="text-xs font-medium">Actualizando...</span>
+                <>
+                    {tipo === 'compra' && tiposPrecioVenta.length > 0 && (
+                        <div className="mb-1 flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setMostrarPreciosVenta((v) => !v)}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-violet-300 bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100 dark:border-violet-700 dark:bg-violet-950/30 dark:text-violet-300 dark:hover:bg-violet-950/60"
+                                title={mostrarPreciosVenta ? 'Ocultar columnas de precios de venta' : 'Mostrar columnas de precios de venta'}
+                            >
+                                {mostrarPreciosVenta ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                {mostrarPreciosVenta ? 'Ocultar precios de venta' : 'Mostrar precios de venta'}
+                            </button>
                         </div>
                     )}
+                    <div className="relative w-full overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+                        {/* Indicador de carga */}
+                        {isCalculatingPrices && (
+                            <div className="absolute top-0 right-0 z-10 flex items-center gap-1.5 rounded-bl-lg border-b border-l border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
+                                <div className="h-3 w-3 animate-spin rounded-full border-2 border-blue-400 border-t-blue-700 dark:border-t-blue-300"></div>
+                                <span className="text-xs font-medium">Actualizando...</span>
+                            </div>
+                        )}
 
-                    {/* Tabla de productos */}
-                    {/* Compras: modo compacto (celdas y inputs más chicos) para que entren más columnas en pantalla.
+                        {/* Tabla de productos */}
+                        {/* Compras: modo compacto (celdas y inputs más chicos) para que entren más columnas en pantalla.
                         Celdas alineadas arriba: así todos los inputs quedan en la misma línea aunque alguno tenga texto debajo (ej. el stock).
                         Los selectores de descendientes tienen más especificidad que las clases de cada input, así no hay que tocarlos uno por uno */}
-                    <table
-                        data-detalles-tabla
-                        className={`min-w-full divide-y divide-gray-200 dark:divide-zinc-700 ${
-                            tipo === 'compra'
-                                ? '[&_input]:h-7 [&_input]:rounded-md [&_input]:px-1.5 [&_input]:py-0 [&_input]:text-xs [&_input:not([type=date])]:max-w-[5.5rem] [&_input[type=date]]:w-[7.5rem] [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-top [&_th]:px-1.5 [&_th]:py-1.5 [&_th]:whitespace-nowrap'
-                                : ''
-                        }`}
-                    >
-                        <thead className="border-b-2 border-gray-300 bg-gradient-to-b rounded-lg from-gray-100 to-gray-50 dark:border-zinc-600 dark:from-zinc-700 dark:to-zinc-800">
-                            <tr>
-                                {/* En compras, el ID va encima del nombre del producto */}
-                                {tipo !== 'compra' && (
-                                    <th className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200">ID</th>
-                                )}
-                                {/* En compras, el código / SKU se muestra debajo del nombre del producto */}
-                                {tipo !== 'compra' && (
+                        <table
+                            data-detalles-tabla
+                            className={`min-w-full divide-y divide-neutral-200 dark:divide-neutral-800 ${
+                                tipo === 'compra'
+                                    ? '[&_input]:h-7 [&_input]:rounded-md [&_input]:px-1.5 [&_input]:py-0 [&_input]:text-xs [&_input:not([type=date])]:max-w-[5.5rem] [&_input[type=date]]:w-[7.5rem] [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-top [&_th]:px-1.5 [&_th]:py-1.5 [&_th]:whitespace-nowrap'
+                                    : ''
+                            }`}
+                        >
+                            <thead className="border-b border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950/60">
+                                <tr>
+                                    {/* En compras, el ID va encima del nombre del producto */}
+                                    {tipo !== 'compra' && (
+                                        <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">ID</th>
+                                    )}
+                                    {/* En compras, el código / SKU se muestra debajo del nombre del producto */}
+                                    {tipo !== 'compra' && (
+                                        <th
+                                            className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400"
+                                            title="Código de barras; si no tiene, el SKU"
+                                        >
+                                            Código/SKU
+                                        </th>
+                                    )}
+                                    <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Producto</th>
+                                    {/* El disponible se muestra dentro de la columna Cantidad (se recalcula al escribir) */}
                                     <th
-                                        className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200"
-                                        title="Código de barras; si no tiene, el SKU"
+                                        className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400"
+                                        title={tipo === 'compra' ? 'Cantidad y stock que quedará después de la compra' : undefined}
                                     >
-                                        Código/SKU
+                                        {tipo === 'compra' ? 'Cant./Stock' : 'Cantidad'}
                                     </th>
-                                )}
-                                <th className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200">Producto</th>
-                                {/* El disponible se muestra dentro de la columna Cantidad (se recalcula al escribir) */}
-                                <th
-                                    className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200"
-                                    title={tipo === 'compra' ? 'Cantidad y stock que quedará después de la compra' : undefined}
-                                >
-                                    {tipo === 'compra' ? 'Cant./Stock' : 'Cantidad'}
-                                </th>
-                                {/* Ventas: disponible en su propia columna (no en proformas ya convertidas) */}
-                                {tipo === 'venta' && !proformaConvertida && (
-                                    <th className="px-2 py-2 text-center text-xs font-bold text-gray-700 uppercase dark:text-gray-200">Disp.</th>
-                                )}
-                                {/* <th className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200">PRECIO</th> */}
-                                {tipo === 'compra' && (
-                                    <>
-                                        <th
-                                            className="bg-violet-50 px-2 py-2 text-left text-xs font-bold text-violet-700 uppercase dark:bg-violet-950/30 dark:text-violet-300"
-                                            title="Precio unitario de compra, antes del descuento. Debajo, el costo registrado actualmente"
-                                        >
-                                            Precio U.
-                                        </th>
-                                        <th
-                                            className="bg-violet-50 px-2 py-2 text-left text-xs font-bold text-violet-700 uppercase dark:bg-violet-950/30 dark:text-violet-300"
-                                            title="Total de la línea antes del descuento (cantidad × precio). Al escribirlo se calcula el precio unitario"
-                                        >
-                                            Total Bs.
-                                        </th>
-                                        <th
-                                            className="bg-violet-50 px-2 py-2 text-left text-xs font-bold text-violet-700 uppercase dark:bg-violet-950/30 dark:text-violet-300"
-                                            title="Descuento de la línea en monto Bs (no en %): se resta de cantidad × precio"
-                                        >
-                                            Desc.
-                                        </th>
-                                    </>
-                                )}
-                                {tipo === 'venta' && (
-                                    <th className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200">
-                                        Precio
+                                    {/* Ventas: disponible en su propia columna (no en proformas ya convertidas) */}
+                                    {tipo === 'venta' && !proformaConvertida && (
+                                        <th className="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Disp.</th>
+                                    )}
+                                    {/* <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">PRECIO</th> */}
+                                    {tipo === 'compra' && (
+                                        <>
+                                            <th
+                                                className="bg-violet-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-violet-700 dark:bg-violet-950/30 dark:text-violet-300"
+                                                title="Precio unitario de compra, antes del descuento. Debajo, el costo registrado actualmente"
+                                            >
+                                                Precio U.
+                                            </th>
+                                            <th
+                                                className="bg-violet-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-violet-700 dark:bg-violet-950/30 dark:text-violet-300"
+                                                title="Total de la línea antes del descuento (cantidad × precio). Al escribirlo se calcula el precio unitario"
+                                            >
+                                                Subtotal
+                                            </th>
+                                            <th
+                                                className="bg-violet-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-violet-700 dark:bg-violet-950/30 dark:text-violet-300"
+                                                title="Descuento de la línea en monto Bs (no en %): se resta del subtotal (cantidad × precio)"
+                                            >
+                                                Descuento
+                                            </th>
+                                        </>
+                                    )}
+                                    {tipo === 'venta' && (
+                                        <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Precio</th>
+                                    )}
+                                    <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                                        {tipo === 'compra' ? 'Total a cobrar' : 'Subtotal'}
                                     </th>
-                                )}
-                                <th className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200">
-                                    {tipo === 'compra' ? 'Total a cobrar' : 'Subtotal'}
-                                </th>
-                                {/* Compras: costo registrado y una columna por tipo de precio de venta (% editable sobre el nuevo costo) */}
-                                {tipo === 'compra' && (
-                                    <>
-                                        <th className="bg-amber-50 px-2 py-2 text-left text-xs font-bold text-amber-700 uppercase dark:bg-amber-950/30 dark:text-amber-300">Lote</th>
-                                        <th
-                                            className="bg-amber-50 px-2 py-2 text-left text-xs font-bold text-amber-700 uppercase dark:bg-amber-950/30 dark:text-amber-300"
-                                            title="Fecha de vencimiento"
-                                        >
-                                            Venc.
-                                        </th>
-                                        {/* Por cada tipo de precio: precio (nuevo y debajo el registrado), % ganancia y ganancia Bs */}
-                                        {tiposPrecioVenta.map((tp) => (
-                                            <Fragment key={tp.tipo_precio_id}>
-                                                <th
-                                                    className="bg-violet-50 px-2 py-2 text-left text-xs font-bold text-violet-700 uppercase dark:bg-violet-950/30 dark:text-violet-300"
-                                                    title={`Nuevo ${tp.nombre} (editable). Debajo, el precio registrado actualmente`}
-                                                >
-                                                    {abreviarTipoPrecio(tp.nombre)}
-                                                </th>
-                                                <th
-                                                    className="bg-violet-50 px-2 py-2 text-left text-xs font-bold text-violet-700 uppercase dark:bg-violet-950/30 dark:text-violet-300"
-                                                    title={`% de ganancia de ${tp.nombre} sobre el precio de compra`}
-                                                >
-                                                    % Gan.
-                                                    <div className="text-[10px] font-semibold normal-case opacity-75">{abreviarTipoPrecio(tp.nombre)}</div>
-                                                </th>
-                                                <th
-                                                    className="bg-violet-50 px-2 py-2 text-left text-xs font-bold text-violet-700 uppercase dark:bg-violet-950/30 dark:text-violet-300"
-                                                    title={`Ganancia de ${tp.nombre} en Bs sobre el precio de compra`}
-                                                >
-                                                    Gan. Bs
-                                                    <div className="text-[10px] font-semibold normal-case opacity-75">{abreviarTipoPrecio(tp.nombre)}</div>
-                                                </th>
-                                            </Fragment>
-                                        ))}
-                                    </>
-                                )}
-                                {/* <th className="px-2 py-2 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase">
+                                    {/* Compras: costo registrado y una columna por tipo de precio de venta (% editable sobre el nuevo costo) */}
+                                    {tipo === 'compra' && (
+                                        <>
+                                            <th className="bg-amber-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+                                                Lote
+                                            </th>
+                                            <th
+                                                className="bg-amber-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-amber-700 dark:bg-amber-950/30 dark:text-amber-300"
+                                                title="Fecha de vencimiento"
+                                            >
+                                                Venc.
+                                            </th>
+                                            {/* Por cada tipo de precio: precio (nuevo y debajo el registrado), % ganancia y ganancia Bs */}
+                                            {tiposPrecioVentaVisibles.map((tp) => (
+                                                <Fragment key={tp.tipo_precio_id}>
+                                                    <th
+                                                        className="bg-violet-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-violet-700 dark:bg-violet-950/30 dark:text-violet-300"
+                                                        title={`Nuevo ${tp.nombre} (editable). Debajo, el precio registrado actualmente`}
+                                                    >
+                                                        {abreviarTipoPrecio(tp.nombre)}
+                                                    </th>
+                                                    <th
+                                                        className="bg-violet-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-violet-700 dark:bg-violet-950/30 dark:text-violet-300"
+                                                        title={`% de ganancia de ${tp.nombre} sobre el precio de compra`}
+                                                    >
+                                                        % Gan.
+                                                        <div className="text-[10px] font-semibold normal-case opacity-75">
+                                                            {abreviarTipoPrecio(tp.nombre)}
+                                                        </div>
+                                                    </th>
+                                                    <th
+                                                        className="bg-violet-50 px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-violet-700 dark:bg-violet-950/30 dark:text-violet-300"
+                                                        title={`Ganancia de ${tp.nombre} en Bs sobre el precio de compra`}
+                                                    >
+                                                        Gan. Bs
+                                                        <div className="text-[10px] font-semibold normal-case opacity-75">
+                                                            {abreviarTipoPrecio(tp.nombre)}
+                                                        </div>
+                                                    </th>
+                                                </Fragment>
+                                            ))}
+                                        </>
+                                    )}
+                                    {/* <th className="px-2 py-2 text-center text-xs font-bold text-neutral-700 dark:text-neutral-200 uppercase">
                                     Cat.
                                 </th> */}
-                                {/* <th className="px-2 py-2 text-left text-xs font-bold text-gray-700 uppercase dark:text-gray-200">Marca</th> */}
-                                <th className="px-2 py-2 text-center text-xs font-bold text-gray-700 uppercase dark:text-gray-200">-</th>
-                            </tr>
-                        </thead>
-                        <tbody className="font-small divide-y divide-gray-200 bg-white text-xs dark:divide-zinc-700 dark:bg-zinc-900">
-                            {detalles.map((detalle, index) => {
-                                const productoInfo = detalle.producto || productos.find((p) => p.id === detalle.producto_id);
-                                const precioCosto = detalle.precio_costo || productoInfo?.precio_costo || 0;
-                                const costoNeto = costoNetoLinea(detalle);
-                                const tieneDiferencia = tipo === 'compra' && precioCosto > 0 && Math.abs(costoNeto - precioCosto) > 0.01;
-                                const esAumento = precioCosto > 0 && costoNeto > precioCosto;
+                                    {/* <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Marca</th> */}
+                                    <th className="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">-</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-neutral-200 bg-white text-xs tabular-nums dark:divide-neutral-800 dark:bg-neutral-900">
+                                {detalles.map((detalle, index) => {
+                                    const productoInfo = detalle.producto || productos.find((p) => p.id === detalle.producto_id);
+                                    const precioCosto = detalle.precio_costo || productoInfo?.precio_costo || 0;
+                                    const costoNeto = costoNetoLinea(detalle);
+                                    const tieneDiferencia = tipo === 'compra' && precioCosto > 0 && Math.abs(costoNeto - precioCosto) > 0.01;
+                                    const esAumento = precioCosto > 0 && costoNeto > precioCosto;
 
-                                return (
-                                    <ProductoTableRow
-                                        key={detalle.linea_id ?? `${detalle.producto_id}-${index}`}
-                                        detalle={detalle}
-                                        index={index}
-                                        tipo={tipo}
-                                        readOnly={readOnly}
-                                        editingField={editingField}
-                                        setEditingField={setEditingField}
-                                        manuallySelectedTipoPrecio={manuallySelectedTipoPrecio}
-                                        selectedTipoPrecio={selectedTipoPrecio}
-                                        setSelectedTipoPrecio={setSelectedTipoPrecio}
-                                        almacenesVenta={almacenesVenta}
-                                        subtotalEditable={subtotalEditable}
-                                        proveedorId={proveedor_id}
-                                        onDuplicarLinea={onDuplicarLinea}
-                                        onCambiarProductoLinea={onCambiarProductoLinea}
-                                        alertaAlmacenPrecio={alertaAlmacenPrecio}
-                                        transferencia={transferencia}
-                                        onTransferenciaChange={onTransferenciaChange}
-                                        transferenciaError={transferenciaError}
-                                        expandedCombos={expandedCombos}
-                                        setExpandedCombos={setExpandedCombos}
-                                        tieneDiferencia={tieneDiferencia}
-                                        esAumento={esAumento}
-                                        es_farmacia={es_farmacia}
-                                        default_tipo_precio_id={default_tipo_precio_id}
-                                        comboItemsMap={comboItemsMap}
-                                        setComboItemsMap={setComboItemsMap}
-                                        onUpdateDetail={handleUpdateDetail}
-                                        onUpdateDetailMultiple={onUpdateDetailMultiple}
-                                        onRemoveDetail={onRemoveDetail}
-                                        onManualTipoPrecioChange={onManualTipoPrecioChange}
-                                        onAbrirModalCascada={handleAbrirModalCascada}
-                                        onComboItemsChange={onComboItemsChange}
-                                        onMedicamentoInfo={setFarmaciaProdutoSeleccionado}
-                                        calcularPrecioPorUnidad={calcularPrecioPorUnidad}
-                                        formatearPrecioVenta={formatearPrecioVenta}
-                                        normalizeDateForInput={normalizeDateForInput}
-                                        onUpdateDetailUnidadConPrecio={onUpdateDetailUnidadConPrecio}
-                                        proformaConvertida={proformaConvertida}
-                                        tiposPrecioVenta={tiposPrecioVenta}
-                                        preciosVentaPorTipo={tipo === 'compra' ? obtenerPreciosVentaPorTipo(detalle, productoInfo) : undefined}
-                                    />
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
+                                    return (
+                                        <ProductoTableRow
+                                            key={detalle.linea_id ?? `${detalle.producto_id}-${index}`}
+                                            detalle={detalle}
+                                            index={index}
+                                            tipo={tipo}
+                                            readOnly={readOnly}
+                                            editingField={editingField}
+                                            setEditingField={setEditingField}
+                                            manuallySelectedTipoPrecio={manuallySelectedTipoPrecio}
+                                            selectedTipoPrecio={selectedTipoPrecio}
+                                            setSelectedTipoPrecio={setSelectedTipoPrecio}
+                                            almacenesVenta={almacenesVenta}
+                                            subtotalEditable={subtotalEditable}
+                                            proveedorId={proveedor_id}
+                                            onDuplicarLinea={onDuplicarLinea}
+                                            onCambiarProductoLinea={onCambiarProductoLinea}
+                                            alertaAlmacenPrecio={alertaAlmacenPrecio}
+                                            transferencia={transferencia}
+                                            onTransferenciaChange={onTransferenciaChange}
+                                            transferenciaError={transferenciaError}
+                                            expandedCombos={expandedCombos}
+                                            setExpandedCombos={setExpandedCombos}
+                                            tieneDiferencia={tieneDiferencia}
+                                            esAumento={esAumento}
+                                            es_farmacia={es_farmacia}
+                                            default_tipo_precio_id={default_tipo_precio_id}
+                                            comboItemsMap={comboItemsMap}
+                                            setComboItemsMap={setComboItemsMap}
+                                            onUpdateDetail={handleUpdateDetail}
+                                            onUpdateDetailMultiple={onUpdateDetailMultiple}
+                                            onRemoveDetail={onRemoveDetail}
+                                            onManualTipoPrecioChange={onManualTipoPrecioChange}
+                                            onAbrirModalCascada={handleAbrirModalCascada}
+                                            onComboItemsChange={onComboItemsChange}
+                                            onMedicamentoInfo={setFarmaciaProdutoSeleccionado}
+                                            calcularPrecioPorUnidad={calcularPrecioPorUnidad}
+                                            formatearPrecioVenta={formatearPrecioVenta}
+                                            normalizeDateForInput={normalizeDateForInput}
+                                            onUpdateDetailUnidadConPrecio={onUpdateDetailUnidadConPrecio}
+                                            proformaConvertida={proformaConvertida}
+                                            tiposPrecioVenta={tiposPrecioVentaVisibles}
+                                            preciosVentaPorTipo={tipo === 'compra' ? obtenerPreciosVentaPorTipo(detalle, productoInfo) : undefined}
+                                        />
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
             ) : (
                 <div className="items-center justify-center text-center">
-                    <svg className="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="mx-auto h-10 w-10 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -772,8 +797,8 @@ export default function ProductosTable({
                             d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
                         />
                     </svg>
-                    <h3 className="mt-1.5 text-xs font-medium text-gray-900 dark:text-white">Sin productos</h3>
-                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Busca y agrega productos</p>
+                    <h3 className="mt-1.5 text-xs font-medium text-neutral-900 dark:text-neutral-100">Sin productos</h3>
+                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Busca y agrega productos</p>
                 </div>
             )}
 

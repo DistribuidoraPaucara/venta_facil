@@ -507,7 +507,9 @@ class VentaController extends Controller
                 'estadisticas'     => null, // TODO: Implementar estadísticas completas cuando sea necesario
                 'datosParaFiltros' => [
                     'clientes'          => Cliente::activos()->select('id', 'nombre', 'nit')->get(),
-                    'estados_documento' => EstadoDocumento::select('id', 'nombre', 'codigo', 'color', 'icono')->get(),
+                    // Cantidad por estado con los filtros aplicados (para las pestañas de estado)
+                    'estados_documento' => EstadoDocumento::select('id', 'nombre', 'codigo', 'color', 'icono')->get()
+                        ->map(fn ($e) => [...$e->toArray(), 'cantidad' => (int) (($ventasPaginadas->conteoPorEstado ?? [])[$e->id] ?? 0)]),
                     'usuarios'          => User::select('id', 'name')->orderBy('name')->get(),
                     'monedas'           => Moneda::activos()->select('id', 'codigo', 'nombre')->get(),
                     'tipos_pago'        => TipoPago::activos()->select('id', 'nombre')->get(), // ✅ NUEVO: Tipos de pago
@@ -1061,6 +1063,7 @@ class VentaController extends Controller
                         'tipoPago'                      => $venta->tipoPago?->toArray() ?? null,
                         // ✅ NUEVO: Estado del documento y estado logístico completos
                         'estado_documento'              => $venta->estadoDocumento?->toArray() ?? null,
+                        'estado_pago'                   => $venta->estado_pago, // ✅ NUEVO (app detalle): PAGADO, PARCIAL, PENDIENTE, etc.
                         'estado_logistica'              => $venta->estadoLogistica?->toArray() ?? null,
                         'preventista'                   => $venta->preventista ? [
                             'id'    => $venta->preventista->id,

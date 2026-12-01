@@ -167,6 +167,27 @@ const RegistrarMermaPage: React.FC = () => {
         }
     }, [formData.almacen_id]);
 
+    // Preselección desde la URL (p. ej. desde Control de Vencimientos): ?almacen_id=&buscar=
+    // La búsqueda se lanza cuando el almacén ya está cargado; si hay un solo resultado se agrega sola.
+    const busquedaDesdeUrlRef = React.useRef<string | null>(null);
+    React.useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const almacenUrl = params.get('almacen_id');
+        const buscarUrl = params.get('buscar');
+        if (almacenUrl) setFormData(prev => ({ ...prev, almacen_id: almacenUrl }));
+        if (buscarUrl) {
+            busquedaDesdeUrlRef.current = buscarUrl;
+            setBusquedaProducto(buscarUrl);
+        }
+    }, []);
+    React.useEffect(() => {
+        if (formData.almacen_id && busquedaDesdeUrlRef.current) {
+            const termino = busquedaDesdeUrlRef.current;
+            busquedaDesdeUrlRef.current = null;
+            buscarProductos(termino);
+        }
+    }, [formData.almacen_id, buscarProductos]);
+
     const obtenerLotesProducto = async (productoId: number): Promise<Lote[]> => {
         try {
             const response = await fetch(`/api/inventario/lotes?producto_id=${productoId}&almacen_id=${formData.almacen_id}`);
@@ -330,11 +351,11 @@ const RegistrarMermaPage: React.FC = () => {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
                 <Head title="Acceso Denegado" />
-                <div className="text-center py-8">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">
+                <div className="text-center py-6">
+                    <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100">
                         Acceso Denegado
                     </h3>
-                    <p className="text-gray-500 dark:text-gray-400 mt-2">
+                    <p className="text-slate-500 dark:text-slate-400 mt-2">
                         No tienes permisos para registrar mermas.
                     </p>
                 </div>
@@ -349,20 +370,22 @@ const RegistrarMermaPage: React.FC = () => {
             <TipoMermaCrudModal open={openTipoModal} onOpenChange={setOpenTipoModal} />
             <EstadoMermaCrudModal open={openEstadoModal} onOpenChange={setOpenEstadoModal} />
 
-            <div className="flex flex-col gap-6 p-4">
+            <div className="flex flex-col gap-3 p-3">
                 {/* Header */}
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                     <div>
-                        <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+                        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                             Registrar Merma
                         </h2>
-                        <p className="text-sm text-gray-700 dark:text-gray-300">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                             Registrar productos perdidos, dañados o vencidos
                         </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                         <Button
                             variant="outline"
+                            size="sm"
+                            className="h-8"
                             onClick={() => router.visit('/inventario/mermas')}
                         >
                             <X className="w-4 h-4" />
@@ -370,6 +393,8 @@ const RegistrarMermaPage: React.FC = () => {
                         </Button>
                         <Button
                             onClick={registrarMerma}
+                            size="sm"
+                            className="h-8"
                             disabled={guardando}
                         >
                             <Save className="w-4 h-4" />
@@ -389,15 +414,15 @@ const RegistrarMermaPage: React.FC = () => {
                 </div> */}
 
                 {/* Formulario Principal */}
-                <div className="space-y-6">
+                <div className="space-y-3">
 
                     {/* Información General */}
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                             Información General
                         </h3>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
                             <div>
                                 <Label htmlFor="almacen">Almacén *</Label>
                                 <select
@@ -413,7 +438,7 @@ const RegistrarMermaPage: React.FC = () => {
                                         setBusquedaProducto('');
                                         setProductosDisponibles([]);
                                     }}
-                                    className="flex h-9 w-full rounded-md border border-input bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700"
+                                    className="flex h-8 w-full rounded-md border border-input bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-1 text-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700"
                                 >
                                     <option value="">Seleccionar almacén</option>
                                     {almacenes.map(almacen => (
@@ -440,7 +465,7 @@ const RegistrarMermaPage: React.FC = () => {
                                             motivo: motivoAutomatico ? labelNuevo : prev.motivo,
                                         };
                                     })}
-                                    className="flex h-9 w-full rounded-md border border-input bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700"
+                                    className="flex h-8 w-full rounded-md border border-input bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-1 text-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700"
                                 >
                                     <option value="">Seleccionar tipo</option>
                                     {tipos.map(tipo => (
@@ -475,14 +500,14 @@ const RegistrarMermaPage: React.FC = () => {
                                     ...prev,
                                     observaciones: e.target.value
                                 }))}
-                                className="flex w-full rounded-md border border-input bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700"
+                                className="flex w-full rounded-md border border-input bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700"
                                 placeholder="Observaciones adicionales..."
                             />
                         </div>
 
                         {/* Quien puede aprobar (manager, MANAGER_TIENDA) registra la merma ya aprobada */}
                         {formData.tipo_merma && tipos.find(t => t.clave === formData.tipo_merma)?.requiere_aprobacion && !can('inventario.mermas.aprobar') && (
-                            <div className="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                            <div className="mt-3 p-2.5 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
                                 <div className="flex items-center">
                                     <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mr-2" />
                                     <p className="text-sm text-yellow-800 dark:text-yellow-200">
@@ -494,8 +519,8 @@ const RegistrarMermaPage: React.FC = () => {
                     </div>
 
                     {/* Productos */}
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                             Productos con Merma
                         </h3>
 
@@ -505,7 +530,7 @@ const RegistrarMermaPage: React.FC = () => {
                                 <Label htmlFor="busqueda-producto">Buscar producto para agregar</Label>
                                 <div className="flex gap-2">
                                     <div className="relative flex-1">
-                                        <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400 dark:text-gray-500" />
+                                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
                                         <Input
                                             id="busqueda-producto"
                                             type="text"
@@ -517,7 +542,7 @@ const RegistrarMermaPage: React.FC = () => {
                                                     buscarProductos(busquedaProducto);
                                                 }
                                             }}
-                                            className="pl-10 dark:bg-gray-900 dark:text-white dark:border-gray-700"
+                                            className="h-8 pl-9 text-sm dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700"
                                         />
                                     </div>
                                     <Button
@@ -531,17 +556,17 @@ const RegistrarMermaPage: React.FC = () => {
 
                                 {/* Resultados de búsqueda */}
                                 {productosDisponibles.length > 0 && (
-                                    <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                                    <div className="absolute z-10 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md shadow-lg max-h-60 overflow-y-auto">
                                         {productosDisponibles.map((producto) => (
                                             <button
                                                 key={producto.id}
                                                 onClick={() => obtenerYAgregarProducto(producto)}
-                                                className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-b-0"
+                                                className="w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-700 border-b border-slate-100 dark:border-slate-700 last:border-b-0"
                                             >
-                                                <div className="font-medium text-gray-900 dark:text-gray-100">
+                                                <div className="font-medium text-slate-900 dark:text-slate-100">
                                                     {producto.nombre}
                                                 </div>
-                                                <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                <div className="text-xs text-slate-500 dark:text-slate-400">
                                                     ID: {producto.id} | Código: {producto.codigo} | Stock: {formatCantidad(producto.stock_actual)}
                                                 </div>
                                             </button>
@@ -550,7 +575,7 @@ const RegistrarMermaPage: React.FC = () => {
                                 )}
 
                                 {cargandoProductos && (
-                                    <div className="text-center py-2 text-sm text-gray-500 dark:text-gray-400">
+                                    <div className="text-center py-2 text-sm text-slate-500 dark:text-slate-400">
                                         Buscando productos...
                                     </div>
                                 )}
@@ -559,9 +584,9 @@ const RegistrarMermaPage: React.FC = () => {
 
 
                         {!formData.almacen_id && (
-                            <div className="text-center py-8">
-                                <Package className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                                <p className="text-gray-500 dark:text-gray-400">
+                            <div className="text-center py-6">
+                                <Package className="w-8 h-8 mx-auto mb-2 text-slate-400" />
+                                <p className="text-slate-500 dark:text-slate-400">
                                     Selecciona un almacén para buscar productos
                                 </p>
                             </div>
@@ -571,19 +596,19 @@ const RegistrarMermaPage: React.FC = () => {
                         {/* Sin productos: sin almacén ya se muestra el aviso del buscador, no hace falta la tabla vacía */}
                         {productos.length === 0 ? (
                             formData.almacen_id ? (
-                                <div className="text-center py-8">
-                                    <Package className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                                    <p className="text-gray-500 dark:text-gray-400">
+                                <div className="text-center py-6">
+                                    <Package className="w-8 h-8 mx-auto mb-2 text-slate-400" />
+                                    <p className="text-slate-500 dark:text-slate-400">
                                         No hay productos agregados
                                     </p>
-                                    <p className="text-sm text-gray-400 dark:text-gray-500">
+                                    <p className="text-xs text-slate-400 dark:text-slate-500">
                                         Usa el buscador para agregar productos con merma
                                     </p>
                                 </div>
                             ) : null
                         ) : (
-                            <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                                <Table>
+                            <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800">
+                                <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-500 [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead className="w-16">ID</TableHead>
@@ -599,7 +624,7 @@ const RegistrarMermaPage: React.FC = () => {
                                     <TableBody>
                                         {productos.map((producto, index) => (
                                             <TableRow key={index}>
-                                                <TableCell className="font-mono text-gray-500 dark:text-gray-400">
+                                                <TableCell className="font-mono text-slate-500 dark:text-slate-400">
                                                     {can('productos.manage') ? (
                                                         <a
                                                             href={`/productos/${producto.producto_id}/edit`}
@@ -615,8 +640,8 @@ const RegistrarMermaPage: React.FC = () => {
                                                     )}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <div className="font-medium text-gray-900 dark:text-gray-100">{producto.nombre}</div>
-                                                    <div className="text-xs text-gray-500 dark:text-gray-400">{producto.codigo}</div>
+                                                    <div className="font-medium text-slate-900 dark:text-slate-100">{producto.nombre}</div>
+                                                    <div className="text-xs text-slate-500 dark:text-slate-400">{producto.codigo}</div>
                                                 </TableCell>
                                                 <TableCell className="text-right whitespace-nowrap">
                                                     <div>{formatCantidad(producto.stock_actual)}</div>
@@ -632,14 +657,15 @@ const RegistrarMermaPage: React.FC = () => {
                                                             value={producto.stock_producto_id || ''}
                                                             onChange={(e) => {
                                                                 const stockProductoId = parseInt(e.target.value);
-                                                                const lote = producto.lotes.find((l: Lote) => l.id === stockProductoId);
+                                                                // Dentro del callback TypeScript no conserva el estrechamiento de producto.lotes
+                                                                const lote = (producto.lotes ?? []).find((l: Lote) => l.id === stockProductoId);
                                                                 if (lote) {
                                                                     actualizarProducto(index, 'stock_producto_id', stockProductoId);
                                                                     actualizarProducto(index, 'lote_numero', lote.numero);
                                                                     actualizarProducto(index, 'lote_cantidad_disponible', lote.cantidad_disponible);
                                                                 }
                                                             }}
-                                                            className="flex h-9 w-full min-w-32 rounded-md border border-input bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-2 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring dark:border-gray-700"
+                                                            className="flex h-8 w-full min-w-32 rounded-md border border-input bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring dark:border-slate-700"
                                                         >
                                                             <option value="">Seleccionar lote</option>
                                                             {producto.lotes.map((lote: Lote) => (
@@ -650,7 +676,7 @@ const RegistrarMermaPage: React.FC = () => {
                                                             ))}
                                                         </select>
                                                     ) : (
-                                                        <span className="text-gray-400">—</span>
+                                                        <span className="text-slate-400">—</span>
                                                     )}
                                                 </TableCell>
                                                 <TableCell>
@@ -660,7 +686,7 @@ const RegistrarMermaPage: React.FC = () => {
                                                         step="0.01"
                                                         value={producto.cantidad}
                                                         onChange={(e) => actualizarProducto(index, 'cantidad', e.target.value === '' ? '' : Number(e.target.value))}
-                                                        className="w-24 dark:bg-gray-900 dark:text-white dark:border-gray-700"
+                                                        className="h-8 w-24 text-sm dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700"
                                                     />
                                                 </TableCell>
                                                 <TableCell>
@@ -670,7 +696,7 @@ const RegistrarMermaPage: React.FC = () => {
                                                         step="0.01"
                                                         value={producto.costo_unitario ?? ''}
                                                         onChange={(e) => actualizarProducto(index, 'costo_unitario', e.target.value === '' ? '' : Number(e.target.value))}
-                                                        className="w-24 dark:bg-gray-900 dark:text-white dark:border-gray-700"
+                                                        className="h-8 w-24 text-sm dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700"
                                                         placeholder="0.00"
                                                     />
                                                 </TableCell>
@@ -711,14 +737,14 @@ const RegistrarMermaPage: React.FC = () => {
                         )}
                     </div>
 
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                    <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                             Resumen de Merma
                         </h3>
 
                         <div className="space-y-3">
                             <div className="flex justify-between">
-                                <span className="text-sm text-gray-600 dark:text-gray-400">Almacén:</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Almacén:</span>
                                 <span className="font-medium">
                                     {formData.almacen_id
                                         ? almacenes.find(a => a.id.toString() === formData.almacen_id)?.nombre
@@ -727,7 +753,7 @@ const RegistrarMermaPage: React.FC = () => {
                                 </span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-sm text-gray-600 dark:text-gray-400">Tipo:</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Tipo:</span>
                                 <span className="font-medium">
                                     {formData.tipo_merma
                                         ? tipos.find(t => t.clave === formData.tipo_merma)?.label ?? formData.tipo_merma
@@ -736,25 +762,25 @@ const RegistrarMermaPage: React.FC = () => {
                                 </span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-sm text-gray-600 dark:text-gray-400">Total productos:</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Total productos:</span>
                                 <span className="font-medium">{productos.length}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-sm text-gray-600 dark:text-gray-400">Total unidades:</span>
-                                <span className="font-medium text-lg">
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Total unidades:</span>
+                                <span className="font-semibold tabular-nums text-base">
                                     {formatCantidad(productos.reduce((total, producto) => total + (Number(producto.cantidad) || 0), 0))}
                                 </span>
                             </div>
-                            <div className="flex justify-between border-t pt-3">
-                                <span className="text-sm text-gray-600 dark:text-gray-400">Costo estimado:</span>
-                                <span className="font-medium text-lg">
+                            <div className="flex justify-between border-t pt-2">
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Costo estimado:</span>
+                                <span className="font-semibold tabular-nums text-base">
                                     {formatCurrencyMinimalDecimals(calcularTotalCosto())}
                                 </span>
                             </div>
                         </div>
 
-                        <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                        <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
                                 * Los campos marcados son obligatorios
                             </p>
                         </div>

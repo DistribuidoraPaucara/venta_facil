@@ -34,17 +34,17 @@ export function MovimientosFiltrosCard({
   onClear,
 }: MovimientosFiltrosCardProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Filtros</CardTitle>
+    <Card className="gap-0 rounded-md py-0 shadow-none">
+      <CardHeader className="border-b px-3 py-2">
+        <CardTitle className="text-sm font-semibold">Filtros</CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <CardContent className="p-3">
+        <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-2 lg:grid-cols-5">
           {/* Fecha Inicio */}
           <div>
-            <Label>Fecha Inicio</Label>
+            <Label className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Fecha Inicio</Label>
             <Input
-              type="date"
+              type="date" className="h-8 text-sm"
               value={formData.fecha_inicio}
               onChange={(e) => onUpdateField('fecha_inicio', e.target.value)}
             />
@@ -52,9 +52,9 @@ export function MovimientosFiltrosCard({
 
           {/* Fecha Fin */}
           <div>
-            <Label>Fecha Fin</Label>
+            <Label className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Fecha Fin</Label>
             <Input
-              type="date"
+              type="date" className="h-8 text-sm"
               value={formData.fecha_fin}
               onChange={(e) => onUpdateField('fecha_fin', e.target.value)}
             />
@@ -62,12 +62,12 @@ export function MovimientosFiltrosCard({
 
           {/* Tipo de Movimiento */}
           <div>
-            <Label>Tipo de Movimiento</Label>
+            <Label className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Tipo de Movimiento</Label>
             <Select
               value={formData.tipo}
               onValueChange={(value) => onUpdateField('tipo', value)}
             >
-              <SelectTrigger>
+              <SelectTrigger className="h-8 w-full text-sm">
                 <SelectValue placeholder="Todos los tipos" />
               </SelectTrigger>
               <SelectContent>
@@ -83,12 +83,12 @@ export function MovimientosFiltrosCard({
 
           {/* Almacén */}
           <div>
-            <Label>Almacén</Label>
+            <Label className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Almacén</Label>
             <Select
               value={formData.almacen_id}
               onValueChange={(value) => onUpdateField('almacen_id', value)}
             >
-              <SelectTrigger>
+              <SelectTrigger className="h-8 w-full text-sm">
                 <SelectValue placeholder="Todos los almacenes" />
               </SelectTrigger>
               <SelectContent>
@@ -104,10 +104,10 @@ export function MovimientosFiltrosCard({
 
           {/* Botones */}
           <div className="flex items-end gap-2">
-            <Button onClick={onFilter} className="flex-1">
+            <Button onClick={onFilter} size="sm" className="h-8 flex-1">
               Filtrar
             </Button>
-            <Button variant="outline" onClick={onClear} className="flex-1">
+            <Button variant="outline" size="sm" onClick={onClear} className="h-8 flex-1">
               Limpiar
             </Button>
           </div>

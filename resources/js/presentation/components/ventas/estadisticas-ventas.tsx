@@ -1,5 +1,3 @@
-import React from 'react';
-import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Users, Calendar } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import type { EstadisticasVentas } from '@/domain/entities/ventas';
 
@@ -7,109 +5,62 @@ interface EstadisticasVentasProps {
     estadisticas: EstadisticasVentas;
 }
 
+const ETIQUETA = 'text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400';
+const PANEL = 'bg-white p-4 dark:bg-gray-900';
+
 export default function EstadisticasVentasComponent({ estadisticas }: EstadisticasVentasProps) {
-    const stats = [
-        {
-            name: 'Total Ventas',
-            value: estadisticas.total_ventas.toLocaleString(),
-            icon: ShoppingCart,
-            color: 'text-blue-600 dark:text-blue-400',
-            bgColor: 'bg-blue-100 dark:bg-blue-900/20',
-        },
-        {
-            name: 'Ventas Hoy',
-            value: estadisticas.ventas_hoy.toLocaleString(),
-            icon: Calendar,
-            color: 'text-green-600 dark:text-green-400',
-            bgColor: 'bg-green-100 dark:bg-green-900/20',
-        },
-        {
-            name: 'Monto Total',
-            value: formatCurrency(estadisticas.monto_total),
-            icon: DollarSign,
-            color: 'text-purple-600 dark:text-purple-400',
-            bgColor: 'bg-purple-100 dark:bg-purple-900/20',
-        },
-        {
-            name: 'Monto Hoy',
-            value: formatCurrency(estadisticas.monto_hoy),
-            icon: TrendingUp,
-            color: 'text-emerald-600 dark:text-emerald-400',
-            bgColor: 'bg-emerald-100 dark:bg-emerald-900/20',
-        },
-        {
-            name: 'Promedio por Venta',
-            value: formatCurrency(estadisticas.promedio_venta),
-            icon: TrendingDown,
-            color: 'text-amber-600 dark:text-amber-400',
-            bgColor: 'bg-amber-100 dark:bg-amber-900/20',
-        },
-        {
-            name: 'Clientes Activos',
-            value: estadisticas.clientes_activos.toLocaleString(),
-            icon: Users,
-            color: 'text-pink-600 dark:text-pink-400',
-            bgColor: 'bg-pink-100 dark:bg-pink-900/20',
-        },
+    const indicadores = [
+        { name: 'Total ventas', value: estadisticas.total_ventas.toLocaleString(), color: 'text-gray-900 dark:text-gray-100' },
+        { name: 'Ventas hoy', value: estadisticas.ventas_hoy.toLocaleString(), color: 'text-emerald-700 dark:text-emerald-300' },
+        { name: 'Monto total', value: formatCurrency(estadisticas.monto_total), color: 'text-gray-900 dark:text-gray-100' },
+        { name: 'Monto hoy', value: formatCurrency(estadisticas.monto_hoy), color: 'text-emerald-700 dark:text-emerald-300' },
+        { name: 'Promedio por venta', value: formatCurrency(estadisticas.promedio_venta), color: 'text-amber-700 dark:text-amber-300' },
+        { name: 'Clientes activos', value: estadisticas.clientes_activos.toLocaleString(), color: 'text-sky-700 dark:text-sky-300' },
+    ];
+
+    const delMes = [
+        { name: 'Productos vendidos', value: estadisticas.productos_vendidos.toLocaleString() },
+        { name: 'Monto del mes', value: formatCurrency(estadisticas.monto_mes) },
+        { name: 'Ventas del mes', value: estadisticas.ventas_mes.toLocaleString() },
     ];
 
     return (
-        <div className="space-y-6">
-            {/* Estadísticas principales */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-                {stats.map((stat) => {
-                    const IconComponent = stat.icon;
-                    return (
-                        <div
-                            key={stat.name}
-                            className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-4"
-                        >
-                            <div className="flex items-center">
-                                <div className={`flex-shrink-0 p-2 rounded-md ${stat.bgColor}`}>
-                                    <IconComponent className={`h-5 w-5 ${stat.color}`} />
-                                </div>
-                                <div className="ml-3 flex-1">
-                                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                                        {stat.name}
-                                    </p>
-                                    <p className="text-lg font-semibold text-gray-900 dark:text-white">
-                                        {stat.value}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
+        <div className="space-y-3">
+            {/* Indicadores (bento) */}
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg shadow-sm border border-gray-200 bg-gray-200 dark:border-gray-800 dark:bg-gray-800 md:grid-cols-3 xl:grid-cols-6">
+                {indicadores.map((ind) => (
+                    <div key={ind.name} className={PANEL}>
+                        <p className={`truncate ${ETIQUETA}`}>{ind.name}</p>
+                        <p className={`mt-1 truncate text-xl font-semibold tabular-nums ${ind.color}`}>{ind.value}</p>
+                    </div>
+                ))}
             </div>
 
-            {/* Gráficos y estadísticas adicionales */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Métricas del mes */}
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg shadow-sm border border-gray-200 bg-gray-200 dark:border-gray-800 dark:bg-gray-800 md:grid-cols-3">
+                {delMes.map((m) => (
+                    <div key={m.name} className="flex items-baseline justify-between bg-white px-4 py-3 dark:bg-gray-900">
+                        <p className={ETIQUETA}>{m.name}</p>
+                        <p className="text-base font-semibold tabular-nums text-gray-900 dark:text-gray-100">{m.value}</p>
+                    </div>
+                ))}
+            </div>
+
+            {/* Paneles de detalle */}
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {/* Ventas por estado */}
-                <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-6">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                        Ventas por Estado
-                    </h3>
-                    <div className="space-y-3">
-                        {estadisticas.ventas_por_estado.map((item, index) => (
-                            <div key={`estado-${item.estado}`} className="flex items-center justify-between">
-                                <div className="flex items-center">
-                                    <div
-                                        className="w-3 h-3 rounded-full mr-3"
-                                        style={{
-                                            backgroundColor: getEstadoColor(item.estado)
-                                        }}
-                                    />
-                                    <span className="text-sm text-gray-700 dark:text-gray-300">
-                                        {item.estado}
-                                    </span>
+                <div className="rounded-lg shadow-sm border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                    <h3 className={`mb-3 ${ETIQUETA}`}>Ventas por estado</h3>
+                    <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {estadisticas.ventas_por_estado.map((item) => (
+                            <div key={`estado-${item.estado}`} className="flex items-center justify-between py-1.5 text-xs">
+                                <div className="flex items-center gap-2">
+                                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: getEstadoColor(item.estado) }} />
+                                    <span className="text-gray-700 dark:text-gray-300">{item.estado}</span>
                                 </div>
-                                <div className="flex items-center space-x-2">
-                                    <span className="text-sm font-medium text-gray-900 dark:text-white">
-                                        {item.cantidad}
-                                    </span>
-                                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                                        ({item.porcentaje.toFixed(1)}%)
-                                    </span>
+                                <div className="flex items-center gap-2 tabular-nums">
+                                    <span className="font-semibold text-gray-900 dark:text-gray-100">{item.cantidad}</span>
+                                    <span className="text-[11px] text-gray-500 dark:text-gray-400">({item.porcentaje.toFixed(1)}%)</span>
                                 </div>
                             </div>
                         ))}
@@ -117,116 +68,54 @@ export default function EstadisticasVentasComponent({ estadisticas }: Estadistic
                 </div>
 
                 {/* Top productos */}
-                <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-6">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                        Productos Más Vendidos
-                    </h3>
-                    <div className="space-y-3">
-                        {estadisticas.top_productos.slice(0, 5).map((item, index) => (
-                            <div key={`producto-${item.producto}`} className="flex items-center justify-between">
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                        {item.producto}
-                                    </p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                                        {item.cantidad_vendida} unidades
-                                    </p>
+                <div className="rounded-lg shadow-sm border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                    <h3 className={`mb-3 ${ETIQUETA}`}>Productos más vendidos</h3>
+                    <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {estadisticas.top_productos.slice(0, 5).map((item) => (
+                            <div key={`producto-${item.producto}`} className="flex items-center justify-between gap-3 py-1.5">
+                                <div className="min-w-0">
+                                    <p className="truncate text-xs font-medium text-gray-900 dark:text-gray-100">{item.producto}</p>
+                                    <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{item.cantidad_vendida} unidades</p>
                                 </div>
-                                <div className="ml-4 text-right">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white">
-                                        {formatCurrency(item.monto_total)}
-                                    </p>
-                                </div>
+                                <p className="shrink-0 text-xs font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                                    {formatCurrency(item.monto_total)}
+                                </p>
                             </div>
                         ))}
                     </div>
                 </div>
 
                 {/* Top clientes */}
-                <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-6">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                        Mejores Clientes
-                    </h3>
-                    <div className="space-y-3">
-                        {estadisticas.top_clientes.slice(0, 5).map((item, index) => (
-                            <div key={`cliente-${item.cliente}`} className="flex items-center justify-between">
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                        {item.cliente}
-                                    </p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                                        {item.total_compras} compras
-                                    </p>
+                <div className="rounded-lg shadow-sm border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                    <h3 className={`mb-3 ${ETIQUETA}`}>Mejores clientes</h3>
+                    <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {estadisticas.top_clientes.slice(0, 5).map((item) => (
+                            <div key={`cliente-${item.cliente}`} className="flex items-center justify-between gap-3 py-1.5">
+                                <div className="min-w-0">
+                                    <p className="truncate text-xs font-medium text-gray-900 dark:text-gray-100">{item.cliente}</p>
+                                    <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{item.total_compras} compras</p>
                                 </div>
-                                <div className="ml-4 text-right">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white">
-                                        {formatCurrency(item.monto_total)}
-                                    </p>
-                                </div>
+                                <p className="shrink-0 text-xs font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                                    {formatCurrency(item.monto_total)}
+                                </p>
                             </div>
                         ))}
                     </div>
                 </div>
 
                 {/* Ventas por mes */}
-                <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-6">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                        Ventas por Mes
-                    </h3>
-                    <div className="space-y-3">
-                        {estadisticas.ventas_por_mes.slice(0, 6).map((item, index) => (
-                            <div key={`mes-${item.mes}`} className="flex items-center justify-between">
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white">
-                                        {item.mes}
-                                    </p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                                        {item.cantidad} ventas
-                                    </p>
+                <div className="rounded-lg shadow-sm border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                    <h3 className={`mb-3 ${ETIQUETA}`}>Ventas por mes</h3>
+                    <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {estadisticas.ventas_por_mes.slice(0, 6).map((item) => (
+                            <div key={`mes-${item.mes}`} className="flex items-center justify-between gap-3 py-1.5">
+                                <div className="min-w-0">
+                                    <p className="truncate text-xs font-medium text-gray-900 dark:text-gray-100">{item.mes}</p>
+                                    <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{item.cantidad} ventas</p>
                                 </div>
-                                <div className="ml-4 text-right">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white">
-                                        {formatCurrency(item.monto)}
-                                    </p>
-                                </div>
+                                <p className="shrink-0 text-xs font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatCurrency(item.monto)}</p>
                             </div>
                         ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Métricas adicionales */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-4">
-                    <div className="text-center">
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                            {estadisticas.productos_vendidos.toLocaleString()}
-                        </p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Productos Vendidos
-                        </p>
-                    </div>
-                </div>
-
-                <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-4">
-                    <div className="text-center">
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                            {formatCurrency(estadisticas.monto_mes)}
-                        </p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Ventas este Mes
-                        </p>
-                    </div>
-                </div>
-
-                <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-700 p-4">
-                    <div className="text-center">
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                            {estadisticas.ventas_mes.toLocaleString()}
-                        </p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Ventas este Mes
-                        </p>
                     </div>
                 </div>
             </div>

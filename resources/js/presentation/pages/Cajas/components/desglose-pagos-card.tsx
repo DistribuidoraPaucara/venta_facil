@@ -42,14 +42,14 @@ export function DesglosePageosCard({
 
     if (cargando) {
         return (
-            <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                <CardHeader>
-                    <CardTitle className="text-gray-900 dark:text-white">💳 Desglose de Pagos por Tipo</CardTitle>
+            <Card className="gap-3 rounded-md py-3 shadow-none border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <CardHeader className="px-3 pt-0">
+                    <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100">💳 Desglose de Pagos por Tipo</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-3">
                     <div className="flex items-center justify-center py-12">
                         <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
-                        <span className="ml-2 text-gray-600 dark:text-gray-400">Cargando datos...</span>
+                        <span className="ml-2 text-slate-600 dark:text-slate-400">Cargando datos...</span>
                     </div>
                 </CardContent>
             </Card>
@@ -58,15 +58,15 @@ export function DesglosePageosCard({
 
     if (!detallesPagoDesglosado || detallesPagoDesglosado.length === 0) {
         return (
-            <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                <CardHeader>
-                    <CardTitle className="text-gray-900 dark:text-white">💳 Desglose de Pagos por Tipo</CardTitle>
-                    <CardDescription>
+            <Card className="gap-3 rounded-md py-3 shadow-none border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <CardHeader className="px-3 pt-0">
+                    <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100">💳 Desglose de Pagos por Tipo</CardTitle>
+                    <CardDescription className="text-xs">
                         Sumatoria de pagos registrados en detalles_pago_venta
                     </CardDescription>
                 </CardHeader>
-                <CardContent>
-                    <p className="text-gray-500 dark:text-gray-400 text-center py-8">
+                <CardContent className="px-3">
+                    <p className="text-slate-500 dark:text-slate-400 text-center py-6">
                         No hay pagos desglosados registrados
                     </p>
                 </CardContent>
@@ -75,27 +75,27 @@ export function DesglosePageosCard({
     }
 
     return (
-        <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-            <CardHeader>
-                <CardTitle className="text-gray-900 dark:text-white">💳 Desglose de Pagos por Tipo</CardTitle>
-                <CardDescription>
+        <Card className="gap-3 rounded-md py-3 shadow-none border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <CardHeader className="px-3 pt-0">
+                <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100">💳 Desglose de Pagos por Tipo</CardTitle>
+                <CardDescription className="text-xs">
                     Sumatoria de pagos registrados en detalles_pago_venta
                 </CardDescription>
             </CardHeader>
-            <CardContent>
-                <div className="space-y-4">
+            <CardContent className="px-3">
+                <div className="space-y-3">
                     {/* Tabla de desglose */}
                     <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                        <table className="w-full text-[13px]">
                             <thead>
-                                <tr className="border-b border-gray-200 dark:border-gray-700">
-                                    <th className="text-left py-3 px-4 font-semibold text-gray-700 dark:text-gray-300">
+                                <tr className="border-b border-slate-200 dark:border-slate-700">
+                                    <th className="text-left py-1.5 px-2 font-semibold text-slate-700 dark:text-slate-300">
                                         Tipo de Pago
                                     </th>
-                                    <th className="text-right py-3 px-4 font-semibold text-gray-700 dark:text-gray-300">
+                                    <th className="text-right py-1.5 px-2 font-semibold text-slate-700 dark:text-slate-300">
                                         Cantidad
                                     </th>
-                                    <th className="text-right py-3 px-4 font-semibold text-gray-700 dark:text-gray-300">
+                                    <th className="text-right py-1.5 px-2 font-semibold text-slate-700 dark:text-slate-300">
                                         Monto Total
                                     </th>
                                 </tr>
@@ -104,22 +104,22 @@ export function DesglosePageosCard({
                                 {detallesPagoDesglosado.map((detalle, index) => (
                                     <tr
                                         key={`${detalle.tipo_pago_id}-${index}`}
-                                        className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition"
+                                        className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition"
                                     >
-                                        <td className="py-3 px-4">
+                                        <td className="py-1.5 px-2">
                                             <div>
-                                                <p className="font-medium text-gray-900 dark:text-white">
+                                                <p className="font-medium text-slate-900 dark:text-slate-100">
                                                     {detalle.tipo}
                                                 </p>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">
                                                     ({detalle.codigo})
                                                 </p>
                                             </div>
                                         </td>
-                                        <td className="text-right py-3 px-4 text-gray-600 dark:text-gray-300">
+                                        <td className="text-right py-1.5 px-2 text-slate-600 dark:text-slate-300">
                                             {detalle.cantidad}
                                         </td>
-                                        <td className="text-right py-3 px-4 font-semibold text-gray-900 dark:text-white">
+                                        <td className="text-right py-1.5 px-2 font-semibold text-slate-900 dark:text-slate-100">
                                             {formatCurrency(detalle.total)}
                                         </td>
                                     </tr>
@@ -129,9 +129,9 @@ export function DesglosePageosCard({
                     </div>
 
                     {/* Sumatoria Total */}
-                    <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                        <div className="flex justify-between items-center bg-blue-50 dark:bg-blue-900/30 rounded-lg p-4">
-                            <span className="font-semibold text-gray-900 dark:text-white text-lg">
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-700">
+                        <div className="flex justify-between items-center bg-blue-50 dark:bg-blue-900/30 rounded-md p-4">
+                            <span className="font-semibold text-slate-900 dark:text-slate-100 text-lg">
                                 Total Pagos Desglosados:
                             </span>
                             <span className="font-bold text-blue-600 dark:text-blue-400 text-2xl">

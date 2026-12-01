@@ -157,6 +157,8 @@ class DashboardService
             ->join('productos', 'stock_productos.producto_id', '=', 'productos.id')
             ->where('productos.activo', true)
             ->select('stock_productos.*')
+            ->orderBy('stock_productos.cantidad')
+            ->orderBy('stock_productos.id')
             ->get()
             ->filter(fn($stock) => $stock->producto && $stock->almacen);
 
@@ -174,7 +176,42 @@ class DashboardService
                     'cantidad_actual' => $stock->cantidad,
                     'stock_minimo' => $stock->producto?->stock_minimo ?? 0,
                 ];
-            }),
+            })->values()->all(),
+        ];
+    }
+
+    /**
+     * Alertas de stock paginadas: productos activos con stock igual o menor al mínimo
+     */
+    public function getAlertasStockPaginado(int $page = 1, int $perPage = 5): array
+    {
+        $paginado = StockProducto::with(['producto', 'almacen'])
+            ->join('productos', 'stock_productos.producto_id', '=', 'productos.id')
+            ->where('productos.activo', true)
+            ->when(auth()->user()?->empresa_id, fn($q, $empresaId) => $q->where('productos.empresa_id', $empresaId))
+            ->whereColumn('stock_productos.cantidad', '<=', 'productos.stock_minimo')
+            ->select('stock_productos.*')
+            ->orderBy('stock_productos.cantidad')
+            ->orderBy('stock_productos.id')
+            ->paginate($perPage, ['*'], 'page', $page);
+
+        return [
+            'productos_afectados' => collect($paginado->items())
+                ->filter(fn($stock) => $stock->producto && $stock->almacen)
+                ->map(fn($stock) => [
+                    'producto' => $stock->producto->nombre,
+                    'almacen' => $stock->almacen->nombre,
+                    'cantidad_actual' => $stock->cantidad,
+                    'stock_minimo' => $stock->producto->stock_minimo ?? 0,
+                ])
+                ->values()
+                ->all(),
+            'pagination' => [
+                'current_page' => $paginado->currentPage(),
+                'last_page' => $paginado->lastPage(),
+                'per_page' => $paginado->perPage(),
+                'total' => $paginado->total(),
+            ],
         ];
     }
 

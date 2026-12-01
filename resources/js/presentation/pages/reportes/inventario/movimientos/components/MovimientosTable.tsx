@@ -25,13 +25,13 @@ interface MovimientosTableProps {
 
 export function MovimientosTable({ movimientos, tipos }: MovimientosTableProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Movimientos de Inventario ({movimientos.total} registros)</CardTitle>
+    <Card className="gap-0 rounded-md py-0 shadow-none">
+      <CardHeader className="border-b px-3 py-2">
+        <CardTitle className="text-sm font-semibold">Movimientos de Inventario ({movimientos.total} registros)</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3">
         <div className="rounded-md border">
-          <Table>
+          <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-500 [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Fecha</TableHead>
@@ -52,15 +52,15 @@ export function MovimientosTable({ movimientos, tipos }: MovimientosTableProps) 
                   <TableRow key={movimiento.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm">
+                        <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="text-[13px]">
                           {formatDate(movimiento.fecha)}
                         </span>
                       </div>
                     </TableCell>
 
                     <TableCell>
-                      <Badge variant={tipoColor} className="gap-1">
+                      <Badge variant={tipoColor} className="h-5 gap-1 px-1.5 text-[11px]">
                         <TipoIcon className="h-3 w-3" />
                         {tipos[movimiento.tipo] || movimiento.tipo}
                       </Badge>
@@ -68,18 +68,18 @@ export function MovimientosTable({ movimientos, tipos }: MovimientosTableProps) 
 
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <Package className="h-4 w-4 text-muted-foreground" />
+                        <Package className="h-3.5 w-3.5 text-muted-foreground" />
                         <span className="font-medium">
-                          {movimiento.stock_producto.producto.nombre}
+                          {movimiento.stock_producto?.producto?.nombre ?? <span className="text-muted-foreground">Producto eliminado</span>}
                         </span>
                       </div>
                     </TableCell>
 
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <Building2 className="h-4 w-4 text-muted-foreground" />
+                        <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
                         <span>
-                          {movimiento.stock_producto.almacen.nombre}
+                          {movimiento.stock_producto?.almacen?.nombre ?? '—'}
                         </span>
                       </div>
                     </TableCell>
@@ -94,8 +94,8 @@ export function MovimientosTable({ movimientos, tipos }: MovimientosTableProps) 
                     <TableCell>
                       {movimiento.user && (
                         <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">
+                          <User className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span className="text-[13px]">
                             {movimiento.user.name}
                           </span>
                         </div>
@@ -103,7 +103,7 @@ export function MovimientosTable({ movimientos, tipos }: MovimientosTableProps) 
                     </TableCell>
 
                     <TableCell>
-                      <div className="max-w-[200px] truncate text-sm text-muted-foreground">
+                      <div className="max-w-[200px] truncate text-xs text-muted-foreground">
                         {movimiento.numero_referencia || movimiento.motivo || '-'}
                       </div>
                     </TableCell>
@@ -116,8 +116,8 @@ export function MovimientosTable({ movimientos, tipos }: MovimientosTableProps) 
 
         {/* Paginación */}
         {movimientos.last_page > 1 && (
-          <div className="flex items-center justify-between space-x-2 py-4">
-            <div className="text-sm text-muted-foreground">
+          <div className="flex items-center justify-between space-x-2 py-2">
+            <div className="text-xs text-muted-foreground">
               Mostrando {((movimientos.current_page - 1) * movimientos.per_page) + 1} a{' '}
               {Math.min(movimientos.current_page * movimientos.per_page, movimientos.total)} de{' '}
               {movimientos.total} registros
@@ -127,7 +127,7 @@ export function MovimientosTable({ movimientos, tipos }: MovimientosTableProps) 
                 <Button
                   key={index}
                   variant={link.active ? "default" : "outline"}
-                  size="sm"
+                  size="sm" className="h-7 px-2 text-xs"
                   disabled={!link.url}
                   onClick={() => link.url && (window.location.href = link.url)}
                   dangerouslySetInnerHTML={{ __html: link.label }}

@@ -227,9 +227,10 @@ class ReporteInventarioController extends Controller
         $fechaInicio = $filtros['fecha_inicio'] ?? now()->subMonth();
         $fechaFin    = $filtros['fecha_fin'] ?? now();
 
+        // stockProductoHistorico incluye lotes borrados: un movimiento no debe perder su producto si el lote se eliminó
         $movimientos = MovimientoInventario::with([
-            'stockProducto.producto:id,nombre',
-            'stockProducto.almacen:id,nombre',
+            'stockProductoHistorico.producto:id,nombre',
+            'stockProductoHistorico.almacen:id,nombre',
             'user:id,name',
         ])
             ->whereBetween('fecha', [$fechaInicio, $fechaFin]);
@@ -252,6 +253,12 @@ class ReporteInventarioController extends Controller
         }
 
         $movimientos = $movimientos->orderByDesc('fecha')->paginate(100)->withQueryString();
+
+        // La vista espera la clave snake_case "stock_producto" (puede venir null si el lote ya no existe)
+        $movimientos->getCollection()->each(function ($movimiento) {
+            $movimiento->setRelation('stock_producto', $movimiento->stockProductoHistorico);
+            $movimiento->makeHidden('stock_producto_historico'); // evita enviar el mismo lote dos veces
+        });
 
         // Estadísticas de movimientos
         $estadisticas = [

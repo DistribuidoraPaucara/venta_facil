@@ -222,7 +222,7 @@ export default function GenericTable<T extends BaseEntity>({
           const v = value as { codigo: string; nombre: string };
           return (
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-200 px-2 py-2 text-center rounded border border-blue-200 dark:border-blue-700 font-semibold">
+              <span className="font-mono text-xs bg-slate-100 dark:bg-slate-900/40 text-slate-700 dark:text-slate-200 px-2 py-2 text-center rounded border border-slate-200 dark:border-slate-700 font-semibold">
                 {v.codigo}
               </span>
               <span className="font-medium text-foreground text-xs text-center">
@@ -243,7 +243,7 @@ export default function GenericTable<T extends BaseEntity>({
   const SkeletonRow = () => (
     <tr className="animate-pulse">
       {columns.map((column, idx) => (
-        <td key={String(column.key)} className="p-2 text-xs text-center">
+        <td key={String(column.key)} className="px-3 py-2 text-xs text-center tabular-nums">
           {idx === 0 ? (
             <div className="h-6 w-12 bg-muted rounded-full"></div>
           ) : (
@@ -263,30 +263,30 @@ export default function GenericTable<T extends BaseEntity>({
 
   return (
     <TooltipProvider>
-      <div className="relative rounded-lg border border-border overflow-hidden bg-card shadow-sm">
+      <div className="relative rounded-lg border border-border overflow-hidden bg-card">
         <div className="overflow-x-auto max-h-[calc(100vh-300px)]">
           <table className="w-full border-collapse">
-            <thead className="sticky top-0 z-10 bg-muted/95 backdrop-blur supports-[backdrop-filter]:bg-muted/80 border-b-2 border-border shadow-sm">
+            <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur border-b border-border">
               <tr>
                 {columns.map(column => (
                   <th
                     key={String(column.key)}
                     onClick={() => toggleSort(column)}
-                    className={`p-2 text-xs text-center font-semibold text-foreground uppercase tracking-wider ${
+                    className={`px-3 py-2 text-[11px] text-center font-medium text-muted-foreground uppercase tracking-wider ${
                       column.sortable ? 'cursor-pointer hover:bg-muted select-none transition-colors' : ''
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5">
                       {column.label}
                       {column.sortable && (
-                        <span className={`text-xs transition-all ${orderBy === column.key ? 'text-blue-600 dark:text-blue-400 opacity-100' : 'opacity-40 hover:opacity-70'}`}>
+                        <span className={`text-xs transition-all ${orderBy === column.key ? 'text-slate-600 dark:text-slate-400 opacity-100' : 'opacity-40 hover:opacity-70'}`}>
                           {orderBy === column.key ? (orderDir === 'asc' ? '↑' : '↓') : '↕'}
                         </span>
                       )}
                     </span>
                   </th>
                 ))}
-                <th className="p-2 text-xs text-center font-semibold text-foreground uppercase tracking-wider sticky right-0 bg-muted/95 backdrop-blur">
+                <th className="px-3 py-2 text-[11px] text-center font-medium text-muted-foreground uppercase tracking-wider sticky right-0 bg-muted/60 backdrop-blur">
                   Acciones
                 </th>
               </tr>
@@ -306,13 +306,13 @@ export default function GenericTable<T extends BaseEntity>({
                   <tr
                     key={entity.id}
                     className={`transition-colors hover:bg-accent/50 ${
-                      index % 2 === 0 ? 'bg-card' : 'bg-muted/20'
+                      'bg-card'
                     }`}
                   >
                     {columns.map(column => (
-                      <td key={String(column.key)} className="p-2 text-xs text-center">
+                      <td key={String(column.key)} className="px-3 py-2 text-xs text-center tabular-nums">
                         {column.key === 'id' ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800 border border-blue-300 dark:from-blue-900/40 dark:to-blue-800/40 dark:text-blue-200 dark:border-blue-700">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[11px] font-medium bg-muted text-foreground border border-border">
                             #{entity.id}
                           </span>
                         ) : (
@@ -322,7 +322,7 @@ export default function GenericTable<T extends BaseEntity>({
                         )}
                       </td>
                     ))}
-                    <td className="p-2 text-xs text-center sticky right-0 bg-muted/80 backdrop-blur-sm dark:bg-slate-900/60">
+                    <td className="px-3 py-2 text-xs text-center tabular-nums sticky right-0 bg-card">
                       <div className="flex justify-end items-center gap-2">
                         {/* Botón Editar - Visible */}
                         {puedeEditar && (
@@ -333,7 +333,7 @@ export default function GenericTable<T extends BaseEntity>({
                                 variant="ghost"
                                 onClick={() => onEdit(entity)}
                                 disabled={isLoading}
-                                className="h-8 w-8 p-0 hover:bg-blue-100 hover:text-blue-700 dark:hover:bg-blue-900/40 dark:hover:text-blue-300 transition-all"
+                                className="h-8 w-8 p-0 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900/40 dark:hover:text-slate-300 transition-all"
                               >
                                 <Pencil className="h-4 w-4" />
                               </Button>
@@ -414,7 +414,7 @@ export default function GenericTable<T extends BaseEntity>({
                 {historialModal.entity.historial_precios.map((h, i) => (
                   <div key={h.id || i} className="border-b pb-2 mb-2 last:border-b-0 last:pb-0 last:mb-0">
                     <div className="flex items-center gap-2 text-sm">
-                      <span className="font-semibold text-blue-700 dark:text-blue-300">{h.tipo_precio_nombre}</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">{h.tipo_precio_nombre}</span>
                       <span className="text-xs text-muted-foreground">{h.fecha_cambio}</span>
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs mt-1">
@@ -448,7 +448,7 @@ export default function GenericTable<T extends BaseEntity>({
                       <button className="text-red-600 text-xs hover:underline" onClick={() => { const next = [...(quickPrecioModal.entity.precios || [])]; next.splice(i, 1); setQuickPrecioModal(m => m ? { entity: { ...m.entity, precios: next } } : m); }}>Quitar</button>
                     </div>
                   ))}
-                  <button type="button" className="text-blue-600 text-xs hover:underline" onClick={() => setQuickPrecioModal(m => m ? { entity: { ...m.entity, precios: [...(m.entity.precios || []), { nombre: '', monto: 0 }] } } : m)}>+ Agregar precio</button>
+                  <button type="button" className="text-slate-600 text-xs hover:underline" onClick={() => setQuickPrecioModal(m => m ? { entity: { ...m.entity, precios: [...(m.entity.precios || []), { nombre: '', monto: 0 }] } } : m)}>+ Agregar precio</button>
                 </div>
               </div>
               <div>
@@ -461,7 +461,7 @@ export default function GenericTable<T extends BaseEntity>({
                       <button className="text-red-600 text-xs hover:underline" onClick={() => { const next = [...(quickPrecioModal.entity.codigos || [])]; next.splice(i, 1); setQuickPrecioModal(m => m ? { entity: { ...m.entity, codigos: next } } : m); }}>Quitar</button>
                     </div>
                   ))}
-                  <button type="button" className="text-blue-600 text-xs hover:underline" onClick={() => setQuickPrecioModal(m => m ? { entity: { ...m.entity, codigos: [...(m.entity.codigos || []), { codigo: '', es_principal: false }] } } : m)}>+ Agregar código</button>
+                  <button type="button" className="text-slate-600 text-xs hover:underline" onClick={() => setQuickPrecioModal(m => m ? { entity: { ...m.entity, codigos: [...(m.entity.codigos || []), { codigo: '', es_principal: false }] } } : m)}>+ Agregar código</button>
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -514,7 +514,7 @@ export default function GenericTable<T extends BaseEntity>({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-white dark:bg-card rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col border-2 border-border">
             {/* Header */}
-            <div className="bg-gradient-to-r from-indigo-600 to-blue-600 dark:from-indigo-800 dark:to-blue-800 px-6 py-4 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-slate-600 to-slate-600 dark:from-slate-800 dark:to-slate-800 px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
                   <Eye className="w-5 h-5 text-white" />
@@ -586,7 +586,7 @@ export default function GenericTable<T extends BaseEntity>({
                     closeQuickViewModal();
                     onEdit(quickViewModal.entity);
                   }}
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                  className="bg-gradient-to-r from-slate-600 to-slate-600 hover:from-slate-700 hover:to-slate-700 text-white"
                 >
                   <Pencil className="w-4 h-4 mr-2" />
                   Editar

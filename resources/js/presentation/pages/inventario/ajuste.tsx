@@ -631,7 +631,7 @@ export default function AjusteInventario() {
                 <AppLayout breadcrumbs={breadcrumbs}>
                     <Head title="Acceso Denegado" />
                     <div className="text-center py-12">
-                        <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+                        <h3 className="mt-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                             No tienes permisos para acceder a esta página
                         </h3>
                     </div>
@@ -642,14 +642,14 @@ export default function AjusteInventario() {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
                 <>
-                    <Head title="Ajuste de Inventario" />
-                    <div className="flex flex-col gap-6 p-4">
-                        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <Head title="Ajuste de Inventarios" />
+                    <div className="flex flex-col gap-3 p-3">
+                        <div className="flex flex-col gap-2 border-b border-slate-200 pb-3 md:flex-row md:items-center md:justify-between dark:border-slate-800">
                             <div>
-                                <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+                                <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                                     Ajuste de Inventarios
                                 </h2>
-                                <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                                     {vista === 'crear' ? 'Realizar ajustes manuales de stock por almacén' : vista === 'tabla' ? 'Ajuste masivo de stock por tabla editable' : 'Historial de ajustes realizados'}
                                 </p>
                             </div>
@@ -684,7 +684,7 @@ export default function AjusteInventario() {
                         {vista === 'crear' && (
                         <>
                         {/* Selección de almacén y buscador de productos en una fila */}
-                        <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg p-6">
+                        <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <SearchSelect
@@ -792,21 +792,21 @@ export default function AjusteInventario() {
                         </div>
                         {/* Formulario de ajuste para el producto seleccionado */}
                         {productoSeleccionado && (
-                            <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg p-6 mt-4">
+                            <div className="rounded-md border border-slate-200 bg-white p-3 mt-3 dark:border-slate-800 dark:bg-slate-900">
                                 <div className="mb-4">
                                     <div className="flex items-center justify-between">
                                         <div>
-                                            <div className="font-medium text-lg text-gray-900 dark:text-gray-100">
+                                            <div className="font-medium text-lg text-slate-900 dark:text-slate-100">
                                                 {productoSeleccionado.producto?.nombre || 'Producto no encontrado'}
                                             </div>
                                             <div className="flex flex-wrap gap-4 mt-2">
                                                 {productoSeleccionado.producto?.sku && (
-                                                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                                                        <span className="font-medium text-gray-700 dark:text-gray-300">SKU:</span> {productoSeleccionado.producto.sku}
+                                                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                                        <span className="font-medium text-slate-700 dark:text-slate-300">SKU:</span> {productoSeleccionado.producto.sku}
                                                     </div>
                                                 )}
-                                                <div className="text-sm text-gray-500 dark:text-gray-400">
-                                                    <span className="font-medium text-gray-700 dark:text-gray-300">Código:</span> {productoSeleccionado.producto?.codigo_barras || 'Sin código'}
+                                                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                                    <span className="font-medium text-slate-700 dark:text-slate-300">Código:</span> {productoSeleccionado.producto?.codigo_barras || 'Sin código'}
                                                 </div>
                                             </div>
                                             {/* Mostrar código QR si existe */}
@@ -816,7 +816,7 @@ export default function AjusteInventario() {
                                                 // Verificar si tiene codigo_qr de forma segura
                                                 if ('codigo_qr' in producto && producto.codigo_qr) {
                                                     return (
-                                                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                             Código QR: {String(producto.codigo_qr)}
                                                         </div>
                                                     );
@@ -840,7 +840,7 @@ export default function AjusteInventario() {
                                                         })
                                                         .join(', ');
                                                     return codigosAdicionales ? (
-                                                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                             CB Adicionales: {codigosAdicionales}
                                                         </div>
                                                     ) : null;
@@ -848,17 +848,17 @@ export default function AjusteInventario() {
                                                 return null;
                                             })()}
                                             {productoSeleccionado.lote && (
-                                                <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                     Lote: {productoSeleccionado.lote}
                                                 </div>
                                             )}
                                         </div>
                                         {/* Indicador de stock actual */}
                                         <div className="text-right">
-                                            <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                                                 Stock Actual
                                             </div>
-                                            <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                                            <div className="text-base font-semibold text-slate-900 dark:text-slate-100">
                                                 {formatNumero(productoSeleccionado.cantidad)}
                                             </div>
                                         </div>
@@ -894,7 +894,7 @@ export default function AjusteInventario() {
                                                                 }`}>
                                                                 {tipoOperacion === 'entrada' ? 'Entrada' : 'Salida'} de {formatNumero(Math.abs(diferencia))} unidades
                                                             </div>
-                                                            <div className="text-sm text-gray-600 dark:text-gray-400">
+                                                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                                 Stock actual: {formatNumero(productoSeleccionado.cantidad)} → Stock final: {formatNumero(ajustes[productoSeleccionado.id]?.nueva_cantidad || productoSeleccionado.cantidad)}
                                                             </div>
                                                         </div>
@@ -906,12 +906,12 @@ export default function AjusteInventario() {
                                     })()}
                                     {/* Stock Actual */}
                                     <div className="relative">
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                             Stock Actual
                                         </label>
                                         <div className="relative">
-                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                                                <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                                                 </svg>
                                             </div>
@@ -922,18 +922,18 @@ export default function AjusteInventario() {
                                                 min="0"
                                                 value={formatNumero(productoSeleccionado.cantidad)}
                                                 readOnly
-                                                className="block w-full pl-10 pr-3 py-2 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm bg-gray-100 dark:bg-gray-800 font-semibold"
+                                                className="block w-full pl-9 pr-2.5 h-8 py-0 rounded-md border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300 focus:border-blue-500 focus:ring-blue-500 text-sm bg-slate-100 dark:bg-slate-800 font-semibold"
                                             />
                                         </div>
                                     </div>
 
                                     {/* Cantidad */}
                                     <div className="relative">
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                             Cantidad
                                         </label>
                                         <div className="relative">
-                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
                                                 {tipoOperacion === 'entrada' ? (
                                                     <svg className="h-5 w-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -952,7 +952,7 @@ export default function AjusteInventario() {
                                                 value={ajustes[productoSeleccionado.id]?.inputCantidad !== undefined ? ajustes[productoSeleccionado.id].inputCantidad : productoSeleccionado.cantidad}
                                                 onChange={e => handleCantidadChange(productoSeleccionado.id, e.target.value.replace(/[^0-9]/g, ''))}
                                                 placeholder={ajustes[productoSeleccionado.id]?.inputCantidad === '' ? String(productoSeleccionado.cantidad) : ''}
-                                                className={`block w-full pl-10 pr-3 py-2 rounded-md shadow-sm focus:ring-2 text-sm font-medium ${tipoOperacion === 'entrada'
+                                                className={`block w-full pl-9 pr-2.5 h-8 py-0 rounded-md focus:ring-2 text-sm font-medium ${tipoOperacion === 'entrada'
                                                     ? 'border-green-300 dark:border-green-600 focus:border-green-500 focus:ring-green-500/20 bg-green-50 dark:bg-green-900/20'
                                                     : 'border-red-300 dark:border-red-600 focus:border-red-500 focus:ring-red-500/20 bg-red-50 dark:bg-red-900/20'
                                                     }`}
@@ -962,11 +962,11 @@ export default function AjusteInventario() {
 
                                     {/* Stock Total */}
                                     <div className="relative">
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                             Stock Total
                                         </label>
                                         <div className="relative">
-                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
                                                 <svg className="h-5 w-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                                                 </svg>
@@ -978,14 +978,14 @@ export default function AjusteInventario() {
                                                 min="0"
                                                 value={formatNumero(ajustes[productoSeleccionado.id]?.nueva_cantidad !== undefined ? ajustes[productoSeleccionado.id].nueva_cantidad : productoSeleccionado.cantidad)}
                                                 readOnly
-                                                className="block w-full pl-10 pr-3 py-2 rounded-md border-blue-300 dark:border-blue-600 dark:bg-gray-700 dark:text-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-50 dark:bg-blue-900/20 font-bold text-blue-700 dark:text-blue-300"
+                                                className="block w-full pl-9 pr-2.5 h-8 py-0 rounded-md border-blue-300 dark:border-blue-600 dark:bg-slate-700 dark:text-slate-300 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-50 dark:bg-blue-900/20 font-bold text-blue-700 dark:text-blue-300"
                                             />
                                             {/* Indicador de cambio */}
                                             {(() => {
                                                 const diferencia = getDiferencia(productoSeleccionado);
                                                 if (diferencia > 0) {
                                                     return (
-                                                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                                        <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
                                                             <svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                                                             </svg>
@@ -993,7 +993,7 @@ export default function AjusteInventario() {
                                                     );
                                                 } else if (diferencia < 0) {
                                                     return (
-                                                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                                        <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
                                                             <svg className="h-4 w-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                                             </svg>
@@ -1033,13 +1033,13 @@ export default function AjusteInventario() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                     {/* Radio buttons para Entrada/Salida */}
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                        <label className="mb-2 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                             Tipo de Operación
                                         </label>
                                         <div className="grid grid-cols-2 gap-3">
                                             <label className={`relative flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${tipoOperacion === 'entrada'
                                                 ? 'border-green-500 bg-green-50 dark:bg-green-900/20 shadow-md'
-                                                : 'border-gray-200 dark:border-gray-600 hover:border-green-300 dark:hover:border-green-500'
+                                                : 'border-slate-200 dark:border-slate-600 hover:border-green-300 dark:hover:border-green-500'
                                                 }`}>
                                                 <input
                                                     type="radio"
@@ -1052,7 +1052,7 @@ export default function AjusteInventario() {
                                                 <div className="flex items-center">
                                                     <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${tipoOperacion === 'entrada'
                                                         ? 'bg-green-500 text-white'
-                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-500'
+                                                        : 'bg-slate-200 dark:bg-slate-600 text-slate-500'
                                                         }`}>
                                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1061,11 +1061,11 @@ export default function AjusteInventario() {
                                                     <div className="ml-3">
                                                         <div className={`font-medium text-sm ${tipoOperacion === 'entrada'
                                                             ? 'text-green-800 dark:text-green-300'
-                                                            : 'text-gray-700 dark:text-gray-300'
+                                                            : 'text-slate-700 dark:text-slate-300'
                                                             }`}>
                                                             Entrada
                                                         </div>
-                                                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                             Agregar stock
                                                         </div>
                                                     </div>
@@ -1079,7 +1079,7 @@ export default function AjusteInventario() {
 
                                             <label className={`relative flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${tipoOperacion === 'salida'
                                                 ? 'border-red-500 bg-red-50 dark:bg-red-900/20 shadow-md'
-                                                : 'border-gray-200 dark:border-gray-600 hover:border-red-300 dark:hover:border-red-500'
+                                                : 'border-slate-200 dark:border-slate-600 hover:border-red-300 dark:hover:border-red-500'
                                                 }`}>
                                                 <input
                                                     type="radio"
@@ -1092,7 +1092,7 @@ export default function AjusteInventario() {
                                                 <div className="flex items-center">
                                                     <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${tipoOperacion === 'salida'
                                                         ? 'bg-red-500 text-white'
-                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-500'
+                                                        : 'bg-slate-200 dark:bg-slate-600 text-slate-500'
                                                         }`}>
                                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 12H4" />
@@ -1101,11 +1101,11 @@ export default function AjusteInventario() {
                                                     <div className="ml-3">
                                                         <div className={`font-medium text-sm ${tipoOperacion === 'salida'
                                                             ? 'text-red-800 dark:text-red-300'
-                                                            : 'text-gray-700 dark:text-gray-300'
+                                                            : 'text-slate-700 dark:text-slate-300'
                                                             }`}>
                                                             Salida
                                                         </div>
-                                                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                             Reducir stock
                                                         </div>
                                                     </div>
@@ -1119,12 +1119,12 @@ export default function AjusteInventario() {
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                             Observación
                                         </label>
                                         <div className="relative">
-                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                                                <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                 </svg>
                                             </div>
@@ -1133,7 +1133,7 @@ export default function AjusteInventario() {
                                                 placeholder="Describa el motivo del ajuste..."
                                                 value={ajustes[productoSeleccionado.id]?.observacion || ''}
                                                 onChange={e => handleObservacionChange(productoSeleccionado.id, e.target.value)}
-                                                className="block w-full pl-10 pr-3 py-2 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
+                                                className="block w-full pl-9 pr-2.5 h-8 py-0 rounded-md border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300 focus:border-blue-500 focus:ring-blue-500 text-sm"
                                             />
                                         </div>
                                     </div>
@@ -1142,15 +1142,15 @@ export default function AjusteInventario() {
                                 <div className="mt-6">
                                     <div className="flex items-center justify-between mb-2">
                                         <div className="flex items-center">
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                                 Tipo de Ajuste Específico
                                             </label>
                                             <div className="ml-2 relative">
                                                 <div className="group">
-                                                    <svg className="h-4 w-4 text-gray-400 cursor-help" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <svg className="h-4 w-4 text-slate-400 cursor-help" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                     </svg>
-                                                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-10">
+                                                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-10">
                                                         Selecciona el tipo específico de ajuste de inventario
                                                     </div>
                                                 </div>
@@ -1168,8 +1168,8 @@ export default function AjusteInventario() {
                                         )}
                                     </div>
                                     <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
-                                            <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none z-10">
+                                            <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                                             </svg>
                                         </div>
@@ -1187,12 +1187,12 @@ export default function AjusteInventario() {
                                             emptyText={tipos.length === 0 ? "Cargando tipos de ajuste..." : `No se encontraron tipos de ajuste${mostrarTodosTipos ? '' : ` para ${tipoOperacion}`}`}
                                             disabled={getTiposAMostrar().length === 0}
                                             loading={tipos.length === 0}
-                                            className="pl-10"
+                                            className="pl-9"
                                         />
                                         {/* Indicador de cantidad de tipos */}
                                         {tipos.length > 0 && (
-                                            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                                                <span className="text-xs text-gray-400">
+                                            <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
+                                                <span className="text-xs text-slate-400">
                                                     {getTiposAMostrar().length} de {tipos.length}
                                                 </span>
                                             </div>
@@ -1205,8 +1205,8 @@ export default function AjusteInventario() {
                                         type="button"
                                         onClick={() => guardarAjusteIndividual(productoSeleccionado.id)}
                                         disabled={processing}
-                                        className={`inline-flex items-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm transition-all duration-200 ${processing
-                                            ? 'bg-gray-400 cursor-not-allowed'
+                                        className={`inline-flex items-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg transition-all duration-200 ${processing
+                                            ? 'bg-slate-400 cursor-not-allowed'
                                             : tipoOperacion === 'entrada'
                                                 ? 'bg-green-600 hover:bg-green-700 focus:ring-green-500'
                                                 : 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
@@ -1238,9 +1238,9 @@ export default function AjusteInventario() {
 
                         {/* VISTA: AJUSTE POR TABLA */}
                         {vista === 'tabla' && (
-                        <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg p-6">
+                        <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                             <div className="mb-4">
-                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
                                     Importa y procesa múltiples ajustes de una tabla editable
                                 </p>
                                 <Button asChild>
@@ -1254,34 +1254,34 @@ export default function AjusteInventario() {
 
                         {/* VISTA: HISTÓRICO DE AJUSTES */}
                         {vista === 'historico' && (
-                        <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg p-6">
+                        <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                             {ajustes_inventario && ajustes_inventario.data.length > 0 ? (
                                 <div className="space-y-4">
                                     <div className="overflow-x-auto">
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
-                                                    <TableHead>🔢 ID</TableHead>
-                                                    <TableHead>🔢 Número</TableHead>
-                                                    <TableHead>🏪 Almacén</TableHead>
-                                                    <TableHead>👤 Usuario</TableHead>
-                                                    <TableHead>📅 Fecha</TableHead>
-                                                    <TableHead className="text-center">📦 Productos</TableHead>
-                                                    <TableHead className="text-center">📥 Entradas</TableHead>
-                                                    <TableHead className="text-center">📤 Salidas</TableHead>
-                                                    {/* <TableHead>📝 Observación</TableHead> */}
-                                                    <TableHead className="text-center">📊 Estado</TableHead>
-                                                    <TableHead className="text-center">⚙️ Acciones</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide">ID</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide">Número</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide">Almacén</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide">Usuario</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide">Fecha</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide text-center">Productos</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide text-center">Entradas</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide text-center">Salidas</TableHead>
+                                                    {/* <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide">Observación</TableHead> */}
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide text-center">Estado</TableHead>
+                                                    <TableHead className="h-8 px-2 text-[11px] font-medium uppercase tracking-wide text-center">Acciones</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
                                                 {ajustes_inventario.data.map((ajuste) => (
-                                                    <TableRow key={ajuste.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                                                    <TableRow key={ajuste.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
                                                         {/* ID del ajuste  */}
-                                                        <TableCell className="font-mono font-semibold">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] font-mono font-semibold">
                                                             #{ajuste.id}
                                                         </TableCell>
-                                                        <TableCell className="font-mono font-semibold">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] font-mono font-semibold">
                                                             <a
                                                                 href={`/inventario/ajustes/${ajuste.id}`}
                                                                 onClick={(e) => {
@@ -1294,58 +1294,58 @@ export default function AjusteInventario() {
                                                                 {ajuste.numero}
                                                             </a>
                                                         </TableCell>
-                                                        <TableCell className="text-sm">
-                                                            <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 font-medium">
+                                                        <TableCell className="px-2 py-1.5 text-[13px]">
+                                                            <div className="inline-flex items-center px-1.5 py-px rounded text-[11px] bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 font-medium">
                                                                 {ajuste.almacen?.nombre || 'Sin almacén'}
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="text-sm whitespace-nowrap">
-                                                            <div className="font-medium text-gray-900 dark:text-gray-100">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] whitespace-nowrap">
+                                                            <div className="font-medium text-slate-900 dark:text-slate-100">
                                                                 {ajuste.user?.name || 'Usuario desconocido'}
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="text-sm whitespace-nowrap">
-                                                            <div className="font-medium text-gray-900 dark:text-gray-100">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] whitespace-nowrap">
+                                                            <div className="font-medium text-slate-900 dark:text-slate-100">
                                                                 {new Date(ajuste.created_at).toLocaleDateString('es-ES')}
                                                             </div>
-                                                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                                 {new Date(ajuste.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="text-center font-bold text-gray-900 dark:text-gray-100">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] text-center font-bold text-slate-900 dark:text-slate-100">
                                                             {ajuste.cantidad_productos}
                                                         </TableCell>
-                                                        <TableCell className="text-center">
-                                                            <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 font-semibold text-sm">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] text-center">
+                                                            <div className="inline-flex items-center px-1.5 py-px rounded text-[11px] bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 font-semibold">
                                                                 {ajuste.cantidad_entradas}
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="text-center">
-                                                            <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 font-semibold text-sm">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] text-center">
+                                                            <div className="inline-flex items-center px-1.5 py-px rounded text-[11px] bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 font-semibold">
                                                                 {ajuste.cantidad_salidas}
                                                             </div>
                                                         </TableCell>
-                                                        {/* <TableCell className="text-sm text-gray-600 dark:text-gray-400 max-w-xs">
+                                                        {/* <TableCell className="px-2 py-1.5 text-[13px] text-[11px] text-slate-500 dark:text-slate-400 max-w-xs">
                                                             <div className="truncate" title={ajuste.observacion || ''}>
                                                                 {ajuste.observacion || '(sin observación)'}
                                                             </div>
                                                         </TableCell> */}
-                                                        <TableCell className="text-center">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] text-center">
                                                             {ajuste.estado === 'anulado' ? (
-                                                                <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 font-semibold text-sm">
+                                                                <div className="inline-flex items-center px-1.5 py-px rounded text-[11px] bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 font-semibold">
                                                                     ❌ Anulado
                                                                 </div>
                                                             ) : ajuste.estado === 'procesado' ? (
-                                                                <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 font-semibold text-sm">
+                                                                <div className="inline-flex items-center px-1.5 py-px rounded text-[11px] bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 font-semibold">
                                                                     ✅ Procesado
                                                                 </div>
                                                             ) : (
-                                                                <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 font-semibold text-sm">
+                                                                <div className="inline-flex items-center px-1.5 py-px rounded text-[11px] bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 font-semibold">
                                                                     ⏳ Pendiente
                                                                 </div>
                                                             )}
                                                         </TableCell>
-                                                        <TableCell className="text-center">
+                                                        <TableCell className="px-2 py-1.5 text-[13px] text-center">
                                                             <DropdownMenu>
                                                                 <DropdownMenuTrigger asChild>
                                                                     <Button
@@ -1394,7 +1394,7 @@ export default function AjusteInventario() {
                                     {/* Paginación */}
                                     {ajustes_inventario.last_page > 1 && (
                                         <div className="flex items-center justify-between mt-4">
-                                            <div className="text-sm text-gray-600 dark:text-gray-400">
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                                 Mostrando {ajustes_inventario.from} a {ajustes_inventario.to} de {ajustes_inventario.total} ajustes
                                             </div>
                                             <div className="flex gap-2">
@@ -1415,7 +1415,7 @@ export default function AjusteInventario() {
                                 </div>
                             ) : (
                                 <div className="text-center py-8">
-                                    <p className="text-gray-500 dark:text-gray-400">
+                                    <p className="text-slate-500 dark:text-slate-400">
                                         📭 No hay ajustes registrados aún
                                     </p>
                                 </div>
@@ -1459,7 +1459,7 @@ export default function AjusteInventario() {
                                         value={motivoAnulacion}
                                         onChange={(e) => setMotivoAnulacion(e.target.value)}
                                         placeholder="Ingresa el motivo de la anulación..."
-                                        className="w-full mt-2 px-3 py-2 border border-gray-300 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                        className="w-full mt-2 px-3 py-2 border border-slate-300 rounded-lg bg-white dark:bg-slate-800 dark:border-slate-600 dark:text-slate-100 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                                         rows={3}
                                     />
                                 </div>

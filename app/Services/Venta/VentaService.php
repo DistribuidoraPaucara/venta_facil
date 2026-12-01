@@ -709,7 +709,7 @@ class VentaService
         return $this->read(function () use ($perPage, $filtros, $sortBy, $sortOrder, $conTotal) {
             // ✅ ACTUALIZADO: Cargar todas las relaciones necesarias para el frontend
             // Incluye estadoLogistica para mostrar estado de entregas en tabla
-            $query = Venta::with([
+            $construir = fn (array $filtros) => Venta::with([
                 'cliente.localidad',          // ✅ ACTUALIZADO: Cargar localidad del cliente
                 'cliente.direcciones',        // ✅ ACTUALIZADO: Cargar direcciones del cliente
                 'cliente.user',               // ✅ ACTUALIZADO: Cargar usuario asociado al cliente
@@ -846,6 +846,18 @@ class VentaService
                     )
                 );
 
+            // Consulta con todos los filtros; el conteo por estado usa los mismos filtros salvo el de estado
+            $query = $construir($filtros);
+
+            $sinEstado = $filtros;
+            unset($sinEstado["estado"], $sinEstado["estado_documento_id"]);
+            $conteoPorEstado = $construir($sinEstado)->toBase()
+                ->reorder()
+                ->select("estado_documento_id", \DB::raw("COUNT(*) AS cantidad"))
+                ->groupBy("estado_documento_id")
+                ->pluck("cantidad", "estado_documento_id")
+                ->all();
+
             // ✅ NUEVO: Aplicar ordenamiento dinámico con validación
             // Campos permitidos para ordenamiento: id, created_at, updated_at, fecha, numero, total, estado
             $camposPermitidos = ['id', 'created_at', 'updated_at', 'fecha', 'numero', 'total', 'estado'];
@@ -862,6 +874,8 @@ class VentaService
             $resultado = $query
                 ->orderBy($sortBy, $sortOrder)
                 ->{$paginationMethod}($perPage);
+
+            $resultado->conteoPorEstado = $conteoPorEstado; // para las pestañas de estado (el controlador lo envía)
 
             return $resultado;
         });

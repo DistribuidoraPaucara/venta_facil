@@ -42,6 +42,86 @@ class EgresosController extends Controller
     }
 
     /**
+     * GET /api/app/egresos (móvil): listado paginado y liviano.
+     * Filtros: fecha_desde, fecha_hasta, search (número o descripción), per_page.
+     */
+    public function indexApp(Request $request): JsonResponse
+    {
+        $query = Egreso::with([
+            'tipoOperacion:id,nombre,direccion',
+            'estadoDocumento:id,codigo,nombre,color',
+            'usuario:id,name',
+        ])->orderByDesc('fecha')->orderByDesc('id');
+
+        if ($request->filled('fecha_desde')) {
+            $query->whereDate('fecha', '>=', $request->input('fecha_desde'));
+        }
+        if ($request->filled('fecha_hasta')) {
+            $query->whereDate('fecha', '<=', $request->input('fecha_hasta'));
+        }
+        if ($request->filled('search')) {
+            $texto = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($texto) {
+                $q->where('numero', 'ilike', "%{$texto}%")
+                    ->orWhere('descripcion', 'ilike', "%{$texto}%");
+            });
+        }
+
+        $paginado = $query->paginate((int) $request->input('per_page', 20));
+        $paginado->getCollection()->transform(fn (Egreso $e) => [
+            'id'               => $e->id,
+            'numero'           => $e->numero,
+            'fecha'            => $e->fecha?->format('Y-m-d'),
+            'created_at'       => $e->created_at,
+            'total'            => (float) $e->total,
+            'descripcion'      => $e->descripcion,
+            'estado_pago'      => $e->estado_pago,
+            'estado_documento' => $e->estadoDocumento?->only(['codigo', 'nombre', 'color']),
+            'tipo_operacion'   => $e->tipoOperacion?->only(['nombre', 'direccion']),
+            'usuario'          => $e->usuario?->name,
+        ]);
+
+        return response()->json(['success' => true, 'data' => $paginado]);
+    }
+
+    /**
+     * GET /api/app/egresos/{egreso} (móvil): detalle con las líneas, en el mismo formato plano del listado.
+     */
+    public function showApp(Egreso $egreso): JsonResponse
+    {
+        $egreso->load(['tipoOperacion:id,nombre,direccion', 'estadoDocumento:id,codigo,nombre,color', 'usuario:id,name', 'detalles.tipoOperacion:id,nombre']);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id'               => $egreso->id,
+                'numero'           => $egreso->numero,
+                'fecha'            => $egreso->fecha?->format('Y-m-d'),
+                'created_at'       => $egreso->created_at,
+                'subtotal'         => (float) $egreso->subtotal,
+                'descuento'        => (float) $egreso->descuento,
+                'total'            => (float) $egreso->total,
+                'descripcion'      => $egreso->descripcion,
+                'observaciones'    => $egreso->observaciones,
+                'estado_pago'      => $egreso->estado_pago,
+                'monto_pagado'     => (float) $egreso->monto_pagado,
+                'estado_documento' => $egreso->estadoDocumento?->only(['codigo', 'nombre', 'color']),
+                'tipo_operacion'   => $egreso->tipoOperacion?->only(['nombre', 'direccion']),
+                'usuario'          => $egreso->usuario?->name,
+                'detalles'         => $egreso->detalles->map(fn ($d) => [
+                    'concepto'             => $d->concepto,
+                    'cantidad'             => (float) $d->cantidad,
+                    'monto_unitario'       => (float) $d->monto_unitario,
+                    'subtotal'             => (float) $d->subtotal,
+                    'monto_efectivo'       => (float) $d->monto_efectivo,
+                    'monto_transferencia'  => (float) $d->monto_transferencia,
+                    'tipo_operacion'       => $d->tipoOperacion?->nombre,
+                ])->values(),
+            ],
+        ]);
+    }
+
+    /**
      * Crear un egreso - ESTRUCTURA SIMPLIFICADA
      * Cada detalle solo lleva: concepto, tipo_operacion_caja, monto_efectivo y monto_transferencia
      * Cada detalle creará su propio movimiento_caja

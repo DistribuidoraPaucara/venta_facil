@@ -42,6 +42,86 @@ class IngresosController extends Controller
     }
 
     /**
+     * GET /api/app/ingresos (móvil): listado paginado y liviano.
+     * Filtros: fecha_desde, fecha_hasta, search (número o descripción), per_page.
+     */
+    public function indexApp(Request $request): JsonResponse
+    {
+        $query = Ingreso::with([
+            'tipoOperacion:id,nombre,direccion',
+            'estadoDocumento:id,codigo,nombre,color',
+            'usuario:id,name',
+        ])->orderByDesc('fecha')->orderByDesc('id');
+
+        if ($request->filled('fecha_desde')) {
+            $query->whereDate('fecha', '>=', $request->input('fecha_desde'));
+        }
+        if ($request->filled('fecha_hasta')) {
+            $query->whereDate('fecha', '<=', $request->input('fecha_hasta'));
+        }
+        if ($request->filled('search')) {
+            $texto = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($texto) {
+                $q->where('numero', 'ilike', "%{$texto}%")
+                    ->orWhere('descripcion', 'ilike', "%{$texto}%");
+            });
+        }
+
+        $paginado = $query->paginate((int) $request->input('per_page', 20));
+        $paginado->getCollection()->transform(fn (Ingreso $i) => [
+            'id'               => $i->id,
+            'numero'           => $i->numero,
+            'fecha'            => $i->fecha?->format('Y-m-d'),
+            'created_at'       => $i->created_at,
+            'total'            => (float) $i->total,
+            'descripcion'      => $i->descripcion,
+            'estado_pago'      => $i->estado_pago,
+            'estado_documento' => $i->estadoDocumento?->only(['codigo', 'nombre', 'color']),
+            'tipo_operacion'   => $i->tipoOperacion?->only(['nombre', 'direccion']),
+            'usuario'          => $i->usuario?->name,
+        ]);
+
+        return response()->json(['success' => true, 'data' => $paginado]);
+    }
+
+    /**
+     * GET /api/app/ingresos/{ingreso} (móvil): detalle con las líneas, en el mismo formato plano del listado.
+     */
+    public function showApp(Ingreso $ingreso): JsonResponse
+    {
+        $ingreso->load(['tipoOperacion:id,nombre,direccion', 'estadoDocumento:id,codigo,nombre,color', 'usuario:id,name', 'detalles.tipoOperacion:id,nombre']);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id'               => $ingreso->id,
+                'numero'           => $ingreso->numero,
+                'fecha'            => $ingreso->fecha?->format('Y-m-d'),
+                'created_at'       => $ingreso->created_at,
+                'subtotal'         => (float) $ingreso->subtotal,
+                'descuento'        => (float) $ingreso->descuento,
+                'total'            => (float) $ingreso->total,
+                'descripcion'      => $ingreso->descripcion,
+                'observaciones'    => $ingreso->observaciones,
+                'estado_pago'      => $ingreso->estado_pago,
+                'monto_pagado'     => (float) $ingreso->monto_pagado,
+                'estado_documento' => $ingreso->estadoDocumento?->only(['codigo', 'nombre', 'color']),
+                'tipo_operacion'   => $ingreso->tipoOperacion?->only(['nombre', 'direccion']),
+                'usuario'          => $ingreso->usuario?->name,
+                'detalles'         => $ingreso->detalles->map(fn ($d) => [
+                    'concepto'             => $d->concepto,
+                    'cantidad'             => (float) $d->cantidad,
+                    'monto_unitario'       => (float) $d->monto_unitario,
+                    'subtotal'             => (float) $d->subtotal,
+                    'monto_efectivo'       => (float) $d->monto_efectivo,
+                    'monto_transferencia'  => (float) $d->monto_transferencia,
+                    'tipo_operacion'       => $d->tipoOperacion?->nombre,
+                ])->values(),
+            ],
+        ]);
+    }
+
+    /**
      * POST /api/ingresos (web) y POST /api/app/ingresos (móvil)
      *
      * {

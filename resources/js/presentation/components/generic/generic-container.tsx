@@ -56,7 +56,7 @@ export default function GenericContainer<T extends BaseEntity, F extends BaseFor
                 <div className="rounded-lg border border-dashed border-border py-12 text-center">
                     <h3 className="mb-2 text-lg font-semibold text-foreground">No hay {config.pluralName}</h3>
                     <p className="mb-4 text-muted-foreground">Agrega tu primer {config.singularName} para empezar.</p>
-                    <Button asChild className="bg-blue-600 hover:bg-blue-700">
+                    <Button asChild className="bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900">
                         <Link href={service.createUrl()}>Nuevo {config.singularName}</Link>
                     </Button>
                 </div>
@@ -79,7 +79,7 @@ export default function GenericContainer<T extends BaseEntity, F extends BaseFor
                     <div className="flex flex-col gap-1 p-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
                             <div className="flex items-center gap-1 text-2xl font-bold text-foreground">
-                                <div className="rounded-lg bg-blue-600 p-2">
+                                <div className="rounded-lg bg-slate-900 p-2">
                                     <svg className="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path
                                             strokeLinecap="round"
@@ -94,7 +94,7 @@ export default function GenericContainer<T extends BaseEntity, F extends BaseFor
                             <div className="flex items-center gap-4 p-1 text-sm text-muted-foreground">
                                 <span>{config.description}</span>
                                 <div className="flex items-center gap-1">
-                                    <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800 dark:border-blue-800 dark:bg-blue-900/40 dark:text-blue-200">
+                                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-200">
                                         {entities?.total || 0} total
                                     </span>
                                 </div>
@@ -143,7 +143,7 @@ export default function GenericContainer<T extends BaseEntity, F extends BaseFor
                                     </button>
                                 </div>
                             )}
-                            <Button asChild className="bg-blue-600 text-white shadow-md transition-all duration-200 hover:bg-blue-700">
+                            <Button asChild className="bg-slate-900 text-white shadow-md transition-all duration-200 hover:bg-slate-700">
                                 <Link href={service.createUrl()}>
                                     <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />

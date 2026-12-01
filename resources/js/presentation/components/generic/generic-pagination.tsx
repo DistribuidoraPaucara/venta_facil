@@ -118,8 +118,8 @@ export default function GenericPagination({ links, isLoading = false }: GenericP
               className={`
                 min-w-[2.5rem] h-9
                 ${link.active
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md'
-                  : 'hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-300 border border-border'
+                  ? 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 text-white shadow-md'
+                  : 'hover:bg-slate-50 dark:hover:bg-slate-900/20 hover:text-slate-700 dark:hover:text-slate-300 border border-border'
                 }
                 ${isPrevNext ? 'px-3' : 'px-2'}
                 ${!link.url ? 'opacity-50 cursor-not-allowed' : ''}
