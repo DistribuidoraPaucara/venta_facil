@@ -211,110 +211,8 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     
     store.form = storeForm
 /**
-* @see \App\Http\Controllers\ModuloSidebarController::show
- * @see app/Http/Controllers/ModuloSidebarController.php:100
- * @route '/modulos-sidebar/{moduloSidebar}'
- */
-export const show = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: show.url(args, options),
-    method: 'get',
-})
-
-show.definition = {
-    methods: ["get","head"],
-    url: '/modulos-sidebar/{moduloSidebar}',
-} satisfies RouteDefinition<["get","head"]>
-
-/**
-* @see \App\Http\Controllers\ModuloSidebarController::show
- * @see app/Http/Controllers/ModuloSidebarController.php:100
- * @route '/modulos-sidebar/{moduloSidebar}'
- */
-show.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
-    if (typeof args === 'string' || typeof args === 'number') {
-        args = { moduloSidebar: args }
-    }
-
-            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
-            args = { moduloSidebar: args.id }
-        }
-    
-    if (Array.isArray(args)) {
-        args = {
-                    moduloSidebar: args[0],
-                }
-    }
-
-    args = applyUrlDefaults(args)
-
-    const parsedArgs = {
-                        moduloSidebar: typeof args.moduloSidebar === 'object'
-                ? args.moduloSidebar.id
-                : args.moduloSidebar,
-                }
-
-    return show.definition.url
-            .replace('{moduloSidebar}', parsedArgs.moduloSidebar.toString())
-            .replace(/\/+$/, '') + queryParams(options)
-}
-
-/**
-* @see \App\Http\Controllers\ModuloSidebarController::show
- * @see app/Http/Controllers/ModuloSidebarController.php:100
- * @route '/modulos-sidebar/{moduloSidebar}'
- */
-show.get = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: show.url(args, options),
-    method: 'get',
-})
-/**
-* @see \App\Http\Controllers\ModuloSidebarController::show
- * @see app/Http/Controllers/ModuloSidebarController.php:100
- * @route '/modulos-sidebar/{moduloSidebar}'
- */
-show.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
-    url: show.url(args, options),
-    method: 'head',
-})
-
-    /**
-* @see \App\Http\Controllers\ModuloSidebarController::show
- * @see app/Http/Controllers/ModuloSidebarController.php:100
- * @route '/modulos-sidebar/{moduloSidebar}'
- */
-    const showForm = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: show.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\ModuloSidebarController::show
- * @see app/Http/Controllers/ModuloSidebarController.php:100
- * @route '/modulos-sidebar/{moduloSidebar}'
- */
-        showForm.get = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: show.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\ModuloSidebarController::show
- * @see app/Http/Controllers/ModuloSidebarController.php:100
- * @route '/modulos-sidebar/{moduloSidebar}'
- */
-        showForm.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: show.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    show.form = showForm
-/**
 * @see \App\Http\Controllers\ModuloSidebarController::edit
- * @see app/Http/Controllers/ModuloSidebarController.php:112
+ * @see app/Http/Controllers/ModuloSidebarController.php:100
  * @route '/modulos-sidebar/{moduloSidebar}/edit'
  */
 export const edit = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -329,7 +227,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::edit
- * @see app/Http/Controllers/ModuloSidebarController.php:112
+ * @see app/Http/Controllers/ModuloSidebarController.php:100
  * @route '/modulos-sidebar/{moduloSidebar}/edit'
  */
 edit.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -362,7 +260,7 @@ edit.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: n
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::edit
- * @see app/Http/Controllers/ModuloSidebarController.php:112
+ * @see app/Http/Controllers/ModuloSidebarController.php:100
  * @route '/modulos-sidebar/{moduloSidebar}/edit'
  */
 edit.get = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -371,7 +269,7 @@ edit.get = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: n
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::edit
- * @see app/Http/Controllers/ModuloSidebarController.php:112
+ * @see app/Http/Controllers/ModuloSidebarController.php:100
  * @route '/modulos-sidebar/{moduloSidebar}/edit'
  */
 edit.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -381,7 +279,7 @@ edit.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: 
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::edit
- * @see app/Http/Controllers/ModuloSidebarController.php:112
+ * @see app/Http/Controllers/ModuloSidebarController.php:100
  * @route '/modulos-sidebar/{moduloSidebar}/edit'
  */
     const editForm = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -391,7 +289,7 @@ edit.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: 
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::edit
- * @see app/Http/Controllers/ModuloSidebarController.php:112
+ * @see app/Http/Controllers/ModuloSidebarController.php:100
  * @route '/modulos-sidebar/{moduloSidebar}/edit'
  */
         editForm.get = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -400,7 +298,7 @@ edit.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: 
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::edit
- * @see app/Http/Controllers/ModuloSidebarController.php:112
+ * @see app/Http/Controllers/ModuloSidebarController.php:100
  * @route '/modulos-sidebar/{moduloSidebar}/edit'
  */
         editForm.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -416,7 +314,7 @@ edit.head = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: 
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::update
- * @see app/Http/Controllers/ModuloSidebarController.php:186
+ * @see app/Http/Controllers/ModuloSidebarController.php:174
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
 export const update = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -431,7 +329,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::update
- * @see app/Http/Controllers/ModuloSidebarController.php:186
+ * @see app/Http/Controllers/ModuloSidebarController.php:174
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
 update.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -464,7 +362,7 @@ update.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar:
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::update
- * @see app/Http/Controllers/ModuloSidebarController.php:186
+ * @see app/Http/Controllers/ModuloSidebarController.php:174
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
 update.put = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -473,7 +371,7 @@ update.put = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar:
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::update
- * @see app/Http/Controllers/ModuloSidebarController.php:186
+ * @see app/Http/Controllers/ModuloSidebarController.php:174
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
 update.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -483,7 +381,7 @@ update.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSideba
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::update
- * @see app/Http/Controllers/ModuloSidebarController.php:186
+ * @see app/Http/Controllers/ModuloSidebarController.php:174
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
     const updateForm = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -498,7 +396,7 @@ update.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSideba
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::update
- * @see app/Http/Controllers/ModuloSidebarController.php:186
+ * @see app/Http/Controllers/ModuloSidebarController.php:174
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
         updateForm.put = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -512,7 +410,7 @@ update.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSideba
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::update
- * @see app/Http/Controllers/ModuloSidebarController.php:186
+ * @see app/Http/Controllers/ModuloSidebarController.php:174
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
         updateForm.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -528,7 +426,7 @@ update.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSideba
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::destroy
- * @see app/Http/Controllers/ModuloSidebarController.php:218
+ * @see app/Http/Controllers/ModuloSidebarController.php:206
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
 export const destroy = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -543,7 +441,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::destroy
- * @see app/Http/Controllers/ModuloSidebarController.php:218
+ * @see app/Http/Controllers/ModuloSidebarController.php:206
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
 destroy.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -576,7 +474,7 @@ destroy.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::destroy
- * @see app/Http/Controllers/ModuloSidebarController.php:218
+ * @see app/Http/Controllers/ModuloSidebarController.php:206
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
 destroy.delete = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -586,7 +484,7 @@ destroy.delete = (args: { moduloSidebar: number | { id: number } } | [moduloSide
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::destroy
- * @see app/Http/Controllers/ModuloSidebarController.php:218
+ * @see app/Http/Controllers/ModuloSidebarController.php:206
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
     const destroyForm = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -601,7 +499,7 @@ destroy.delete = (args: { moduloSidebar: number | { id: number } } | [moduloSide
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::destroy
- * @see app/Http/Controllers/ModuloSidebarController.php:218
+ * @see app/Http/Controllers/ModuloSidebarController.php:206
  * @route '/modulos-sidebar/{moduloSidebar}'
  */
         destroyForm.delete = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -617,7 +515,7 @@ destroy.delete = (args: { moduloSidebar: number | { id: number } } | [moduloSide
     destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::actualizarOrden
- * @see app/Http/Controllers/ModuloSidebarController.php:251
+ * @see app/Http/Controllers/ModuloSidebarController.php:239
  * @route '/modulos-sidebar/actualizar-orden'
  */
 export const actualizarOrden = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -632,7 +530,7 @@ actualizarOrden.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::actualizarOrden
- * @see app/Http/Controllers/ModuloSidebarController.php:251
+ * @see app/Http/Controllers/ModuloSidebarController.php:239
  * @route '/modulos-sidebar/actualizar-orden'
  */
 actualizarOrden.url = (options?: RouteQueryOptions) => {
@@ -641,7 +539,7 @@ actualizarOrden.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::actualizarOrden
- * @see app/Http/Controllers/ModuloSidebarController.php:251
+ * @see app/Http/Controllers/ModuloSidebarController.php:239
  * @route '/modulos-sidebar/actualizar-orden'
  */
 actualizarOrden.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -651,7 +549,7 @@ actualizarOrden.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::actualizarOrden
- * @see app/Http/Controllers/ModuloSidebarController.php:251
+ * @see app/Http/Controllers/ModuloSidebarController.php:239
  * @route '/modulos-sidebar/actualizar-orden'
  */
     const actualizarOrdenForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -661,7 +559,7 @@ actualizarOrden.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::actualizarOrden
- * @see app/Http/Controllers/ModuloSidebarController.php:251
+ * @see app/Http/Controllers/ModuloSidebarController.php:239
  * @route '/modulos-sidebar/actualizar-orden'
  */
         actualizarOrdenForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -672,7 +570,7 @@ actualizarOrden.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
     actualizarOrden.form = actualizarOrdenForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::toggleActivo
- * @see app/Http/Controllers/ModuloSidebarController.php:270
+ * @see app/Http/Controllers/ModuloSidebarController.php:258
  * @route '/modulos-sidebar/{moduloSidebar}/toggle-activo'
  */
 export const toggleActivo = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -687,7 +585,7 @@ toggleActivo.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::toggleActivo
- * @see app/Http/Controllers/ModuloSidebarController.php:270
+ * @see app/Http/Controllers/ModuloSidebarController.php:258
  * @route '/modulos-sidebar/{moduloSidebar}/toggle-activo'
  */
 toggleActivo.url = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -720,7 +618,7 @@ toggleActivo.url = (args: { moduloSidebar: number | { id: number } } | [moduloSi
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::toggleActivo
- * @see app/Http/Controllers/ModuloSidebarController.php:270
+ * @see app/Http/Controllers/ModuloSidebarController.php:258
  * @route '/modulos-sidebar/{moduloSidebar}/toggle-activo'
  */
 toggleActivo.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -730,7 +628,7 @@ toggleActivo.patch = (args: { moduloSidebar: number | { id: number } } | [modulo
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::toggleActivo
- * @see app/Http/Controllers/ModuloSidebarController.php:270
+ * @see app/Http/Controllers/ModuloSidebarController.php:258
  * @route '/modulos-sidebar/{moduloSidebar}/toggle-activo'
  */
     const toggleActivoForm = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -745,7 +643,7 @@ toggleActivo.patch = (args: { moduloSidebar: number | { id: number } } | [modulo
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::toggleActivo
- * @see app/Http/Controllers/ModuloSidebarController.php:270
+ * @see app/Http/Controllers/ModuloSidebarController.php:258
  * @route '/modulos-sidebar/{moduloSidebar}/toggle-activo'
  */
         toggleActivoForm.patch = (args: { moduloSidebar: number | { id: number } } | [moduloSidebar: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -761,7 +659,7 @@ toggleActivo.patch = (args: { moduloSidebar: number | { id: number } } | [modulo
     toggleActivo.form = toggleActivoForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::bulkUpdate
- * @see app/Http/Controllers/ModuloSidebarController.php:685
+ * @see app/Http/Controllers/ModuloSidebarController.php:673
  * @route '/modulos-sidebar/bulk-update'
  */
 export const bulkUpdate = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -776,7 +674,7 @@ bulkUpdate.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::bulkUpdate
- * @see app/Http/Controllers/ModuloSidebarController.php:685
+ * @see app/Http/Controllers/ModuloSidebarController.php:673
  * @route '/modulos-sidebar/bulk-update'
  */
 bulkUpdate.url = (options?: RouteQueryOptions) => {
@@ -785,7 +683,7 @@ bulkUpdate.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::bulkUpdate
- * @see app/Http/Controllers/ModuloSidebarController.php:685
+ * @see app/Http/Controllers/ModuloSidebarController.php:673
  * @route '/modulos-sidebar/bulk-update'
  */
 bulkUpdate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -795,7 +693,7 @@ bulkUpdate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::bulkUpdate
- * @see app/Http/Controllers/ModuloSidebarController.php:685
+ * @see app/Http/Controllers/ModuloSidebarController.php:673
  * @route '/modulos-sidebar/bulk-update'
  */
     const bulkUpdateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -805,7 +703,7 @@ bulkUpdate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::bulkUpdate
- * @see app/Http/Controllers/ModuloSidebarController.php:685
+ * @see app/Http/Controllers/ModuloSidebarController.php:673
  * @route '/modulos-sidebar/bulk-update'
  */
         bulkUpdateForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -818,7 +716,6 @@ const modulosSidebar = {
     index,
 create,
 store,
-show,
 edit,
 update,
 destroy,

@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\ReportePreciosController::exportMethod
- * @see app/Http/Controllers/ReportePreciosController.php:474
+ * @see app/Http/Controllers/ReportePreciosController.php:477
  * @route '/reportes/precios/export'
  */
 export const exportMethod = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ exportMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\ReportePreciosController::exportMethod
- * @see app/Http/Controllers/ReportePreciosController.php:474
+ * @see app/Http/Controllers/ReportePreciosController.php:477
  * @route '/reportes/precios/export'
  */
 exportMethod.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ exportMethod.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReportePreciosController::exportMethod
- * @see app/Http/Controllers/ReportePreciosController.php:474
+ * @see app/Http/Controllers/ReportePreciosController.php:477
  * @route '/reportes/precios/export'
  */
 exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -112,7 +112,7 @@ exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ReportePreciosController::exportMethod
- * @see app/Http/Controllers/ReportePreciosController.php:474
+ * @see app/Http/Controllers/ReportePreciosController.php:477
  * @route '/reportes/precios/export'
  */
 exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -122,7 +122,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ReportePreciosController::exportMethod
- * @see app/Http/Controllers/ReportePreciosController.php:474
+ * @see app/Http/Controllers/ReportePreciosController.php:477
  * @route '/reportes/precios/export'
  */
     const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -132,7 +132,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ReportePreciosController::exportMethod
- * @see app/Http/Controllers/ReportePreciosController.php:474
+ * @see app/Http/Controllers/ReportePreciosController.php:477
  * @route '/reportes/precios/export'
  */
         exportMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -141,7 +141,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ReportePreciosController::exportMethod
- * @see app/Http/Controllers/ReportePreciosController.php:474
+ * @see app/Http/Controllers/ReportePreciosController.php:477
  * @route '/reportes/precios/export'
  */
         exportMethodForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -157,7 +157,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     exportMethod.form = exportMethodForm
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdf
- * @see app/Http/Controllers/ReportePreciosController.php:530
+ * @see app/Http/Controllers/ReportePreciosController.php:547
  * @route '/reportes/precios/pdf'
  */
 export const pdf = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -172,7 +172,7 @@ pdf.definition = {
 
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdf
- * @see app/Http/Controllers/ReportePreciosController.php:530
+ * @see app/Http/Controllers/ReportePreciosController.php:547
  * @route '/reportes/precios/pdf'
  */
 pdf.url = (options?: RouteQueryOptions) => {
@@ -181,7 +181,7 @@ pdf.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdf
- * @see app/Http/Controllers/ReportePreciosController.php:530
+ * @see app/Http/Controllers/ReportePreciosController.php:547
  * @route '/reportes/precios/pdf'
  */
 pdf.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -190,7 +190,7 @@ pdf.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdf
- * @see app/Http/Controllers/ReportePreciosController.php:530
+ * @see app/Http/Controllers/ReportePreciosController.php:547
  * @route '/reportes/precios/pdf'
  */
 pdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -200,7 +200,7 @@ pdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ReportePreciosController::pdf
- * @see app/Http/Controllers/ReportePreciosController.php:530
+ * @see app/Http/Controllers/ReportePreciosController.php:547
  * @route '/reportes/precios/pdf'
  */
     const pdfForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -210,7 +210,7 @@ pdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ReportePreciosController::pdf
- * @see app/Http/Controllers/ReportePreciosController.php:530
+ * @see app/Http/Controllers/ReportePreciosController.php:547
  * @route '/reportes/precios/pdf'
  */
         pdfForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -219,7 +219,7 @@ pdf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ReportePreciosController::pdf
- * @see app/Http/Controllers/ReportePreciosController.php:530
+ * @see app/Http/Controllers/ReportePreciosController.php:547
  * @route '/reportes/precios/pdf'
  */
         pdfForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -391,7 +391,7 @@ exportGanancias.head = (options?: RouteQueryOptions): RouteDefinition<'head'> =>
     exportGanancias.form = exportGananciasForm
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdfGanancias
- * @see app/Http/Controllers/ReportePreciosController.php:224
+ * @see app/Http/Controllers/ReportePreciosController.php:239
  * @route '/reportes/ganancias/pdf'
  */
 export const pdfGanancias = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -406,7 +406,7 @@ pdfGanancias.definition = {
 
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdfGanancias
- * @see app/Http/Controllers/ReportePreciosController.php:224
+ * @see app/Http/Controllers/ReportePreciosController.php:239
  * @route '/reportes/ganancias/pdf'
  */
 pdfGanancias.url = (options?: RouteQueryOptions) => {
@@ -415,7 +415,7 @@ pdfGanancias.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdfGanancias
- * @see app/Http/Controllers/ReportePreciosController.php:224
+ * @see app/Http/Controllers/ReportePreciosController.php:239
  * @route '/reportes/ganancias/pdf'
  */
 pdfGanancias.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -424,7 +424,7 @@ pdfGanancias.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ReportePreciosController::pdfGanancias
- * @see app/Http/Controllers/ReportePreciosController.php:224
+ * @see app/Http/Controllers/ReportePreciosController.php:239
  * @route '/reportes/ganancias/pdf'
  */
 pdfGanancias.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -434,7 +434,7 @@ pdfGanancias.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ReportePreciosController::pdfGanancias
- * @see app/Http/Controllers/ReportePreciosController.php:224
+ * @see app/Http/Controllers/ReportePreciosController.php:239
  * @route '/reportes/ganancias/pdf'
  */
     const pdfGananciasForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -444,7 +444,7 @@ pdfGanancias.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ReportePreciosController::pdfGanancias
- * @see app/Http/Controllers/ReportePreciosController.php:224
+ * @see app/Http/Controllers/ReportePreciosController.php:239
  * @route '/reportes/ganancias/pdf'
  */
         pdfGananciasForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -453,7 +453,7 @@ pdfGanancias.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ReportePreciosController::pdfGanancias
- * @see app/Http/Controllers/ReportePreciosController.php:224
+ * @see app/Http/Controllers/ReportePreciosController.php:239
  * @route '/reportes/ganancias/pdf'
  */
         pdfGananciasForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

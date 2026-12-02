@@ -13,6 +13,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Foto de perfil del usuario
+    Route::post('settings/profile/foto', [ProfileController::class, 'updateFoto'])->name('profile.foto.update');
+    Route::delete('settings/profile/foto', [ProfileController::class, 'destroyFoto'])->name('profile.foto.destroy');
+
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
 
     Route::put('settings/password', [PasswordController::class, 'update'])
@@ -25,8 +29,10 @@ Route::middleware('auth')->group(function () {
 
     // ✅ RUTAS DE CONFIGURACIÓN DE EMPRESA
     Route::get('settings/empresa', [SettingsEmpresaController::class, 'edit'])
+        ->middleware('permission:empresas.edit')
         ->name('empresa.edit');
 
     Route::patch('settings/empresa', [SettingsEmpresaController::class, 'update'])
+        ->middleware('permission:empresas.edit')
         ->name('empresa.update');
 });

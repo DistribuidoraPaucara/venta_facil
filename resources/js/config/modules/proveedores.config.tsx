@@ -42,13 +42,13 @@ export const proveedoresConfig: ModuleConfig<Proveedor, ProveedorFormData> = {
 
     // Table configuration
     tableColumns: [
-        { key: 'id', label: 'ID', type: 'number' },
+        { key: 'id', label: 'ID', type: 'number', hideBelow: 'lg' },
         { key: 'codigo_proveedor', label: 'Código', type: 'text' },
         { key: 'nombre', label: 'Nombre', type: 'text' },
-        { key: 'razon_social', label: 'Razon Social', type: 'text' },
-        { key: 'nit', label: 'N° Documento', type: 'text' },
-        { key: 'telefono', label: 'Teléfono', type: 'text' },
-        { key: 'email', label: 'Email', type: 'text' },
+        { key: 'razon_social', label: 'Razon Social', type: 'text', hideBelow: 'xl' },
+        { key: 'nit', label: 'N° Documento', type: 'text', hideBelow: 'md' },
+        { key: 'telefono', label: 'Teléfono', type: 'text', hideBelow: 'sm' },
+        { key: 'email', label: 'Email', type: 'text', hideBelow: 'lg' },
         { key: 'activo', label: 'Estado', type: 'boolean' },
     ],
 

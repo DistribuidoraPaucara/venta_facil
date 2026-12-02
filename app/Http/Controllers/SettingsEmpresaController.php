@@ -24,11 +24,7 @@ class SettingsEmpresaController extends Controller
                 ->with('error', 'No tienes una empresa asignada.');
         }
 
-        // Verificar permisos: solo admin o manager (sin verificar permiso específico)
-        if (!$user->hasAnyRole(['admin', 'manager', 'Admin', 'Manager'])) {
-            return redirect('/settings/profile')
-                ->with('error', 'No tienes permisos para editar la empresa. Solo administradores y managers pueden acceder.');
-        }
+        // El permiso 'empresas.edit' se valida en la ruta (routes/settings.php)
 
         return Inertia::render('settings/empresa', [
             'empresa' => [
@@ -45,6 +41,15 @@ class SettingsEmpresaController extends Controller
                 'logo_principal' => $empresa->logo_principal,
                 'mensaje_footer' => $empresa->mensaje_footer,
                 'mensaje_legal' => $empresa->mensaje_legal,
+                // Funcionalidades habilitadas
+                'permite_productos_fraccionados' => (bool) $empresa->permite_productos_fraccionados,
+                'es_farmacia' => (bool) $empresa->es_farmacia,
+                'permite_vender_sin_stock' => (bool) $empresa->permite_vender_sin_stock,
+                'permite_productos_alquilables' => (bool) $empresa->permite_productos_alquilables,
+                'permite_productos_comida' => (bool) $empresa->permite_productos_comida,
+                'permite_productos_combo' => (bool) $empresa->permite_productos_combo,
+                'permite_productos_adicionales' => (bool) $empresa->permite_productos_adicionales,
+                'permite_productos_produccion' => (bool) $empresa->permite_productos_produccion,
             ],
         ]);
     }
@@ -63,11 +68,7 @@ class SettingsEmpresaController extends Controller
                 ->with('error', 'No tienes una empresa asignada.');
         }
 
-        // Verificar permisos: solo admin o manager (sin verificar permiso específico)
-        if (!$user->hasAnyRole(['admin', 'manager', 'Admin', 'Manager'])) {
-            return back()
-                ->with('error', 'No tienes permisos para editar la empresa. Solo administradores y managers pueden realizar cambios.');
-        }
+        // El permiso 'empresas.edit' se valida en la ruta (routes/settings.php)
 
         // Validar datos
         $validated = $request->validate([
@@ -83,6 +84,14 @@ class SettingsEmpresaController extends Controller
             'logo_principal' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'mensaje_footer' => ['nullable', 'string', 'max:500'],
             'mensaje_legal' => ['nullable', 'string'],
+            'permite_productos_fraccionados' => ['nullable', 'boolean'],
+            'es_farmacia' => ['nullable', 'boolean'],
+            'permite_vender_sin_stock' => ['nullable', 'boolean'],
+            'permite_productos_alquilables' => ['nullable', 'boolean'],
+            'permite_productos_comida' => ['nullable', 'boolean'],
+            'permite_productos_combo' => ['nullable', 'boolean'],
+            'permite_productos_adicionales' => ['nullable', 'boolean'],
+            'permite_productos_produccion' => ['nullable', 'boolean'],
         ]);
 
         // Procesar logo si se sube uno nuevo
@@ -110,6 +119,11 @@ class SettingsEmpresaController extends Controller
 
         // Actualizar empresa
         $empresa->update($validated);
+
+        // Limpiar cache si es empresa principal (igual que EmpresaController)
+        if ($empresa->es_principal) {
+            \Illuminate\Support\Facades\Cache::forget('empresa_principal');
+        }
 
         \Illuminate\Support\Facades\Log::info('📝 Empresa actualizada', [
             'empresa_id' => $empresa->id,

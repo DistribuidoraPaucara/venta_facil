@@ -49,7 +49,7 @@ class ReporteInventarioApiController extends Controller
             'valor_total_inventario'    => StockProducto::join('productos', 'stock_productos.producto_id', '=', 'productos.id')
                 ->selectRaw('SUM(stock_productos.cantidad * productos.precio_compra) as total')
                 ->value('total') ?? 0,
-            'stock_por_almacen'         => Almacen::withSum('stockProductos', 'cantidad')
+            'stock_por_almacen'         => Almacen::porEmpresa()->withSum('stockProductos', 'cantidad')
                 ->where('activo', true)
                 ->get(['id', 'nombre'])
                 ->map(function ($almacen) {

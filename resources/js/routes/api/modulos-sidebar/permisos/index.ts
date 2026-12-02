@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::disponibles
- * @see app/Http/Controllers/ModuloSidebarController.php:336
+ * @see app/Http/Controllers/ModuloSidebarController.php:324
  * @route '/api/modulos-sidebar/permisos/disponibles'
  */
 export const disponibles = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ disponibles.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::disponibles
- * @see app/Http/Controllers/ModuloSidebarController.php:336
+ * @see app/Http/Controllers/ModuloSidebarController.php:324
  * @route '/api/modulos-sidebar/permisos/disponibles'
  */
 disponibles.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ disponibles.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::disponibles
- * @see app/Http/Controllers/ModuloSidebarController.php:336
+ * @see app/Http/Controllers/ModuloSidebarController.php:324
  * @route '/api/modulos-sidebar/permisos/disponibles'
  */
 disponibles.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ disponibles.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::disponibles
- * @see app/Http/Controllers/ModuloSidebarController.php:336
+ * @see app/Http/Controllers/ModuloSidebarController.php:324
  * @route '/api/modulos-sidebar/permisos/disponibles'
  */
 disponibles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ disponibles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::disponibles
- * @see app/Http/Controllers/ModuloSidebarController.php:336
+ * @see app/Http/Controllers/ModuloSidebarController.php:324
  * @route '/api/modulos-sidebar/permisos/disponibles'
  */
     const disponiblesForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ disponibles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::disponibles
- * @see app/Http/Controllers/ModuloSidebarController.php:336
+ * @see app/Http/Controllers/ModuloSidebarController.php:324
  * @route '/api/modulos-sidebar/permisos/disponibles'
  */
         disponiblesForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ disponibles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::disponibles
- * @see app/Http/Controllers/ModuloSidebarController.php:336
+ * @see app/Http/Controllers/ModuloSidebarController.php:324
  * @route '/api/modulos-sidebar/permisos/disponibles'
  */
         disponiblesForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

@@ -163,18 +163,14 @@ class ReportePreciosController extends Controller
         $libro = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $hoja  = $libro->getActiveSheet();
         $hoja->setTitle('Ganancias');
+        $ultimaCol = $this->prepararHojaExcel($hoja, 'Reporte de ganancias', $this->describirFiltrosGanancias($filtros), [
+            ['ID', 8, true], ['Producto', 36, false], ['SKU', 13, false], ['Unidad', 10, false], ['Tipo de precio', 16, false],
+            ['Cantidad', 11, true], ['Precio prom.', 12, true], ['Costo prom.', 12, true], ['Vendido', 13, true],
+            ['Vendido sin costo', 14, true], ['Costo total', 13, true], ['Ganancia', 13, true], ['Margen', 10, true],
+            ['% s/costo', 10, true], ['Estado costo', 14, false], ['Última venta', 16, false],
+        ]);
 
-        $desde = \Carbon\Carbon::parse($filtros['fecha_desde'] ?? now())->format('d/m/Y');
-        $hasta = \Carbon\Carbon::parse($filtros['fecha_hasta'] ?? now())->format('d/m/Y');
-        $hoja->setCellValue('A1', "Reporte de ganancias del {$desde} al {$hasta}");
-        $hoja->getStyle('A1')->getFont()->setBold(true)->setSize(13);
-
-        $encabezados = ['ID Producto', 'Producto', 'SKU', 'Unidad', 'Tipo de precio', 'Cantidad', 'Precio prom.', 'Costo prom.',
-            'Vendido', 'Vendido sin costo', 'Costo total', 'Ganancia', 'Margen %', '% s/costo', 'Estado costo', 'Última venta'];
-        $hoja->fromArray($encabezados, null, 'A3');
-        $hoja->getStyle('A3:P3')->getFont()->setBold(true);
-
-        $fila = 4;
+        $fila = 6;
         foreach ($filas as $g) {
             $sinCosto = $g['estado_costo'] === 'sin_costo';
             $hoja->fromArray([
@@ -183,33 +179,52 @@ class ReportePreciosController extends Controller
                 $g['producto']['sku'],
                 $g['unidad_medida'],
                 $g['tipo_precio']['nombre'],
-                $g['cantidad_vendida'],
-                $g['precio_promedio'],
-                $g['costo_promedio'],
-                $g['ingresos_totales'],
-                $g['ingresos_sin_costo'],
-                $sinCosto ? null : $g['costos_totales'],
-                $sinCosto ? null : $g['ganancia'],
-                $g['margen'],
-                $g['markup'],
+                (float) $g['cantidad_vendida'],
+                (float) $g['precio_promedio'],
+                $g['costo_promedio'] !== null ? (float) $g['costo_promedio'] : null,
+                (float) $g['ingresos_totales'],
+                (float) $g['ingresos_sin_costo'],
+                $sinCosto ? null : (float) $g['costos_totales'],
+                $sinCosto ? null : (float) $g['ganancia'],
+                $g['margen'] !== null ? round($g['margen'] / 100, 4) : null,
+                $g['markup'] !== null ? round($g['markup'] / 100, 4) : null,
                 $estados[$g['estado_costo']] ?? $g['estado_costo'],
-                $g['ultima_venta'],
+                $g['ultima_venta'] ? \Carbon\Carbon::parse($g['ultima_venta'])->format('d/m/Y H:i') : null,
             ], null, "A{$fila}", true);
+
+            // Ganancia: verde/rojo · Estado de costo: ámbar si falta (siempre con texto)
+            if (! $sinCosto) {
+                $hoja->getStyle("L{$fila}")->getFont()->setBold(true)->getColor()->setRGB($g['ganancia'] < 0 ? 'B91C1C' : '15803D');
+            }
+            if ($g['estado_costo'] !== 'completo') {
+                $hoja->getStyle("O{$fila}")->getFont()->setBold(true)->getColor()->setRGB('B45309');
+            }
             $fila++;
         }
+        $ultima = max(6, $fila - 1);
+        $this->estilarFilasExcel($hoja, $ultimaCol, $fila - 1);
 
         // Totales (ganancia y margen solo sobre lo vendido con costo, igual que en pantalla)
         $r = $this->resumirGanancias($filas);
-        $hoja->fromArray(['', 'TOTAL', '', '', '', '', '', '', $r['ingresos_totales'], $r['ingresos_sin_costo'], $r['costos_totales'], $r['ganancia_total'], $r['margen']], null, "A{$fila}", true);
-        $hoja->getStyle("A{$fila}:P{$fila}")->getFont()->setBold(true);
+        $hoja->fromArray(['Total', '', '', '', '', '', '', '', (float) $r['ingresos_totales'], (float) $r['ingresos_sin_costo'], (float) $r['costos_totales'], (float) $r['ganancia_total'], $r['margen'] !== null ? round($r['margen'] / 100, 4) : null], null, "A{$fila}", true);
+        $hoja->getStyle("A{$fila}:{$ultimaCol}{$fila}")->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => 'F1F5F9']],
+            'borders' => ['top' => ['borderStyle' => 'thin', 'color' => ['rgb' => '1E3A5F']]],
+        ]);
+        $hoja->getStyle("L{$fila}")->getFont()->getColor()->setRGB($r['ganancia_total'] < 0 ? 'B91C1C' : '15803D');
 
-        $hoja->getStyle("G4:L{$fila}")->getNumberFormat()->setFormatCode('#,##0.00');
-        $hoja->getStyle("M4:N{$fila}")->getNumberFormat()->setFormatCode('0.00');
-        foreach (range('A', 'P') as $col) {
-            $hoja->getColumnDimension($col)->setAutoSize(true);
+        $hoja->getStyle("A6:A{$fila}")->getNumberFormat()->setFormatCode('0');
+        $hoja->getStyle("F6:F{$fila}")->getNumberFormat()->setFormatCode('#,##0.##');
+        $hoja->getStyle("G6:L{$fila}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $hoja->getStyle("M6:N{$fila}")->getNumberFormat()->setFormatCode('0.0%');
+        $hoja->getStyle("A6:A{$fila}")->getAlignment()->setHorizontal('right');
+        $hoja->getStyle("F6:N{$fila}")->getAlignment()->setHorizontal('right');
+
+        $hoja->freezePane('C6');
+        if ($fila > 6) {
+            $hoja->setAutoFilter("A5:{$ultimaCol}{$ultima}");
         }
-        $hoja->freezePane('A4');
-        $hoja->setAutoFilter('A3:P' . max(3, $fila - 1));
 
         $nombre = 'ganancias_' . now()->format('Y-m-d_His') . '.xlsx';
 
@@ -227,28 +242,16 @@ class ReportePreciosController extends Controller
         abort_if($error !== null, 422, $error ?? '');
 
         $limite  = 2000;
-        $ordenes = ['ganancia' => 'ganancia', 'margen' => 'margen', 'cantidad' => 'cantidad', 'ingresos' => 'vendido', 'producto' => 'producto'];
 
-        $filtrosTexto   = [];
-        $filtrosTexto[] = 'Fechas: ' . \Carbon\Carbon::parse($filtros['fecha_desde'] ?? now())->format('d/m/Y')
-            . ' al ' . \Carbon\Carbon::parse($filtros['fecha_hasta'] ?? now())->format('d/m/Y');
-        if (! empty($filtros['tipo_precio_id'])) {
-            $filtrosTexto[] = 'Tipo: ' . (TipoPrecio::find($filtros['tipo_precio_id'])?->nombre ?? $filtros['tipo_precio_id']);
-        }
-        if (! empty($filtros['costo'])) {
-            $filtrosTexto[] = $filtros['costo'] === 'con_costo' ? 'Solo con costo' : 'Solo sin costo';
-        }
-        if (! empty($filtros['q'])) {
-            $filtrosTexto[] = "Producto: {$filtros['q']}";
-        }
-        $filtrosTexto[] = 'Orden: ' . ($ordenes[$filtros['orden'] ?? 'ganancia'] ?? 'ganancia')
-            . (($filtros['direccion'] ?? 'desc') === 'asc' ? ' ascendente' : ' descendente');
+        $filtrosTexto = $this->describirFiltrosGanancias($filtros);
 
         $empresa = \App\Models\Empresa::find(auth()->user()?->empresa_id) ?? new \App\Models\Empresa();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('impresion.reportes.ganancias-a4', [
             'empresa'               => $empresa,
             'logo_principal_base64' => $this->logoBase64($empresa->logo_principal),
+            // base-a4 muestra el logo desde logo_footer_base64
+            'logo_footer_base64'    => $this->logoBase64($empresa->logo_principal),
             'filas'                 => $filas->take($limite),
             'truncado'              => $filas->count() > $limite,
             'total_filas'           => $filas->count(),
@@ -483,39 +486,53 @@ class ReportePreciosController extends Controller
             ->get()
             ->map(fn (HistorialPrecio $h) => $this->transformarCambio($h));
 
+        // ── Libro con estilo corporativo (helper compartido con el Excel de ganancias) ──
         $libro = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-        $hoja  = $libro->getActiveSheet();
+        $hoja = $libro->getActiveSheet();
         $hoja->setTitle('Actualizaciones');
+        $ultimaCol = $this->prepararHojaExcel($hoja, 'Actualizaciones de precios', $this->describirFiltrosHistorial($filtros), [
+            ['Fecha', 17, false], ['ID', 8, true], ['Producto', 38, false], ['SKU', 13, false],
+            ['Tipo de precio', 18, false], ['Unidad', 11, false], ['Anterior', 12, true], ['Nuevo', 12, true],
+            ['Variación Bs', 13, true], ['Variación %', 12, true], ['Motivo', 24, false], ['Usuario', 16, false],
+        ]);
 
-        $hoja->fromArray(['Fecha', 'ID Producto', 'Producto', 'SKU', 'Tipo de precio', 'Unidad', 'Anterior', 'Nuevo', 'Variación Bs', 'Variación %', 'Motivo', 'Usuario'], null, 'A1');
-        $hoja->getStyle('A1:L1')->getFont()->setBold(true);
-
-        $fila = 2;
+        // Datos (desde la fila 6)
+        $fila = 6;
         foreach ($cambios as $c) {
             $hoja->fromArray([
-                $c['fecha_cambio'],
+                $c['fecha_cambio'] ? \Carbon\Carbon::parse($c['fecha_cambio'])->format('d/m/Y H:i') : null,
                 $c['producto']['id'] ?? null,
                 $c['producto']['nombre'] ?? '',
                 $c['producto']['sku'] ?? '',
                 $c['tipo_precio']['nombre'] ?? '',
                 $c['unidad_medida'] ?? '',
-                $c['valor_anterior'],
-                $c['valor_nuevo'],
-                $c['variacion'],
-                $c['porcentaje_cambio'],
+                (float) $c['valor_anterior'],
+                (float) $c['valor_nuevo'],
+                (float) $c['variacion'],
+                $c['porcentaje_cambio'] !== null ? round($c['porcentaje_cambio'] / 100, 4) : null,
                 $c['motivo'] ?? '',
                 $c['usuario'] ?? '',
             ], null, "A{$fila}", true);
+
+            // Variación: verde si sube, rojo si baja (con signo, no solo color)
+            $color = $c['valor_nuevo'] > $c['valor_anterior'] ? '15803D' : ($c['valor_nuevo'] < $c['valor_anterior'] ? 'B91C1C' : '64748B');
+            $hoja->getStyle("I{$fila}:J{$fila}")->getFont()->setBold(true)->getColor()->setRGB($color);
             $fila++;
         }
+        $ultima = max(6, $fila - 1);
+        $this->estilarFilasExcel($hoja, $ultimaCol, $fila - 1);
+        $hoja->getStyle("B6:B{$ultima}")->getNumberFormat()->setFormatCode('0');
+        $hoja->getStyle("G6:H{$ultima}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $hoja->getStyle("I6:I{$ultima}")->getNumberFormat()->setFormatCode('+#,##0.00;-#,##0.00;0.00');
+        $hoja->getStyle("J6:J{$ultima}")->getNumberFormat()->setFormatCode('+0.0%;-0.0%;0.0%');
+        $hoja->getStyle("B6:B{$ultima}")->getAlignment()->setHorizontal('right');
+        $hoja->getStyle("G6:J{$ultima}")->getAlignment()->setHorizontal('right');
+        $hoja->getStyle("H6:H{$ultima}")->getFont()->setBold(true);
 
-        $hoja->getStyle("G2:I{$fila}")->getNumberFormat()->setFormatCode('#,##0.00');
-        $hoja->getStyle("J2:J{$fila}")->getNumberFormat()->setFormatCode('0.00');
-        foreach (range('A', 'L') as $col) {
-            $hoja->getColumnDimension($col)->setAutoSize(true);
+        $hoja->freezePane('D6');
+        if ($fila > 6) {
+            $hoja->setAutoFilter("A5:{$ultimaCol}{$ultima}");
         }
-        $hoja->freezePane('A2');
-        $hoja->setAutoFilter('A1:L' . max(1, $fila - 1));
 
         $nombre = 'actualizaciones_precios_' . now()->format('Y-m-d_His') . '.xlsx';
 
@@ -543,7 +560,114 @@ class ReportePreciosController extends Controller
         $truncado = $cambios->count() > $limite;
         $cambios  = $cambios->take($limite);
 
-        // Descripción legible de los filtros aplicados
+        $filtrosTexto = $this->describirFiltrosHistorial($filtros);
+
+        // Empresa del usuario (no la "principal"): el sistema es multiempresa
+        $empresa = \App\Models\Empresa::find(auth()->user()?->empresa_id) ?? new \App\Models\Empresa();
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('impresion.reportes.actualizaciones-precios-a4', [
+            'empresa'               => $empresa,
+            'logo_principal_base64' => $this->logoBase64($empresa->logo_principal),
+            // base-a4 muestra el logo desde logo_footer_base64
+            'logo_footer_base64'    => $this->logoBase64($empresa->logo_principal),
+            'cambios'               => $cambios,
+            'truncado'              => $truncado,
+            'estadisticas'          => $this->calcularEstadisticasHistorial($filtros),
+            'filtros_texto'         => $filtrosTexto,
+            'usuario'               => auth()->user()?->name ?? 'Sistema',
+            'fecha_impresion'       => now(),
+        ])->setPaper('a4', 'portrait');
+
+        // inline: se abre en el navegador listo para imprimir
+        return $pdf->stream('actualizaciones_precios_' . now()->format('Y-m-d_His') . '.pdf');
+    }
+
+    /**
+     * Prepara una hoja de Excel con el estilo corporativo de los reportes:
+     * título, empresa/fecha/usuario y filtros (filas 1–3), cabecera azul marino (fila 5),
+     * anchos y alineación por columna, sin líneas de cuadrícula y configurada para imprimir.
+     * Devuelve la letra de la última columna. Los datos empiezan en la fila 6.
+     *
+     * @param  array<int, array{0: string, 1: int, 2: bool}>  $columnas  [título, ancho, numérica]
+     */
+    private function prepararHojaExcel(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $hoja, string $titulo, array $filtrosTexto, array $columnas): string
+    {
+        $hoja->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+        $hoja->setShowGridlines(false);
+        $ultimaCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($columnas));
+
+        $empresa = \App\Models\Empresa::find(auth()->user()?->empresa_id);
+        $hoja->mergeCells("A1:{$ultimaCol}1");
+        $hoja->setCellValue('A1', $titulo);
+        $hoja->getStyle('A1')->getFont()->setSize(14)->setBold(true)->getColor()->setRGB('0F172A');
+        $hoja->getRowDimension(1)->setRowHeight(22);
+        $hoja->mergeCells("A2:{$ultimaCol}2");
+        $hoja->setCellValue('A2', implode('   ·   ', array_filter([
+            $empresa?->nombre_comercial ?? $empresa?->razon_social,
+            'Generado: ' . now()->format('d/m/Y H:i'),
+            'Por: ' . (auth()->user()?->name ?? 'Sistema'),
+        ])));
+        $hoja->mergeCells("A3:{$ultimaCol}3");
+        $hoja->setCellValue('A3', 'Filtros: ' . ($filtrosTexto ? implode('   ·   ', $filtrosTexto) : 'ninguno'));
+        $hoja->getStyle('A2:A3')->getFont()->setSize(9)->getColor()->setRGB('64748B');
+
+        foreach ($columnas as $i => [$tituloCol, $ancho, $num]) {
+            $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i + 1);
+            $hoja->setCellValue("{$col}5", $tituloCol);
+            $hoja->getColumnDimension($col)->setWidth($ancho);
+            $hoja->getStyle("{$col}5")->getAlignment()->setHorizontal($num ? 'right' : 'left');
+        }
+        $hoja->getStyle("A5:{$ultimaCol}5")->applyFromArray([
+            'font' => ['bold' => true, 'size' => 9, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => '1E3A5F']],
+            'alignment' => ['vertical' => 'center', 'wrapText' => true],
+        ]);
+        $hoja->getRowDimension(5)->setRowHeight(20);
+
+        $hoja->getPageSetup()->setOrientation('landscape')->setPaperSize(9)->setFitToWidth(1)->setFitToHeight(0);
+        $hoja->getPageSetup()->setRowsToRepeatAtTopByStartAndEnd(5, 5);
+        $hoja->getHeaderFooter()->setOddFooter('&L&8' . $titulo . '&R&8Página &P de &N');
+
+        return $ultimaCol;
+    }
+
+    /** Franjas suaves y línea fina entre filas de datos (6..$ultima). */
+    private function estilarFilasExcel(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $hoja, string $ultimaCol, int $ultima): void
+    {
+        if ($ultima < 6) {
+            return;
+        }
+        for ($f = 7; $f <= $ultima; $f += 2) {
+            $hoja->getStyle("A{$f}:{$ultimaCol}{$f}")->getFill()->setFillType('solid')->getStartColor()->setRGB('F8FAFC');
+        }
+        $hoja->getStyle("A6:{$ultimaCol}{$ultima}")->getBorders()->getBottom()->setBorderStyle('hair')->getColor()->setRGB('E2E8F0');
+    }
+
+    /** Filtros de ganancias en texto (encabezados de PDF y Excel). */
+    private function describirFiltrosGanancias(array $filtros): array
+    {
+        $ordenes = ['ganancia' => 'ganancia', 'margen' => 'margen', 'cantidad' => 'cantidad', 'ingresos' => 'vendido', 'producto' => 'producto'];
+        $filtrosTexto   = [];
+        $filtrosTexto[] = 'Fechas: ' . \Carbon\Carbon::parse($filtros['fecha_desde'] ?? now())->format('d/m/Y')
+            . ' al ' . \Carbon\Carbon::parse($filtros['fecha_hasta'] ?? now())->format('d/m/Y');
+        if (! empty($filtros['tipo_precio_id'])) {
+            $filtrosTexto[] = 'Tipo: ' . (TipoPrecio::porEmpresa()->find($filtros['tipo_precio_id'])?->nombre ?? $filtros['tipo_precio_id']);
+        }
+        if (! empty($filtros['costo'])) {
+            $filtrosTexto[] = $filtros['costo'] === 'con_costo' ? 'Solo con costo' : 'Solo sin costo';
+        }
+        if (! empty($filtros['q'])) {
+            $filtrosTexto[] = "Producto: {$filtros['q']}";
+        }
+        $filtrosTexto[] = 'Orden: ' . ($ordenes[$filtros['orden'] ?? 'ganancia'] ?? 'ganancia')
+            . (($filtros['direccion'] ?? 'desc') === 'asc' ? ' ascendente' : ' descendente');
+
+        return $filtrosTexto;
+    }
+
+    /** Filtros del historial en texto (encabezados de PDF y Excel). */
+    private function describirFiltrosHistorial(array $filtros): array
+    {
         $filtrosTexto = [];
         if (! empty($filtros['fecha_desde']) || ! empty($filtros['fecha_hasta'])) {
             $desde          = ! empty($filtros['fecha_desde']) ? \Carbon\Carbon::parse($filtros['fecha_desde'])->format('d/m/Y') : 'inicio';
@@ -551,7 +675,7 @@ class ReportePreciosController extends Controller
             $filtrosTexto[] = "Fechas: {$desde} al {$hasta}";
         }
         if (! empty($filtros['tipo_precio_id'])) {
-            $filtrosTexto[] = 'Tipo: ' . (TipoPrecio::find($filtros['tipo_precio_id'])?->nombre ?? $filtros['tipo_precio_id']);
+            $filtrosTexto[] = 'Tipo: ' . (TipoPrecio::porEmpresa()->find($filtros['tipo_precio_id'])?->nombre ?? $filtros['tipo_precio_id']);
         }
         if (! empty($filtros['variacion'])) {
             $filtrosTexto[] = $filtros['variacion'] === 'sube' ? 'Solo subidas' : 'Solo bajadas';
@@ -566,22 +690,7 @@ class ReportePreciosController extends Controller
             $filtrosTexto[] = "Producto: {$filtros['q']}";
         }
 
-        // Empresa del usuario (no la "principal"): el sistema es multiempresa
-        $empresa = \App\Models\Empresa::find(auth()->user()?->empresa_id) ?? new \App\Models\Empresa();
-
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('impresion.reportes.actualizaciones-precios-a4', [
-            'empresa'               => $empresa,
-            'logo_principal_base64' => $this->logoBase64($empresa->logo_principal),
-            'cambios'               => $cambios,
-            'truncado'              => $truncado,
-            'estadisticas'          => $this->calcularEstadisticasHistorial($filtros),
-            'filtros_texto'         => $filtrosTexto,
-            'usuario'               => auth()->user()?->name ?? 'Sistema',
-            'fecha_impresion'       => now(),
-        ])->setPaper('a4', 'portrait');
-
-        // inline: se abre en el navegador listo para imprimir
-        return $pdf->stream('actualizaciones_precios_' . now()->format('Y-m-d_His') . '.pdf');
+        return $filtrosTexto;
     }
 
     private function logoBase64(?string $logoUrl): ?string

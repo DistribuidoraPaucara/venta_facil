@@ -259,7 +259,7 @@ class ProformaController extends Controller
         return Inertia::render('proformas/Create', [
             'clientes'              => [], // ✅ CORREGIDO (2026-04-06): Array vacío - Búsqueda en tiempo real via API
             'productos'             => [], // ✅ CORREGIDO (2026-04-06): Array vacío - Búsqueda en tiempo real via API
-            'almacenes'             => Almacen::activos()->select('id', 'nombre')->get(),
+            'almacenes'             => Almacen::porEmpresa()->activos()->select('id', 'nombre')->get(),
             // ✅ CORREGIDO (2026-07-18): Usar ID del empleado (no del usuario) para que coincida con preventista_id en proformas
             'preventistas'          => User::whereHas('roles', function ($query) {
                 $query->where('name', 'preventista');
@@ -548,7 +548,7 @@ class ProformaController extends Controller
                 ]
             ],
             'productos'             => [], // ✅ CORREGIDO (2026-04-06): Array vacío - Búsqueda en tiempo real via API
-            'almacenes'             => Almacen::activos()->select('id', 'nombre')->get(),
+            'almacenes'             => Almacen::porEmpresa()->activos()->select('id', 'nombre')->get(),
             // ✅ CORREGIDO (2026-07-18): Usar ID del empleado (no del usuario) para que coincida con preventista_id en proformas
             'preventistas'          => User::whereHas('roles', function ($query) {
                 $query->where('name', 'preventista');

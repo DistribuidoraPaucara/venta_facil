@@ -52,7 +52,7 @@ class SectorController extends Controller
         $data = $request->validate($this->getValidationRules());
 
         // ✅ Obtener el almacén para heredar su empresa_id
-        $almacen = Almacen::find($data['almacen_id']);
+        $almacen = Almacen::porEmpresa()->find($data['almacen_id']);
         if (!$almacen) {
             return redirect()->route('sectores.index')->with('error', 'Almacén no encontrado');
         }

@@ -197,17 +197,9 @@ class StockApiController extends Controller
             $filtros = array_diff_key($filtros, array_flip($parametrosExcluir));
 
             // Usar Venta model para filtrar exactamente como lo hace ventasParaImpresion
-            $query = \App\Models\Venta::with([
-                'cliente:id,nombre,nit,telefono,email',
-                'cliente.localidad:id,nombre',
-                'usuario:id,name,email',
-                'estadoDocumento:id,codigo,nombre',
-                'moneda:id,codigo,nombre,simbolo',
-                'tipoPago:id,nombre',
-                'estadoLogistica:id,codigo,nombre',
-                'detalles.producto:id,nombre,sku,es_combo',
-                'detalles.producto.codigoPrincipal:id,codigo',
-            ]);
+            // Solo se necesitan los IDs: las relaciones se cargan al generar el documento.
+            // (Antes se guardaban en sesión miles de ventas con detalles y productos → sesión enorme y PDF sin memoria)
+            $query = \App\Models\Venta::query();
 
             // ✅ Aplicar filtros dinámicamente (idéntico a VentaController::ventasParaImpresion)
             if (!empty($filtros['id'])) {
@@ -269,25 +261,25 @@ class StockApiController extends Controller
 
             $query->orderBy($sortBy, $sortOrder);
 
-            $ventas = $query->get();
+            $ids = $query->pluck('id')->all();
 
             \Log::info('📋 [prepararImpresionVentas] Ventas obtenidas:', [
-                'cantidad' => $ventas->count(),
-                'ids' => $ventas->pluck('id')->toArray(),
+                'cantidad' => count($ids),
                 'filtros_aplicados' => array_filter($filtros, fn($v) => $v !== '' && $v !== null)
             ]);
 
-            // ✅ Guardar en sesión
+            // ✅ Guardar en sesión solo IDs (ya ordenados) + filtros
+            session()->forget('ventas_impresion');
             session([
-                'ventas_impresion' => $ventas,
-                'ventas_filtros'   => $filtros,
+                'ventas_impresion_ids' => $ids,
+                'ventas_filtros'       => $filtros,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => "Se prepararon {$ventas->count()} ventas para impresión",
-                'cantidad_ventas' => $ventas->count(),
-                'venta_ids' => $ventas->pluck('id')->toArray(),
+                'message' => 'Se prepararon ' . count($ids) . ' ventas para impresión',
+                'cantidad_ventas' => count($ids),
+                'venta_ids' => $ids,
                 'filtros_aplicados' => array_filter($filtros, fn($v) => $v !== '' && $v !== null),
             ]);
         } catch (\Exception $e) {
@@ -499,7 +491,7 @@ class StockApiController extends Controller
     public function imprimirVentasDesdeSession()
     {
         try {
-            $ventas = session('ventas_impresion', collect());
+            $ventas = \App\Http\Controllers\ImpresionVentasController::cargarVentas(session('ventas_impresion_ids', []));
 
             // Allow empty results - just render empty report
             $html = view('reportes.ventas-para-imprimir', [

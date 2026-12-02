@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,6 +37,44 @@ class ProfileController extends Controller
         }
 
         $request->user()->save();
+
+        return to_route('profile.edit');
+    }
+
+    /**
+     * Subir o reemplazar la foto de perfil del usuario.
+     */
+    public function updateFoto(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'foto_perfil' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+        ]);
+
+        $user = $request->user();
+        $anterior = $user->foto_perfil;
+
+        $user->foto_perfil = $request->file('foto_perfil')->store('usuarios', 'public');
+        $user->save();
+
+        if ($anterior) {
+            Storage::disk('public')->delete($anterior);
+        }
+
+        return to_route('profile.edit');
+    }
+
+    /**
+     * Quitar la foto de perfil propia (vuelve a la del empleado/cliente o a las iniciales).
+     */
+    public function destroyFoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->foto_perfil) {
+            Storage::disk('public')->delete($user->foto_perfil);
+            $user->foto_perfil = null;
+            $user->save();
+        }
 
         return to_route('profile.edit');
     }

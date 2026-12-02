@@ -219,9 +219,9 @@ export function ClienteDireccionesMap({
     };
 
     return (
-        <div className="flex h-[500px] gap-4 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden bg-white dark:bg-gray-900">
+        <div className="flex flex-col overflow-hidden rounded-lg border bg-card md:h-[500px] md:flex-row">
             {/* Mapa */}
-            <div className="flex-1 relative">
+            <div className="relative h-72 min-w-0 flex-1 md:h-auto">
                 <div className="absolute top-3 left-3 z-10 flex gap-2">
                     <button
                         type="button"
@@ -255,7 +255,7 @@ export function ClienteDireccionesMap({
             </div>
 
             {/* Lista de direcciones */}
-            <div className="w-80 flex flex-col border-l border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+            <div className="flex max-h-80 w-full flex-col border-t bg-muted/30 md:max-h-none md:w-80 md:border-t-0 md:border-l">
                 <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                     <span className="text-sm font-semibold">Direcciones ({direcciones.length})</span>
                     <button

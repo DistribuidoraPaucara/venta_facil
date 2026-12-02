@@ -1,69 +1,59 @@
-import { formatCurrency } from '@/lib/reportes.utils';
 import type { GananciasEstadisticas } from '@/domain/entities/reportes';
+import { formatCurrency } from '@/lib/reportes.utils';
+import { BentoGrid, StatTile } from '@/presentation/components/bento/bento-ui';
+import { AlertTriangle, Coins, Percent, Receipt, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 
 interface EstadisticasCardProps {
-  estadisticas: GananciasEstadisticas;
-  onVerSinCosto?: () => void;
+    estadisticas: GananciasEstadisticas;
+    onVerSinCosto?: () => void;
 }
 
 /**
- * Resumen del reporte de ganancias. La ganancia y el margen se calculan solo con las ventas que tienen costo.
+ * Resumen del reporte de ganancias (Bento + Data-Dense).
+ * La ganancia y el margen se calculan solo con las ventas que tienen costo.
  */
-export function EstadisticasCard({ estadisticas, onVerSinCosto }: EstadisticasCardProps) {
-  const e = estadisticas;
-  const porcentajeSinCosto = e.ingresos_totales > 0 ? (e.ingresos_sin_costo / e.ingresos_totales) * 100 : 0;
+export function EstadisticasCard({ estadisticas: e, onVerSinCosto }: EstadisticasCardProps) {
+    const porcentajeSinCosto = e.ingresos_totales > 0 ? (e.ingresos_sin_costo / e.ingresos_totales) * 100 : 0;
+    const perdida = e.ganancia_total < 0;
 
-  return (
-    <div className="space-y-3">
-      {e.ingresos_sin_costo > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-          <strong>⚠ {formatCurrency(e.ingresos_sin_costo)}</strong> vendidos ({porcentajeSinCosto.toFixed(1)}% del total) son de{' '}
-          <strong>{e.productos_sin_costo}</strong> producto{e.productos_sin_costo !== 1 ? 's' : ''} sin precio de costo registrado
-          para la fecha o unidad de la venta. Esas ventas <strong>no se suman a la ganancia</strong>.{' '}
-          {onVerSinCosto && (
-            <button type="button" onClick={onVerSinCosto} className="font-medium underline">
-              Ver productos sin costo
-            </button>
-          )}
-        </div>
-      )}
+    return (
+        <div className="flex flex-col gap-3">
+            {e.ingresos_sin_costo > 0 && (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>
+                        <strong>{formatCurrency(e.ingresos_sin_costo)}</strong> vendidos ({porcentajeSinCosto.toFixed(1)}% del total) son de{' '}
+                        <strong>{e.productos_sin_costo}</strong> producto{e.productos_sin_costo !== 1 ? 's' : ''} sin precio de costo para la fecha o unidad de la
+                        venta. <strong>No se suman a la ganancia.</strong>
+                    </span>
+                    {onVerSinCosto && (
+                        <button type="button" onClick={onVerSinCosto} className="font-medium underline underline-offset-2">
+                            Ver productos sin costo
+                        </button>
+                    )}
+                </div>
+            )}
 
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-        <div className="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-center">
-          <p className="text-xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(e.ingresos_totales)}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Total vendido</p>
-          <p className="text-xs text-gray-500">{e.productos_vendidos} productos</p>
+            <BentoGrid className="grid-cols-2 md:grid-cols-6 lg:grid-cols-12">
+                <StatTile label="Total vendido" value={formatCurrency(e.ingresos_totales)} hint={`${e.productos_vendidos} productos`} icon={Receipt} className="md:col-span-2" />
+                <StatTile label="Vendido con costo" value={formatCurrency(e.ingresos_con_costo)} icon={Wallet} className="md:col-span-2" />
+                <StatTile label="Costo de lo vendido" value={formatCurrency(e.costos_totales)} icon={Coins} className="md:col-span-2" />
+                <StatTile
+                    label="Ganancia"
+                    value={<span className={perdida ? 'text-red-700 dark:text-red-400' : 'text-green-700 dark:text-green-400'}>{formatCurrency(e.ganancia_total)}</span>}
+                    hint={perdida ? 'Pérdida en el período' : undefined}
+                    icon={perdida ? TrendingDown : TrendingUp}
+                    className="md:col-span-2"
+                />
+                <StatTile label="Margen" value={e.margen === null ? '—' : `${e.margen.toFixed(1)}%`} hint="Ganancia ÷ vendido con costo" icon={Percent} className="md:col-span-2" />
+                <StatTile
+                    label="Con pérdida"
+                    value={<span className={e.productos_con_perdida > 0 ? 'text-red-700 dark:text-red-400' : undefined}>{e.productos_con_perdida}</span>}
+                    hint="Productos"
+                    icon={TrendingDown}
+                    className="md:col-span-2"
+                />
+            </BentoGrid>
         </div>
-
-        <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-center">
-          <p className="text-xl font-bold text-gray-700 dark:text-gray-200">{formatCurrency(e.ingresos_con_costo)}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Vendido con costo</p>
-        </div>
-
-        <div className="p-3 bg-orange-50 dark:bg-orange-900/30 rounded-lg text-center">
-          <p className="text-xl font-bold text-orange-600 dark:text-orange-400">{formatCurrency(e.costos_totales)}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Costo de lo vendido</p>
-        </div>
-
-        <div className="p-3 bg-green-50 dark:bg-green-900/30 rounded-lg text-center">
-          <p className={`text-xl font-bold ${e.ganancia_total < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-            {formatCurrency(e.ganancia_total)}
-          </p>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Ganancia</p>
-        </div>
-
-        <div className="p-3 bg-purple-50 dark:bg-purple-900/30 rounded-lg text-center">
-          <p className="text-xl font-bold text-purple-600 dark:text-purple-400">{e.margen === null ? '—' : `${e.margen.toFixed(1)}%`}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400" title="Ganancia ÷ vendido con costo">
-            Margen
-          </p>
-        </div>
-
-        <div className="p-3 bg-red-50 dark:bg-red-900/30 rounded-lg text-center">
-          <p className="text-xl font-bold text-red-600 dark:text-red-400">{e.productos_con_perdida}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Productos con pérdida</p>
-        </div>
-      </div>
-    </div>
-  );
+    );
 }

@@ -57,15 +57,15 @@ class ConteoFisicoController extends Controller
             'conteos' => $conteos,
             'estadisticas' => $estadisticas,
             'filtros' => $request->only(['estado', 'tipo_conteo', 'almacen_id', 'fecha_desde', 'fecha_hasta']),
-            'almacenes' => Almacen::select('id', 'nombre')->get(),
+            'almacenes' => Almacen::porEmpresa()->select('id', 'nombre')->get(),
         ]);
     }
 
     public function create()
     {
         return Inertia::render('Inventario/ConteosFisicos/Create', [
-            'almacenes' => Almacen::select('id', 'nombre')->get(),
-            'categorias' => Categoria::select('id', 'nombre')->get(),
+            'almacenes' => Almacen::porEmpresa()->select('id', 'nombre')->get(),
+            'categorias' => Categoria::porEmpresa()->select('id', 'nombre')->get(),
             'productos' => Producto::select('id', 'nombre', 'codigo')->get(),
         ]);
     }

@@ -287,7 +287,7 @@ class InventarioController extends Controller
                 ];
             });
 
-        $almacenes = Almacen::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
 
         return Inertia::render('inventario/stock-bajo', [
             'productos' => $productos,
@@ -347,7 +347,7 @@ class InventarioController extends Controller
                 ];
             });
 
-        $almacenes = Almacen::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
 
         return Inertia::render('inventario/proximos-vencer', [
             'productos' => $productos,
@@ -402,7 +402,7 @@ class InventarioController extends Controller
                 ];
             });
 
-        $almacenes = Almacen::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
 
         return Inertia::render('inventario/vencidos', [
             'productos' => $productos,
@@ -1287,7 +1287,7 @@ class InventarioController extends Controller
             return $item !== null;
         });
 
-        $almacenes = Almacen::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
 
         return Inertia::render('inventario/merma', [
             'almacenes'             => $almacenes,
@@ -2268,7 +2268,7 @@ class InventarioController extends Controller
     {
         $transferencia->load(['detalles.producto', 'almacenOrigen', 'almacenDestino', 'vehiculo', 'chofer.user']);
 
-        $almacenes = Almacen::where('activo', true)->get();
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->get();
         $vehiculos = Vehiculo::where('activo', true)->get();
         $choferes  = User::role('Chofer')->get(['id', 'name'])->map(fn($user) => ['id' => $user->id, 'name' => $user->name]);
 
@@ -2418,7 +2418,7 @@ class InventarioController extends Controller
                 ],
                 'estadisticas' => $estadisticas,
                 'filtros'      => $request->all(),
-                'almacenes'    => Almacen::where('activo', true)->get(),
+                'almacenes'    => Almacen::porEmpresa()->where('activo', true)->get(),
             ]);
         } catch (\Exception $e) {
             Log::error('❌ [INDEX MERMAS] Error', [
@@ -2442,7 +2442,7 @@ class InventarioController extends Controller
                     'mermas_rechazadas'   => 0,
                 ],
                 'filtros'      => $request->all(),
-                'almacenes'    => Almacen::where('activo', true)->get(),
+                'almacenes'    => Almacen::porEmpresa()->where('activo', true)->get(),
             ]);
         }
     }
@@ -2452,7 +2452,7 @@ class InventarioController extends Controller
      */
     public function registrarMermasForm(): Response
     {
-        $almacenes = Almacen::where('activo', true)->get();
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->get();
 
         return Inertia::render('inventario/mermas/registrar', [
             'almacenes' => $almacenes,
@@ -2740,7 +2740,7 @@ class InventarioController extends Controller
      */
     public function ajusteMasivoForm(Request $request): Response
     {
-        $almacenes      = Almacen::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'activo']);
+        $almacenes      = Almacen::porEmpresa()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'activo']);
         $tiposAjuste    = TipoAjusteInventario::where('activo', true)->get();
         $tiposMerma     = TipoMerma::where('activo', true)->get();
         $tiposOperacion = TipoOperacion::where('activo', true)->get();
@@ -3818,7 +3818,7 @@ class InventarioController extends Controller
 
             // Validar que existan producto y almacén
             $producto = Producto::findOrFail($productoId);
-            $almacen = Almacen::findOrFail($almacenId);
+            $almacen = Almacen::porEmpresa()->findOrFail($almacenId); // solo almacenes de la empresa
 
             // Verificar si ya existe stock para este producto en este almacén
             $stock = StockProducto::where('producto_id', $productoId)

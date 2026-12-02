@@ -19,14 +19,18 @@ class ReporteInventarioController extends Controller
     public function stockActual(Request $request): Response
     {
         $filtros = $request->validate([
-            'almacen_id'   => ['nullable', 'exists:almacenes,id'],
-            'categoria_id' => ['nullable', 'exists:categorias,id'],
+            'almacen_id'   => ['nullable', $this->existeEnEmpresa('almacenes')],
+            'categoria_id' => ['nullable', $this->existeEnEmpresa('categorias')],
             'stock_bajo'   => ['nullable', 'boolean'],
             'stock_alto'   => ['nullable', 'boolean'],
             'busqueda'     => ['nullable', 'string', 'max:100'],
         ]);
 
-        $query = StockProducto::with(['producto.categoria', 'almacen'])
+        // whereHas('producto') aplica el scope global de empresa de Producto.
+        // Sin esto, el join de abajo traía stock de productos de OTRAS empresas,
+        // la relación `producto` llegaba null y la pantalla fallaba (getStockStatus).
+        $query = StockProducto::with(['producto.categoria', 'producto.proveedor:id,nombre', 'producto.proveedores:id,nombre', 'almacen'])
+            ->whereHas('producto')
             ->where('cantidad', '>', 0);
 
         // Aplicar filtros
@@ -42,14 +46,14 @@ class ReporteInventarioController extends Controller
 
         if (! empty($filtros['stock_bajo'])) {
             $query->whereHas('producto', function ($q) {
-                $q->whereColumn('stock_minimo', '>', 0)
+                $q->where('stock_minimo', '>', 0)
                     ->whereRaw('(SELECT COALESCE(SUM(cantidad), 0) FROM stock_productos sp WHERE sp.producto_id = productos.id) < stock_minimo');
             });
         }
 
         if (! empty($filtros['stock_alto'])) {
             $query->whereHas('producto', function ($q) {
-                $q->whereColumn('stock_maximo', '>', 0)
+                $q->where('stock_maximo', '>', 0)
                     ->whereRaw('(SELECT COALESCE(SUM(cantidad), 0) FROM stock_productos sp WHERE sp.producto_id = productos.id) > stock_maximo');
             });
         }
@@ -75,8 +79,9 @@ class ReporteInventarioController extends Controller
 
         // Estadísticas generales
         $estadisticas = [
-            'total_productos'        => StockProducto::distinct('producto_id')->count(),
-            'total_stock'            => StockProducto::sum('cantidad'),
+            // Solo stock de productos de la empresa del usuario (mismo scope que el listado)
+            'total_productos'        => StockProducto::whereHas('producto')->distinct('producto_id')->count('producto_id'),
+            'total_stock'            => StockProducto::whereHas('producto')->sum('cantidad'),
             'productos_stock_bajo'   => Producto::query()->stockBajo()->count(),
             'productos_stock_alto'   => Producto::query()->stockAlto()->count(),
             'valor_total_inventario' => $this->calcularValorInventario($filtros),
@@ -86,9 +91,10 @@ class ReporteInventarioController extends Controller
             'stock'        => $stock,
             'estadisticas' => $estadisticas,
             'filtros'      => $filtros,
-            'almacenes'    => Almacen::orderBy('nombre')->get(['id', 'nombre']),
-            'categorias'   => \App\Models\Categoria::orderBy('nombre')->get(['id', 'nombre']),
-            'marcas'       => \App\Models\Marca::orderBy('nombre')->get(['id', 'nombre']),
+            'almacenes'    => Almacen::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']),
+            'categorias'   => \App\Models\Categoria::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']),
+            'marcas'       => \App\Models\Marca::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']),
+            'proveedores'  => $this->proveedoresDeEmpresa(),
         ]);
     }
 
@@ -98,7 +104,7 @@ class ReporteInventarioController extends Controller
     public function vencimientos(Request $request): Response
     {
         $filtros = $request->validate([
-            'almacen_id'        => ['nullable', 'exists:almacenes,id'],
+            'almacen_id'        => ['nullable', $this->existeEnEmpresa('almacenes')],
             'dias_anticipacion' => ['nullable', 'integer', 'min:1', 'max:365'],
             'solo_vencidos'     => ['nullable', 'boolean'],
         ]);
@@ -107,6 +113,7 @@ class ReporteInventarioController extends Controller
         $soloVencidos     = $filtros['solo_vencidos'] ?? false;
 
         $query = StockProducto::with(['producto.categoria', 'almacen'])
+            ->whereHas('producto') // solo productos de la empresa del usuario
             ->whereNotNull('fecha_vencimiento')
             ->where('cantidad', '>', 0);
 
@@ -125,11 +132,11 @@ class ReporteInventarioController extends Controller
 
         // Estadísticas
         $estadisticas = [
-            'productos_vencidos'        => StockProducto::whereNotNull('fecha_vencimiento')
+            'productos_vencidos'        => StockProducto::whereHas('producto')->whereNotNull('fecha_vencimiento')
                 ->where('fecha_vencimiento', '<', now())
                 ->where('cantidad', '>', 0)
                 ->count(),
-            'productos_proximos_vencer' => StockProducto::whereNotNull('fecha_vencimiento')
+            'productos_proximos_vencer' => StockProducto::whereHas('producto')->whereNotNull('fecha_vencimiento')
                 ->where('fecha_vencimiento', '<=', now()->addDays($diasAnticipacion))
                 ->where('fecha_vencimiento', '>=', now())
                 ->where('cantidad', '>', 0)
@@ -141,7 +148,7 @@ class ReporteInventarioController extends Controller
             'productos'    => $productos,
             'estadisticas' => $estadisticas,
             'filtros'      => $filtros,
-            'almacenes'    => Almacen::orderBy('nombre')->get(['id', 'nombre']),
+            'almacenes'    => Almacen::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }
 
@@ -153,8 +160,8 @@ class ReporteInventarioController extends Controller
         $filtros = $request->validate([
             'fecha_inicio' => ['nullable', 'date'],
             'fecha_fin'    => ['nullable', 'date'],
-            'almacen_id'   => ['nullable', 'exists:almacenes,id'],
-            'categoria_id' => ['nullable', 'exists:categorias,id'],
+            'almacen_id'   => ['nullable', $this->existeEnEmpresa('almacenes')],
+            'categoria_id' => ['nullable', $this->existeEnEmpresa('categorias')],
         ]);
 
         $fechaInicio = $filtros['fecha_inicio'] ?? now()->subMonths(3);
@@ -206,8 +213,8 @@ class ReporteInventarioController extends Controller
             'rotacion'     => $rotacion,
             'estadisticas' => $estadisticas,
             'filtros'      => $filtros,
-            'almacenes'    => Almacen::orderBy('nombre')->get(['id', 'nombre']),
-            'categorias'   => \App\Models\Categoria::orderBy('nombre')->get(['id', 'nombre']),
+            'almacenes'    => Almacen::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']),
+            'categorias'   => \App\Models\Categoria::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }
 
@@ -220,7 +227,7 @@ class ReporteInventarioController extends Controller
             'fecha_inicio' => ['nullable', 'date'],
             'fecha_fin'    => ['nullable', 'date'],
             'tipo'         => ['nullable', 'string'],
-            'almacen_id'   => ['nullable', 'exists:almacenes,id'],
+            'almacen_id'   => ['nullable', $this->existeEnEmpresa('almacenes')],
             'producto_id'  => ['nullable', 'exists:productos,id'],
         ]);
 
@@ -276,7 +283,7 @@ class ReporteInventarioController extends Controller
             'estadisticas' => $estadisticas,
             'filtros'      => $filtros,
             'tipos'        => MovimientoInventario::getTipos(),
-            'almacenes'    => Almacen::orderBy('nombre')->get(['id', 'nombre']),
+            'almacenes'    => Almacen::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }
 
@@ -300,8 +307,11 @@ class ReporteInventarioController extends Controller
 
         \Log::info("🔍 exportPdf DEBUG", ['tipo' => $tipo, 'tipo_var' => var_export($tipo, true), 'request_all' => $request->all()]);
 
+        // stock-actual usa el mismo conjunto de datos tipado que el Excel (columnas, filas y metadatos)
+        $stockPdf = $tipo === 'stock-actual' ? $this->datosExcelStockActual($filtros) : null;
+
         $datos = match ($tipo) {
-            'stock-actual' => $this->obtenerDatosStockActual($filtros),
+            'stock-actual' => $stockPdf['rows'],
             'vencimientos' => $this->obtenerDatosVencimientos($filtros),
             'rotacion' => $this->obtenerDatosRotacion($filtros),
             'movimientos' => $this->obtenerDatosMovimientos($filtros),
@@ -321,6 +331,9 @@ class ReporteInventarioController extends Controller
             'empresa' => $empresa?->razon_social ?? 'Sistema',
             'usuario' => $user?->name ?? 'Sin usuario',
             'filtros' => $filtros,
+            'filtros_texto' => $tipo === 'stock-actual' ? $this->describirFiltrosStock($filtros) : [],
+            'columnas' => $stockPdf['columns'] ?? [],
+            'meta' => $stockPdf['meta'] ?? [],
         ])->render();
 
         // Usar DomPDF para generar PDF - Landscape para reportes de inventario
@@ -343,17 +356,22 @@ class ReporteInventarioController extends Controller
         $tipo = (string) $request->string('tipo');
         $filtros = $request->all();
 
-        // Obtener datos completos
+        // Obtener datos completos (stock-actual usa su formato propio para Excel, abajo)
         $datos = match ($tipo) {
-            'stock-actual' => $this->obtenerDatosStockActual($filtros),
+            'stock-actual' => [],
             'vencimientos' => $this->obtenerDatosVencimientos($filtros),
             'rotacion' => $this->obtenerDatosRotacion($filtros),
             'movimientos' => $this->obtenerDatosMovimientos($filtros),
             default => throw new \InvalidArgumentException("Tipo de reporte inválido: $tipo"),
         };
 
+        // Stock actual: formato enriquecido (columnas tipadas + metadatos). Los demás tipos siguen igual.
+        $excel = $tipo === 'stock-actual' ? $this->datosExcelStockActual($filtros) : null;
+
         return response()->json([
-            'data' => $datos,
+            'data' => $excel['rows'] ?? $datos,
+            'columns' => $excel['columns'] ?? null,
+            'meta' => $excel['meta'] ?? null,
             'filename' => "reporte_inventario_{$tipo}_" . now()->format('Y-m-d_H-i-s') . '.xlsx',
             'timestamp' => now()->format('Y-m-d H:i:s'),
         ]);
@@ -362,6 +380,78 @@ class ReporteInventarioController extends Controller
     /**
      * Métodos auxiliares privados
      */
+    /**
+     * Regla "existe" limitada a la empresa del usuario (almacenes/categorías de otra empresa no son válidos como filtro).
+     */
+    private function existeEnEmpresa(string $tabla): \Illuminate\Validation\Rules\Exists
+    {
+        $empresaId = auth()->user()?->empresa_id;
+
+        return \Illuminate\Validation\Rule::exists($tabla, 'id')
+            ->when($empresaId, fn ($rule) => $rule->where('empresa_id', $empresaId));
+    }
+
+    /**
+     * Filtra stock por proveedor: productos vinculados activamente en producto_proveedor
+     * (o, como respaldo, con ese proveedor como principal en productos.proveedor_id).
+     */
+    private function filtrarPorProveedor($query, $proveedorId): void
+    {
+        $query->whereHas('producto', function ($q) use ($proveedorId) {
+            $q->where(function ($q) use ($proveedorId) {
+                $q->whereHas('proveedores', fn ($p) => $p->where('proveedores.id', $proveedorId)->where('producto_proveedor.activo', true))
+                    ->orWhere('productos.proveedor_id', $proveedorId);
+            });
+        });
+    }
+
+    /** Nombres de los proveedores activos del producto, el principal primero. */
+    private function nombresProveedores($producto): ?string
+    {
+        $nombres = $producto->proveedores
+            ->filter(fn ($p) => (bool) $p->pivot->activo)
+            ->sortByDesc(fn ($p) => (bool) $p->pivot->es_principal)
+            ->pluck('nombre');
+
+        if ($nombres->isEmpty() && $producto->proveedor) {
+            $nombres = collect([$producto->proveedor->nombre]);
+        }
+
+        return $nombres->isEmpty() ? null : $nombres->unique()->join(', ');
+    }
+
+    /** Proveedores de la empresa del usuario para el filtro. */
+    private function proveedoresDeEmpresa()
+    {
+        return \App\Models\Proveedor::porEmpresa()->orderBy('nombre')->get(['id', 'nombre']);
+    }
+
+    /** Filtros aplicados en texto (encabezados de PDF y Excel). */
+    private function describirFiltrosStock(array $filtros): array
+    {
+        $texto = [];
+        if (! empty($filtros['busqueda'])) {
+            $texto[] = 'Búsqueda: "' . $filtros['busqueda'] . '"';
+        }
+        if (! empty($filtros['almacen_id'])) {
+            $texto[] = 'Almacén: ' . (Almacen::porEmpresa()->find($filtros['almacen_id'])?->nombre ?? $filtros['almacen_id']);
+        }
+        if (! empty($filtros['categoria_id'])) {
+            $texto[] = 'Categoría: ' . (\App\Models\Categoria::porEmpresa()->find($filtros['categoria_id'])?->nombre ?? $filtros['categoria_id']);
+        }
+        if (! empty($filtros['marca_id'])) {
+            $texto[] = 'Marca: ' . (\App\Models\Marca::porEmpresa()->find($filtros['marca_id'])?->nombre ?? $filtros['marca_id']);
+        }
+        if (! empty($filtros['proveedor_id'])) {
+            $texto[] = 'Proveedor: ' . (\App\Models\Proveedor::porEmpresa()->find($filtros['proveedor_id'])?->nombre ?? $filtros['proveedor_id']);
+        }
+        $sinStock = filter_var($filtros['sin_stock'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $conStock = array_key_exists('con_stock', $filtros) ? filter_var($filtros['con_stock'], FILTER_VALIDATE_BOOLEAN) : true;
+        $texto[] = 'Existencias: ' . ($sinStock ? 'sin stock' : ($conStock ? 'con stock' : 'todas'));
+
+        return $texto;
+    }
+
     private function calcularValorInventario(array $filtros): float
     {
                     // Implementar cálculo del valor total del inventario
@@ -387,10 +477,14 @@ class ReporteInventarioController extends Controller
     /**
      * ✅ IMPLEMENTADO: Obtener datos de stock actual para exportación
      */
-    private function obtenerDatosStockActual(array $filtros): array
+    /**
+     * Consulta compartida del stock actual para exportaciones (PDF y Excel), con los mismos filtros que buscarStock.
+     */
+    private function consultaStockExport(array $filtros): \Illuminate\Support\Collection
     {
         // Usar la misma lógica de filtrado que buscarStock para consistencia
-        $query = StockProducto::with(['producto.marca', 'producto.categoria', 'producto.unidad', 'producto.proveedor', 'producto.codigosBarra', 'producto.precios.tipoPrecio', 'almacen']);
+        $query = StockProducto::with(['producto.marca', 'producto.categoria', 'producto.unidad', 'producto.proveedor', 'producto.proveedores:id,nombre', 'producto.codigosBarra', 'producto.precios.tipoPrecio', 'almacen'])
+            ->whereHas('producto'); // solo productos de la empresa del usuario (scope global)
 
         // Filtro de stock: determinar qué mostrar
         if ($filtros['sin_stock'] ?? false) {
@@ -418,6 +512,11 @@ class ReporteInventarioController extends Controller
             });
         }
 
+        // Proveedor (un producto puede tener varios proveedores)
+        if (!empty($filtros['proveedor_id'])) {
+            $this->filtrarPorProveedor($query, $filtros['proveedor_id']);
+        }
+
         // Filtro de búsqueda
         if (!empty($filtros['busqueda'])) {
             $busqueda = $filtros['busqueda'];
@@ -435,11 +534,16 @@ class ReporteInventarioController extends Controller
             });
         }
 
-        $stockProductos = $query
+        return $query
             ->join('productos', 'stock_productos.producto_id', '=', 'productos.id')
             ->select('stock_productos.*')
             ->orderBy('productos.nombre', 'asc')
             ->get();
+    }
+
+    private function obtenerDatosStockActual(array $filtros): array
+    {
+        $stockProductos = $this->consultaStockExport($filtros);
 
         // Mapear datos para la exportación
         $resultado = [];
@@ -463,7 +567,7 @@ class ReporteInventarioController extends Controller
                 'marca' => $producto->marca?->nombre ?? 'N/A',
                 'categoria' => $producto->categoria?->nombre ?? 'N/A',
                 'unidad' => $producto->unidad?->nombre ?? 'N/A',
-                'proveedor' => $producto->proveedor?->nombre ?? 'N/A',
+                'proveedor' => $this->nombresProveedores($producto) ?? 'N/A',
                 'codigos_barra' => $codigosBarra,
                 'almacen' => $stock->almacen?->nombre ?? 'N/A',
                 'stock_total' => round($stock->cantidad, 2),
@@ -471,6 +575,93 @@ class ReporteInventarioController extends Controller
         }
 
         return $resultado;
+    }
+
+    /**
+     * Datos de stock actual para Excel: columnas fijas y tipadas + una columna por tipo de precio
+     * (todas las filas tienen las mismas claves; antes las columnas salían de la primera fila y
+     * se perdían precios que ese producto no tenía).
+     *
+     * @return array{columns: array<int, array<string, mixed>>, rows: array<int, array<string, mixed>>, meta: array<string, mixed>}
+     */
+    private function datosExcelStockActual(array $filtros): array
+    {
+        $stock = $this->consultaStockExport($filtros);
+
+        // Tipos de precio presentes, en orden de id
+        $tiposPrecio = $stock->flatMap(fn ($s) => $s->producto->precios)
+            ->filter(fn ($p) => $p->tipo_precio_id)
+            ->mapWithKeys(fn ($p) => [$p->tipo_precio_id => $p->tipoPrecio?->nombre ?? "Precio {$p->tipo_precio_id}"])
+            ->sortKeys();
+
+        $columns = [
+            ['key' => 'id_producto', 'label' => 'ID', 'type' => 'int', 'width' => 8],
+            ['key' => 'nombre', 'label' => 'Producto', 'type' => 'text', 'width' => 38],
+            ['key' => 'sku', 'label' => 'SKU', 'type' => 'text', 'width' => 14],
+            ['key' => 'codigos_barra', 'label' => 'Códigos de barra', 'type' => 'text', 'width' => 22],
+            ['key' => 'marca', 'label' => 'Marca', 'type' => 'text', 'width' => 16],
+            ['key' => 'categoria', 'label' => 'Categoría', 'type' => 'text', 'width' => 16],
+            ['key' => 'unidad', 'label' => 'Unidad', 'type' => 'text', 'width' => 10],
+            ['key' => 'proveedor', 'label' => 'Proveedores', 'type' => 'text', 'width' => 26],
+            ['key' => 'almacen', 'label' => 'Almacén', 'type' => 'text', 'width' => 16],
+            ['key' => 'cantidad', 'label' => 'Total', 'type' => 'qty', 'width' => 11, 'total' => true],
+            ['key' => 'disponible', 'label' => 'Disponible', 'type' => 'qty', 'width' => 11, 'total' => true],
+            ['key' => 'reservada', 'label' => 'Reservada', 'type' => 'qty', 'width' => 11, 'total' => true],
+            ['key' => 'stock_minimo', 'label' => 'Mínimo', 'type' => 'qty', 'width' => 9],
+            ['key' => 'stock_maximo', 'label' => 'Máximo', 'type' => 'qty', 'width' => 9],
+            ['key' => 'estado', 'label' => 'Estado', 'type' => 'estado', 'width' => 11],
+        ];
+        foreach ($tiposPrecio as $id => $nombre) {
+            $columns[] = ['key' => "precio_{$id}", 'label' => $nombre, 'type' => 'money', 'width' => 13];
+        }
+
+        $rows = $stock->map(function ($s) use ($tiposPrecio) {
+            $p = $s->producto;
+            $cantidad = (float) $s->cantidad;
+            $min = (float) ($p->stock_minimo ?? 0);
+            $max = (float) ($p->stock_maximo ?? 0);
+            $estado = ($min > 0 && $cantidad < $min) ? 'Bajo' : (($max > 0 && $cantidad > $max) ? 'Alto' : 'Normal');
+
+            $row = [
+                'id_producto' => $p->id,
+                'nombre' => $p->nombre,
+                'sku' => $p->sku,
+                'codigos_barra' => $p->codigosBarra?->pluck('codigo')->join(', '),
+                'marca' => $p->marca?->nombre,
+                'categoria' => $p->categoria?->nombre,
+                'unidad' => $p->unidad?->nombre,
+                'proveedor' => $this->nombresProveedores($p),
+                'almacen' => $s->almacen?->nombre,
+                'cantidad' => round($cantidad, 2),
+                'disponible' => round((float) $s->cantidad_disponible, 2),
+                'reservada' => round((float) $s->cantidad_reservada, 2),
+                'stock_minimo' => $min ?: null,
+                'stock_maximo' => $max ?: null,
+                'estado' => $estado,
+            ];
+            $precios = $p->precios->keyBy('tipo_precio_id');
+            foreach ($tiposPrecio as $id => $_) {
+                $row["precio_{$id}"] = isset($precios[$id]) ? round((float) $precios[$id]->precio, 2) : null;
+            }
+
+            return $row;
+        })->values()->all();
+
+        $filtrosTexto = $this->describirFiltrosStock($filtros);
+
+        $empresa = auth()->user()?->empresa;
+
+        return [
+            'columns' => $columns,
+            'rows' => $rows,
+            'meta' => [
+                'titulo' => 'Reporte de stock actual',
+                'empresa' => $empresa?->nombre_comercial ?? $empresa?->razon_social,
+                'usuario' => auth()->user()?->name,
+                'generado' => now()->format('d/m/Y H:i'),
+                'filtros' => $filtrosTexto,
+            ],
+        ];
     }
 
     /**
@@ -586,9 +777,10 @@ class ReporteInventarioController extends Controller
     public function buscarStock(Request $request): JsonResponse
     {
         $filtros = $request->validate([
-            'almacen_id'   => ['nullable', 'exists:almacenes,id'],
-            'categoria_id' => ['nullable', 'exists:categorias,id'],
-            'marca_id'     => ['nullable', 'exists:marcas,id'],
+            'almacen_id'   => ['nullable', $this->existeEnEmpresa('almacenes')],
+            'categoria_id' => ['nullable', $this->existeEnEmpresa('categorias')],
+            'marca_id'     => ['nullable', $this->existeEnEmpresa('marcas')],
+            'proveedor_id' => ['nullable', $this->existeEnEmpresa('proveedores')],
             'con_stock'    => ['nullable', 'boolean'],
             'sin_stock'    => ['nullable', 'boolean'],
             'busqueda'     => ['nullable', 'string', 'max:100'],
@@ -599,7 +791,8 @@ class ReporteInventarioController extends Controller
         $page = $filtros['page'] ?? 1;
         $perPage = $filtros['per_page'] ?? 20;
 
-        $query = StockProducto::with(['producto.marca', 'producto.categoria', 'almacen']);
+        $query = StockProducto::with(['producto.marca', 'producto.categoria', 'producto.proveedor:id,nombre', 'producto.proveedores:id,nombre', 'almacen'])
+            ->whereHas('producto'); // solo productos de la empresa del usuario (scope global)
 
         // Filtro de stock: determinar qué mostrar
         if ($filtros['sin_stock'] ?? false) {
@@ -626,6 +819,11 @@ class ReporteInventarioController extends Controller
             $query->whereHas('producto', function ($q) use ($filtros) {
                 $q->where('marca_id', $filtros['marca_id']);
             });
+        }
+
+        // Proveedor (un producto puede tener varios proveedores)
+        if (!empty($filtros['proveedor_id'])) {
+            $this->filtrarPorProveedor($query, $filtros['proveedor_id']);
         }
 
         if (!empty($filtros['busqueda'])) {

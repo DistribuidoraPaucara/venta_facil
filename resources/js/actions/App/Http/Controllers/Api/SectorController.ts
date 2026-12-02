@@ -231,7 +231,7 @@ show.head = (args: { sectore: string | number } | [sectore: string | number ] | 
     show.form = showForm
 /**
 * @see \App\Http\Controllers\Api\SectorController::update
- * @see app/Http/Controllers/Api/SectorController.php:198
+ * @see app/Http/Controllers/Api/SectorController.php:204
  * @route '/api/sectores/{sectore}'
  */
 export const update = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -246,7 +246,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::update
- * @see app/Http/Controllers/Api/SectorController.php:198
+ * @see app/Http/Controllers/Api/SectorController.php:204
  * @route '/api/sectores/{sectore}'
  */
 update.url = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -274,7 +274,7 @@ update.url = (args: { sectore: string | number } | [sectore: string | number ] |
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::update
- * @see app/Http/Controllers/Api/SectorController.php:198
+ * @see app/Http/Controllers/Api/SectorController.php:204
  * @route '/api/sectores/{sectore}'
  */
 update.put = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -283,7 +283,7 @@ update.put = (args: { sectore: string | number } | [sectore: string | number ] |
 })
 /**
 * @see \App\Http\Controllers\Api\SectorController::update
- * @see app/Http/Controllers/Api/SectorController.php:198
+ * @see app/Http/Controllers/Api/SectorController.php:204
  * @route '/api/sectores/{sectore}'
  */
 update.patch = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -293,7 +293,7 @@ update.patch = (args: { sectore: string | number } | [sectore: string | number ]
 
     /**
 * @see \App\Http\Controllers\Api\SectorController::update
- * @see app/Http/Controllers/Api/SectorController.php:198
+ * @see app/Http/Controllers/Api/SectorController.php:204
  * @route '/api/sectores/{sectore}'
  */
     const updateForm = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -308,7 +308,7 @@ update.patch = (args: { sectore: string | number } | [sectore: string | number ]
 
             /**
 * @see \App\Http\Controllers\Api\SectorController::update
- * @see app/Http/Controllers/Api/SectorController.php:198
+ * @see app/Http/Controllers/Api/SectorController.php:204
  * @route '/api/sectores/{sectore}'
  */
         updateForm.put = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -322,7 +322,7 @@ update.patch = (args: { sectore: string | number } | [sectore: string | number ]
         })
             /**
 * @see \App\Http\Controllers\Api\SectorController::update
- * @see app/Http/Controllers/Api/SectorController.php:198
+ * @see app/Http/Controllers/Api/SectorController.php:204
  * @route '/api/sectores/{sectore}'
  */
         updateForm.patch = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -338,7 +338,7 @@ update.patch = (args: { sectore: string | number } | [sectore: string | number ]
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Api\SectorController::destroy
- * @see app/Http/Controllers/Api/SectorController.php:283
+ * @see app/Http/Controllers/Api/SectorController.php:289
  * @route '/api/sectores/{sectore}'
  */
 export const destroy = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -353,7 +353,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::destroy
- * @see app/Http/Controllers/Api/SectorController.php:283
+ * @see app/Http/Controllers/Api/SectorController.php:289
  * @route '/api/sectores/{sectore}'
  */
 destroy.url = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -381,7 +381,7 @@ destroy.url = (args: { sectore: string | number } | [sectore: string | number ] 
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::destroy
- * @see app/Http/Controllers/Api/SectorController.php:283
+ * @see app/Http/Controllers/Api/SectorController.php:289
  * @route '/api/sectores/{sectore}'
  */
 destroy.delete = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -391,7 +391,7 @@ destroy.delete = (args: { sectore: string | number } | [sectore: string | number
 
     /**
 * @see \App\Http\Controllers\Api\SectorController::destroy
- * @see app/Http/Controllers/Api/SectorController.php:283
+ * @see app/Http/Controllers/Api/SectorController.php:289
  * @route '/api/sectores/{sectore}'
  */
     const destroyForm = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -406,7 +406,7 @@ destroy.delete = (args: { sectore: string | number } | [sectore: string | number
 
             /**
 * @see \App\Http\Controllers\Api\SectorController::destroy
- * @see app/Http/Controllers/Api/SectorController.php:283
+ * @see app/Http/Controllers/Api/SectorController.php:289
  * @route '/api/sectores/{sectore}'
  */
         destroyForm.delete = (args: { sectore: string | number } | [sectore: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -422,7 +422,7 @@ destroy.delete = (args: { sectore: string | number } | [sectore: string | number
     destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerGenerico
- * @see app/Http/Controllers/Api/SectorController.php:344
+ * @see app/Http/Controllers/Api/SectorController.php:350
  * @route '/api/almacenes/{almacenId}/sector-generico'
  */
 export const obtenerGenerico = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -437,7 +437,7 @@ obtenerGenerico.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerGenerico
- * @see app/Http/Controllers/Api/SectorController.php:344
+ * @see app/Http/Controllers/Api/SectorController.php:350
  * @route '/api/almacenes/{almacenId}/sector-generico'
  */
 obtenerGenerico.url = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -465,7 +465,7 @@ obtenerGenerico.url = (args: { almacenId: string | number } | [almacenId: string
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerGenerico
- * @see app/Http/Controllers/Api/SectorController.php:344
+ * @see app/Http/Controllers/Api/SectorController.php:350
  * @route '/api/almacenes/{almacenId}/sector-generico'
  */
 obtenerGenerico.get = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -474,7 +474,7 @@ obtenerGenerico.get = (args: { almacenId: string | number } | [almacenId: string
 })
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerGenerico
- * @see app/Http/Controllers/Api/SectorController.php:344
+ * @see app/Http/Controllers/Api/SectorController.php:350
  * @route '/api/almacenes/{almacenId}/sector-generico'
  */
 obtenerGenerico.head = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -484,7 +484,7 @@ obtenerGenerico.head = (args: { almacenId: string | number } | [almacenId: strin
 
     /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerGenerico
- * @see app/Http/Controllers/Api/SectorController.php:344
+ * @see app/Http/Controllers/Api/SectorController.php:350
  * @route '/api/almacenes/{almacenId}/sector-generico'
  */
     const obtenerGenericoForm = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -494,7 +494,7 @@ obtenerGenerico.head = (args: { almacenId: string | number } | [almacenId: strin
 
             /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerGenerico
- * @see app/Http/Controllers/Api/SectorController.php:344
+ * @see app/Http/Controllers/Api/SectorController.php:350
  * @route '/api/almacenes/{almacenId}/sector-generico'
  */
         obtenerGenericoForm.get = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -503,7 +503,7 @@ obtenerGenerico.head = (args: { almacenId: string | number } | [almacenId: strin
         })
             /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerGenerico
- * @see app/Http/Controllers/Api/SectorController.php:344
+ * @see app/Http/Controllers/Api/SectorController.php:350
  * @route '/api/almacenes/{almacenId}/sector-generico'
  */
         obtenerGenericoForm.head = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -519,7 +519,7 @@ obtenerGenerico.head = (args: { almacenId: string | number } | [almacenId: strin
     obtenerGenerico.form = obtenerGenericoForm
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerSectoresPorAlmacen
- * @see app/Http/Controllers/Api/SectorController.php:389
+ * @see app/Http/Controllers/Api/SectorController.php:395
  * @route '/api/almacenes/{almacenId}/sectores'
  */
 export const obtenerSectoresPorAlmacen = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -534,7 +534,7 @@ obtenerSectoresPorAlmacen.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerSectoresPorAlmacen
- * @see app/Http/Controllers/Api/SectorController.php:389
+ * @see app/Http/Controllers/Api/SectorController.php:395
  * @route '/api/almacenes/{almacenId}/sectores'
  */
 obtenerSectoresPorAlmacen.url = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -562,7 +562,7 @@ obtenerSectoresPorAlmacen.url = (args: { almacenId: string | number } | [almacen
 
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerSectoresPorAlmacen
- * @see app/Http/Controllers/Api/SectorController.php:389
+ * @see app/Http/Controllers/Api/SectorController.php:395
  * @route '/api/almacenes/{almacenId}/sectores'
  */
 obtenerSectoresPorAlmacen.get = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -571,7 +571,7 @@ obtenerSectoresPorAlmacen.get = (args: { almacenId: string | number } | [almacen
 })
 /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerSectoresPorAlmacen
- * @see app/Http/Controllers/Api/SectorController.php:389
+ * @see app/Http/Controllers/Api/SectorController.php:395
  * @route '/api/almacenes/{almacenId}/sectores'
  */
 obtenerSectoresPorAlmacen.head = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -581,7 +581,7 @@ obtenerSectoresPorAlmacen.head = (args: { almacenId: string | number } | [almace
 
     /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerSectoresPorAlmacen
- * @see app/Http/Controllers/Api/SectorController.php:389
+ * @see app/Http/Controllers/Api/SectorController.php:395
  * @route '/api/almacenes/{almacenId}/sectores'
  */
     const obtenerSectoresPorAlmacenForm = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -591,7 +591,7 @@ obtenerSectoresPorAlmacen.head = (args: { almacenId: string | number } | [almace
 
             /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerSectoresPorAlmacen
- * @see app/Http/Controllers/Api/SectorController.php:389
+ * @see app/Http/Controllers/Api/SectorController.php:395
  * @route '/api/almacenes/{almacenId}/sectores'
  */
         obtenerSectoresPorAlmacenForm.get = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -600,7 +600,7 @@ obtenerSectoresPorAlmacen.head = (args: { almacenId: string | number } | [almace
         })
             /**
 * @see \App\Http\Controllers\Api\SectorController::obtenerSectoresPorAlmacen
- * @see app/Http/Controllers/Api/SectorController.php:389
+ * @see app/Http/Controllers/Api/SectorController.php:395
  * @route '/api/almacenes/{almacenId}/sectores'
  */
         obtenerSectoresPorAlmacenForm.head = (args: { almacenId: string | number } | [almacenId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

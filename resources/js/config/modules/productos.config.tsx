@@ -302,9 +302,10 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
 
   // Table configuration
   tableColumns: [
-    { key: 'id', label: 'ID', type: 'number', sortable: true },
+    { key: 'id', label: 'ID', type: 'number', sortable: true, hideBelow: 'xl' },
     {
       key: 'perfil',
+      hideBelow: 'sm',
       label: 'Imagen',
       type: 'custom',
       // no sortable
@@ -327,6 +328,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     { key: 'nombre', label: 'Nombre', type: 'text', sortable: true },
     {
       key: 'sku',
+      hideBelow: 'md',
       label: 'SKU',
       type: 'custom',
       sortable: true,
@@ -340,6 +342,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     },
     {
       key: 'codigosBarra',
+      hideBelow: 'lg',
       label: 'Códigos',
       type: 'custom',
       sortable: false,
@@ -387,11 +390,12 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
         );
       }
     },
-    { key: 'marca', label: 'Marca', type: 'text' },
-    { key: 'categoria', label: 'Categoría', type: 'text' },
-    { key: 'proveedor', label: 'Proveedor', type: 'text' },
+    { key: 'marca', label: 'Marca', type: 'text', hideBelow: 'xl' },
+    { key: 'categoria', label: 'Categoría', type: 'text', hideBelow: 'lg' },
+    { key: 'proveedor', label: 'Proveedor', type: 'text', hideBelow: 'xl' },
     {
       key: 'precio_costo',
+      hideBelow: 'lg',
       label: 'Precio Costo',
       type: 'custom',
       sortable: true,
@@ -431,6 +435,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     },
     /* {
       key: 'precio_base',
+      hideBelow: 'xl',
       label: 'Precio Base',
       type: 'custom',
       sortable: true,
@@ -492,6 +497,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     },
     /* {
       key: 'capacidad',
+      hideBelow: 'xl',
       label: 'Capacidad',
       type: 'custom',
       sortable: false,
@@ -532,6 +538,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     },
     {
       key: 'visible_app',
+      hideBelow: 'xl',
       label: 'Visible en App',
       type: 'custom',
       sortable: true,
@@ -548,6 +555,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     // ✅ NUEVO: Columna para mostrar si es fraccionado
     {
       key: 'es_fraccionado',
+      hideBelow: 'xl',
       label: 'Fraccionado',
       type: 'custom',
       sortable: true,
@@ -564,6 +572,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     // ✅ NUEVO: Columna para mostrar la unidad de medida
     {
       key: 'unidad',
+      hideBelow: 'lg',
       label: 'Unidad Medida',
       type: 'custom',
       sortable: false,
@@ -581,6 +590,7 @@ export const productosConfig: ModuleConfig<Producto, ProductoFormData> = {
     },
     /* {
       key: 'historial_precios',
+      hideBelow: 'xl',
       label: 'Historial',
       type: 'custom',
       hidden: true,

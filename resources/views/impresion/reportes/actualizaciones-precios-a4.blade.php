@@ -1,78 +1,66 @@
 @extends('impresion.layouts.base-a4')
 
-@section('titulo', 'Reporte de Actualizaciones de Precios')
+@section('titulo', 'Actualizaciones de precios')
 
 @section('contenido')
+{{--
+    Usa el estilo corporativo de impresion/layouts/base-a4 (encabezado, pie con paginación, tablas).
+    Sin ▲▼: Helvetica (fuente base) no tiene esos glifos; la dirección va con signo, texto y color.
+--}}
 <style>
-    body, table { font-family: "DejaVu Sans", sans-serif; }
-    .page { padding: 20px 22px; }
-    .rp-titulo { text-align: center; font-size: 16px; font-weight: bold; margin: 0 0 2px 0; }
-    .rp-subtitulo { text-align: center; font-size: 10px; color: #666; margin: 0 0 10px 0; }
-    .rp-filtros { font-size: 10px; background: #eef4fb; border-left: 3px solid #4F81BD; padding: 6px 8px; margin-bottom: 8px; }
-    .rp-resumen { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 9px; }
-    .rp-resumen td { border: 1px solid #d0d7e2; padding: 5px; text-align: center; }
-    .rp-resumen .num { font-size: 13px; font-weight: bold; display: block; }
-    table.rp-tabla { width: 100%; border-collapse: collapse; font-size: 8px; }
-    table.rp-tabla thead { display: table-header-group; }
-    table.rp-tabla th { background: #4F81BD; color: #fff; padding: 4px 2px; text-align: left; }
-    table.rp-tabla td { padding: 3px 2px; border-bottom: 1px solid #ddd; vertical-align: top; }
-    table.rp-tabla tr { page-break-inside: avoid; }
-    table.rp-tabla tbody tr:nth-child(even) { background: #f7f7f7; }
-    .der { text-align: right; }
-    .sube { color: #15803d; }
-    .baja { color: #b91c1c; }
-    .gris { color: #777; }
-    .rp-pie { margin-top: 8px; font-size: 9px; color: #666; }
+    table.rp-kpis { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    table.rp-kpis td { border: 0.5px solid #e2e8f0; padding: 5px 8px; vertical-align: top; }
+    .rp-lbl { font-size: 6.5px; font-weight: bold; letter-spacing: 0.6px; text-transform: uppercase; color: #64748b; }
+    .rp-val { font-size: 12px; font-weight: bold; color: #0f172a; margin-top: 1px; }
+    .rp-usuarios { font-size: 7.5px; color: #475569; line-height: 1.45; margin-top: 2px; }
+    table.tabla-productos td.der, table.tabla-productos th.der { text-align: right; }
+    .sube { color: #15803d; font-weight: bold; }
+    .baja { color: #b91c1c; font-weight: bold; }
+    .sub { display: block; font-size: 7px; color: #64748b; margin-top: 1px; }
+    .rp-aviso { border: 0.5px solid #fcd34d; background: #fffbeb; color: #92400e; padding: 4px 8px; margin-top: 8px; font-size: 8px; }
 </style>
 
-<p class="rp-titulo">REPORTE DE ACTUALIZACIONES DE PRECIOS</p>
-<p class="rp-subtitulo">Cambios registrados en el historial de precios</p>
-
-<div class="rp-filtros">
-    <strong>Filtros:</strong>
-    @if (empty($filtros_texto))
-        Sin filtros (todos los cambios)
-    @else
-        {{ implode(' · ', $filtros_texto) }}
-    @endif
+{{-- Filtros aplicados --}}
+<div class="documento-info">
+    <h2>ACTUALIZACIONES DE PRECIOS</h2>
+    <p><strong>Filtros:</strong> {{ empty($filtros_texto) ? 'ninguno (todos los cambios)' : implode('  ·  ', $filtros_texto) }}</p>
+    <p><strong>Generado por:</strong> {{ $usuario }} &nbsp;·&nbsp; <strong>Fecha:</strong> {{ $fecha_impresion->format('d/m/Y H:i') }} &nbsp;·&nbsp; <strong>Montos en:</strong> Bs</p>
 </div>
 
-<table class="rp-resumen">
+{{-- Indicadores --}}
+@php $prom = $estadisticas['variacion_promedio']; @endphp
+<table class="rp-kpis">
     <tr>
-        <td><span class="num">{{ $estadisticas['total_cambios'] }}</span>Cambios</td>
-        <td><span class="num">{{ $estadisticas['productos_afectados'] }}</span>Productos afectados</td>
-        <td><span class="num sube">▲ {{ $estadisticas['subidas'] }}</span>Subidas</td>
-        <td><span class="num baja">▼ {{ $estadisticas['bajadas'] }}</span>Bajadas</td>
-        <td>
-            <span class="num">
-                @if ($estadisticas['variacion_promedio'] === null)
+        <td style="width: 15%;"><div class="rp-lbl">Cambios</div><div class="rp-val">{{ number_format($estadisticas['total_cambios'], 0, ',', '.') }}</div></td>
+        <td style="width: 17%;"><div class="rp-lbl">Productos afectados</div><div class="rp-val">{{ number_format($estadisticas['productos_afectados'], 0, ',', '.') }}</div></td>
+        <td style="width: 13%;"><div class="rp-lbl">Subidas</div><div class="rp-val sube">+ {{ number_format($estadisticas['subidas'], 0, ',', '.') }}</div></td>
+        <td style="width: 13%;"><div class="rp-lbl">Bajadas</div><div class="rp-val baja">- {{ number_format($estadisticas['bajadas'], 0, ',', '.') }}</div></td>
+        <td style="width: 15%;"><div class="rp-lbl">Variación promedio</div><div class="rp-val">{{ $prom === null ? '—' : ($prom > 0 ? '+' : '') . number_format($prom, 1, ',', '.') . '%' }}</div></td>
+        <td style="width: 27%;">
+            <div class="rp-lbl">Cambios por usuario</div>
+            <div class="rp-usuarios">
+                @forelse ($estadisticas['por_usuario'] as $u)
+                    {{ $u['usuario'] }}: <strong>{{ $u['cambios'] }}</strong>@if (! $loop->last) &nbsp;·&nbsp; @endif
+                @empty
                     —
-                @else
-                    {{ $estadisticas['variacion_promedio'] > 0 ? '+' : '' }}{{ number_format($estadisticas['variacion_promedio'], 1) }}%
-                @endif
-            </span>Variación promedio
-        </td>
-        <td style="text-align: left;">
-            @forelse ($estadisticas['por_usuario'] as $u)
-                {{ $u['usuario'] }}: <strong>{{ $u['cambios'] }}</strong><br>
-            @empty
-                —
-            @endforelse
+                @endforelse
+            </div>
         </td>
     </tr>
 </table>
 
-<table class="rp-tabla">
+{{-- Detalle --}}
+<table class="tabla-productos">
     <thead>
         <tr>
-            <th style="width: 9%;">Fecha</th>
-            <th style="width: 28%;">Producto</th>
-            <th style="width: 11%;">Tipo</th>
-            <th class="der" style="width: 8%;">Anterior</th>
-            <th class="der" style="width: 8%;">Nuevo</th>
+            <th style="width: 10%;">Fecha</th>
+            <th style="width: 29%;">Producto</th>
+            <th style="width: 13%;">Tipo de precio</th>
+            <th class="der" style="width: 9%;">Anterior</th>
+            <th class="der" style="width: 9%;">Nuevo</th>
             <th class="der" style="width: 10%;">Variación</th>
-            <th style="width: 15%;">Motivo</th>
-            <th style="width: 11%;">Usuario</th>
+            <th style="width: 11%;">Motivo</th>
+            <th style="width: 9%;">Usuario</th>
         </tr>
     </thead>
     <tbody>
@@ -80,31 +68,28 @@
             @php
                 $sube = $c['valor_nuevo'] > $c['valor_anterior'];
                 $baja = $c['valor_nuevo'] < $c['valor_anterior'];
+                $fecha = $c['fecha_cambio'] ? \Carbon\Carbon::parse($c['fecha_cambio']) : null;
             @endphp
             <tr>
                 <td>
-                    @if ($c['fecha_cambio'])
-                        @php $fecha = \Carbon\Carbon::parse($c['fecha_cambio']); @endphp
-                        {{ $fecha->format('d/m/Y') }}<br><span class="gris">{{ $fecha->format('H:i') }}</span>
-                    @else
-                        —
-                    @endif
+                    @if ($fecha){{ $fecha->format('d/m/Y') }}<span class="sub">{{ $fecha->format('H:i') }}</span>@else — @endif
                 </td>
                 <td>
-                    {{ $c['producto']['nombre'] ?? '—' }}
-                    <br><span class="gris">#{{ $c['producto']['id'] ?? '' }}@if (!empty($c['producto']['sku'])) · {{ $c['producto']['sku'] }}@endif</span>
+                    <strong>{{ $c['producto']['nombre'] ?? '—' }}</strong>
+                    <span class="sub">#{{ $c['producto']['id'] ?? '' }}@if (! empty($c['producto']['sku'])) · {{ $c['producto']['sku'] }}@endif</span>
                 </td>
                 <td>
                     {{ $c['tipo_precio']['nombre'] ?? '—' }}
-                    @if ($c['unidad_medida'])<br><span class="gris">{{ $c['unidad_medida'] }}</span>@endif
-                    @if (! $c['precio_activo'])<br><span class="gris">(inactivo)</span>@endif
+                    @if ($c['unidad_medida'] || ! $c['precio_activo'])
+                        <span class="sub">{{ $c['unidad_medida'] }}{{ ! $c['precio_activo'] ? ($c['unidad_medida'] ? ' · ' : '') . 'inactivo' : '' }}</span>
+                    @endif
                 </td>
-                <td class="der gris">{{ number_format($c['valor_anterior'], 2) }}</td>
-                <td class="der"><strong>{{ number_format($c['valor_nuevo'], 2) }}</strong></td>
-                <td class="der {{ $sube ? 'sube' : ($baja ? 'baja' : 'gris') }}">
-                    {{ $sube ? '▲ +' : ($baja ? '▼ ' : '') }}{{ number_format($c['variacion'], 2) }}
+                <td class="der" style="color: #64748b;">{{ number_format($c['valor_anterior'], 2, ',', '.') }}</td>
+                <td class="der"><strong>{{ number_format($c['valor_nuevo'], 2, ',', '.') }}</strong></td>
+                <td class="der {{ $sube ? 'sube' : ($baja ? 'baja' : '') }}">
+                    {{ $sube ? '+' : '' }}{{ number_format($c['variacion'], 2, ',', '.') }}
                     @if ($c['porcentaje_cambio'] !== null)
-                        <br>{{ $c['porcentaje_cambio'] > 0 ? '+' : '' }}{{ number_format($c['porcentaje_cambio'], 1) }}%
+                        <span class="sub">{{ $c['porcentaje_cambio'] > 0 ? '+' : '' }}{{ number_format($c['porcentaje_cambio'], 1, ',', '.') }}%</span>
                     @endif
                 </td>
                 <td>{{ $c['motivo'] ?: '—' }}</td>
@@ -112,17 +97,16 @@
             </tr>
         @empty
             <tr>
-                <td colspan="8" style="text-align: center; padding: 15px;" class="gris">No hay cambios de precio con los filtros seleccionados</td>
+                <td colspan="8" style="text-align: center; padding: 15px; color: #64748b;">No hay cambios de precio con los filtros seleccionados</td>
             </tr>
         @endforelse
     </tbody>
 </table>
 
-<div class="rp-pie">
-    Montos en Bs.
-    @if ($truncado)
-        <strong>Se muestran los {{ count($cambios) }} cambios más recientes de {{ $estadisticas['total_cambios'] }}; acota los filtros o usa Exportar Excel para ver todos.</strong>
-    @endif
-    <br>Generado por {{ $usuario }} el {{ $fecha_impresion->format('d/m/Y H:i') }}
-</div>
+@if ($truncado)
+    <div class="rp-aviso">
+        Se muestran los {{ number_format(count($cambios), 0, ',', '.') }} cambios más recientes de {{ number_format($estadisticas['total_cambios'], 0, ',', '.') }}.
+        Acota los filtros o usa Excel para verlos todos.
+    </div>
+@endif
 @endsection

@@ -1,155 +1,122 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/presentation/components/ui/button';
-import { Card, CardContent } from '@/presentation/components/ui/card';
-import type { GananciasPageProps } from '@/domain/entities/reportes';
 import { useGananciasFilters } from '@/application/hooks/useGananciasFilters';
+import type { GananciasPageProps } from '@/domain/entities/reportes';
+import AppLayout from '@/layouts/app-layout';
+import { CountPill } from '@/presentation/components/bento/bento-ui';
+import { Button } from '@/presentation/components/ui/button';
+import { Head, Link, router } from '@inertiajs/react';
+import { AlertTriangle, FileText, Settings2, Sheet, Tag } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { EstadisticasCard } from './components/EstadisticasCard';
 import { FiltrosCard } from './components/FiltrosCard';
 import { GananciasTable } from './components/GananciasTable';
-import { PaginationLinks } from './components/PaginationLinks';
 
-export default function ReporteGananciasIndex({
-  ganancias,
-  estadisticas,
-  filtros,
-  tipos_precio,
-  error
-}: GananciasPageProps) {
-  const { formData, handleFilter, clearFilters, updateField, updateFields, getParams, ordenar, ALL_VALUE } = useGananciasFilters(filtros);
-  const isFirstRenderRef = useRef(true);
+const BREADCRUMBS = [
+    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Reportes', href: '#' },
+    { title: 'Ganancias', href: '#' },
+];
 
-  // ✅ Filtrado automático cuando cambian las fechas (pero no en el primer render)
-  useEffect(() => {
-    if (isFirstRenderRef.current) {
-      isFirstRenderRef.current = false;
-      return;
-    }
+export default function ReporteGananciasIndex({ ganancias, estadisticas, filtros, tipos_precio, error }: GananciasPageProps) {
+    const { formData, handleFilter, clearFilters, updateField, updateFields, getParams, ordenar, ALL_VALUE } = useGananciasFilters(filtros);
+    const isFirstRenderRef = useRef(true);
 
-    const hasDateFilters = formData.fecha_desde || formData.fecha_hasta;
-    if (hasDateFilters) {
-      handleFilter();
-    }
-  }, [formData.fecha_desde, formData.fecha_hasta]);
+    // Filtrado automático al cambiar las fechas (no en el primer render ni con el rango invertido)
+    useEffect(() => {
+        if (isFirstRenderRef.current) {
+            isFirstRenderRef.current = false;
+            return;
+        }
+        const invertido = formData.fecha_desde && formData.fecha_hasta && formData.fecha_desde > formData.fecha_hasta;
+        if ((formData.fecha_desde || formData.fecha_hasta) && !invertido) {
+            handleFilter();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [formData.fecha_desde, formData.fecha_hasta]);
 
-  // Mostrar solo los productos sin costo, manteniendo el resto de filtros
-  const handleVerSinCosto = () => {
-    updateFields({ costo: 'sin_costo' });
-    router.get('/reportes/ganancias', { ...getParams(), costo: 'sin_costo' }, { preserveState: true, preserveScroll: true });
-  };
+    // Mostrar solo los productos sin costo, manteniendo el resto de filtros
+    const handleVerSinCosto = () => {
+        updateFields({ costo: 'sin_costo' });
+        router.get('/reportes/ganancias', { ...getParams(), costo: 'sin_costo' }, { preserveState: true, preserveScroll: true });
+    };
 
-  // Excel y PDF usan los filtros y el orden aplicados en pantalla (filtros vienen del servidor, ya con el periodo por defecto)
-  const paramsAplicados = () =>
-    new URLSearchParams(
-      Object.entries(filtros).filter(([, v]) => v !== undefined && v !== null && v !== '') as [string, string][]
-    ).toString();
+    // Excel y PDF usan los filtros y el orden aplicados (vienen del servidor, con el período por defecto)
+    const paramsAplicados = () =>
+        new URLSearchParams(Object.entries(filtros).filter(([, v]) => v !== undefined && v !== null && v !== '') as [string, string][]).toString();
 
-  const handleExport = () => {
-    window.location.href = '/reportes/ganancias/export?' + paramsAplicados();
-  };
-
-  const handlePdf = () => {
-    window.open('/reportes/ganancias/pdf?' + paramsAplicados(), '_blank', 'noopener');
-  };
-
-  // Error state
-  if (error) {
-    return (
-      <AppLayout breadcrumbs={[
-        { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Reportes', href: '#' },
-        { title: 'Ganancias', href: '#' }
-      ]}>
-        <Head title="Reporte de Ganancias" />
-
-        <div className="space-y-6">
-          <div className="text-center py-12">
-            <Card className="max-w-md mx-auto border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20">
-              <CardContent className="p-6">
-                <div className="text-red-600 dark:text-red-400 mb-4">
-                  <svg className="w-12 h-12 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                  </svg>
+    if (error) {
+        return (
+            <AppLayout breadcrumbs={BREADCRUMBS}>
+                <Head title="Reporte de ganancias" />
+                <div className="flex justify-center p-4 py-12">
+                    <div className="w-full max-w-md rounded-lg border border-red-200 bg-card shadow-xs dark:border-red-900/60">
+                        <div className="flex items-start gap-3 p-4">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-600 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                                <AlertTriangle className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-semibold">Falta configurar los tipos de precio</h2>
+                                <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+                                <Button asChild size="sm" className="mt-3 h-8">
+                                    <Link href="/tipos-precio">
+                                        <Settings2 className="h-3.5 w-3.5" />
+                                        Configurar tipos de precio
+                                    </Link>
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <h3 className="text-lg font-medium text-red-800 dark:text-red-200 mb-2">Error de Configuración</h3>
-                <p className="text-red-700 dark:text-red-300 text-sm mb-4">{error}</p>
-                <Button asChild>
-                  <Link href="/tipos-precio">
-                    Configurar Tipos de Precio
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </AppLayout>
+            </AppLayout>
+        );
+    }
+
+    const sinDatos = ganancias.total === 0;
+
+    return (
+        <AppLayout breadcrumbs={BREADCRUMBS}>
+            <Head title="Reporte de ganancias" />
+
+            <div className="flex flex-col gap-3 p-4">
+                {/* Encabezado */}
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h1 className="truncate text-lg font-semibold tracking-tight">Reporte de ganancias</h1>
+                            <CountPill>{ganancias.total}</CountPill>
+                        </div>
+                        <p className="text-sm text-muted-foreground">Ventas aprobadas y facturadas, con el costo vigente a la fecha de cada venta</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* El PDF se abre en otra pestaña, listo para imprimir */}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8"
+                            disabled={sinDatos}
+                            onClick={() => window.open('/reportes/ganancias/pdf?' + paramsAplicados(), '_blank', 'noopener')}
+                        >
+                            <FileText className="h-3.5 w-3.5" />
+                            PDF
+                        </Button>
+                        <Button variant="outline" size="sm" className="h-8" disabled={sinDatos} onClick={() => (window.location.href = '/reportes/ganancias/export?' + paramsAplicados())}>
+                            <Sheet className="h-3.5 w-3.5" />
+                            Excel
+                        </Button>
+                        <Button asChild variant="outline" size="sm" className="h-8">
+                            <Link href="/reportes/precios">
+                                <Tag className="h-3.5 w-3.5" />
+                                Ver precios
+                            </Link>
+                        </Button>
+                    </div>
+                </div>
+
+                <EstadisticasCard estadisticas={estadisticas} onVerSinCosto={filtros.costo === 'sin_costo' ? undefined : handleVerSinCosto} />
+
+                <FiltrosCard formData={formData} tipos_precio={tipos_precio} ALL_VALUE={ALL_VALUE} onUpdateField={updateField} onFilter={handleFilter} onClear={clearFilters} />
+
+                <GananciasTable ganancias={ganancias} orden={formData.orden} direccion={formData.direccion} onOrdenar={ordenar} />
+            </div>
+        </AppLayout>
     );
-  }
-
-  return (
-    <AppLayout breadcrumbs={[
-      { title: 'Dashboard', href: '/dashboard' },
-      { title: 'Reportes', href: '#' },
-      { title: 'Ganancias', href: '#' }
-    ]}>
-      <Head title="Reporte de Ganancias" />
-
-      <div className="space-y-6 p-4">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Reporte de Ganancias</h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Ventas aprobadas y facturadas, con el costo vigente a la fecha de cada venta
-            </p>
-          </div>
-
-          <div className="flex gap-2">
-            <Button onClick={handlePdf} variant="outline" disabled={ganancias.total === 0}>
-              🖨 Imprimir PDF
-            </Button>
-
-            <Button onClick={handleExport} variant="outline" disabled={ganancias.total === 0}>
-              <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Exportar Excel
-            </Button>
-
-            <Button asChild variant="outline">
-              <Link href="/reportes/precios">
-                <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                </svg>
-                Ver Precios
-              </Link>
-            </Button>
-          </div>
-        </div>
-
-        {/* Estadísticas */}
-        <EstadisticasCard
-          estadisticas={estadisticas}
-          onVerSinCosto={filtros.costo === 'sin_costo' ? undefined : handleVerSinCosto}
-        />
-
-        {/* Filtros */}
-        <FiltrosCard
-          formData={formData}
-          tipos_precio={tipos_precio}
-          ALL_VALUE={ALL_VALUE}
-          onUpdateField={updateField}
-          onFilter={handleFilter}
-          onClear={clearFilters}
-        />
-
-        {/* Tabla de Ganancias */}
-        <GananciasTable ganancias={ganancias} orden={formData.orden} direccion={formData.direccion} onOrdenar={ordenar} />
-
-        {/* Paginación */}
-        <PaginationLinks links={ganancias.links} />
-      </div>
-    </AppLayout>
-  );
 }

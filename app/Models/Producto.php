@@ -124,6 +124,17 @@ class Producto extends Model
         return $this->belongsTo(Proveedor::class, 'proveedor_id');
     }
 
+    /**
+     * Proveedores del producto (N:N vía producto_proveedor). Un producto puede tener varios;
+     * el pivote indica cuál es el principal y si el vínculo está activo.
+     */
+    public function proveedores()
+    {
+        return $this->belongsToMany(Proveedor::class, 'producto_proveedor', 'producto_id', 'proveedor_id')
+            ->withPivot('es_principal', 'activo', 'codigo_proveedor', 'ultimo_precio')
+            ->withTimestamps();
+    }
+
     /** Todos los proveedores del producto, con su último precio de compra */
     public function productoProveedores()
     {

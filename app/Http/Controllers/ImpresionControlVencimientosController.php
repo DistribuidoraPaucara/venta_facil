@@ -84,7 +84,7 @@ class ImpresionControlVencimientosController extends Controller
             // Obtener información del filtro de almacén
             $almacenFiltro = null;
             if ($almacenId) {
-                $almacen = Almacen::find($almacenId);
+                $almacen = Almacen::porEmpresa()->find($almacenId);
                 $almacenFiltro = $almacen?->nombre;
             }
 

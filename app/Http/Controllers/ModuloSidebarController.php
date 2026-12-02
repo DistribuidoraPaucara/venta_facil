@@ -95,18 +95,6 @@ class ModuloSidebarController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     */
-    public function show(ModuloSidebar $moduloSidebar): Response
-    {
-        $moduloSidebar->load(['padre', 'submodulos']);
-
-        return Inertia::render('ModulosSidebar/Show', [
-            'modulo' => $moduloSidebar,
-        ]);
-    }
-
-    /**
      * Show the form for editing the specified resource.
      */
     public function edit(ModuloSidebar $moduloSidebar): Response

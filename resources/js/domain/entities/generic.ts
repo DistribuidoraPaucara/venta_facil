@@ -72,6 +72,8 @@ export interface TableColumn<T extends BaseEntity> {
   sortable?: boolean;
   searchable?: boolean;
   render?: (value: unknown, entity: T, ...extra: unknown[]) => React.ReactNode;
+  /** Oculta la columna en pantallas más angostas que este breakpoint (tabla responsiva) */
+  hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
 // Form field configuration

@@ -22,6 +22,11 @@ export interface Usuario extends BaseEntity {
     updated_at: string;
     roles: Role[];
     permissions: Permission[];
+    activo?: boolean;
+    can_access_web?: boolean;
+    can_access_mobile?: boolean;
+    /** Ruta relativa en el disco public (ej. usuarios/abc.png) */
+    foto_perfil?: string | null;
 }
 
 // =============== PAGE PROPS ===============
@@ -34,7 +39,11 @@ export interface UsersIndexPageProps {
             label: string;
             active: boolean;
         }>;
-        meta: {
+        // Paginador de Laravel: totales en la raíz (o en meta si pasa por un Resource)
+        total?: number;
+        from?: number;
+        to?: number;
+        meta?: {
             current_page: number;
             from: number;
             last_page: number;

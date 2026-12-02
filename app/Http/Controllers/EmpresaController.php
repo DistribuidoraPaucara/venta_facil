@@ -93,7 +93,13 @@ class EmpresaController extends Controller
         $q = $request->string('q');
 
         // Construir query con búsqueda por campos específicos de empresa
+        $estado = $request->string('estado')->toString();      // activo | inactivo
+        $principal = $request->string('principal')->toString(); // si | no
+
         $items = $modelClass::query()
+            ->withCount(['usuarios', 'productos', 'clientes'])
+            ->when($estado === 'activo' || $estado === 'inactivo', fn ($query) => $query->where('activo', $estado === 'activo'))
+            ->when($principal === 'si' || $principal === 'no', fn ($query) => $query->where('es_principal', $principal === 'si'))
             ->when($q, function ($query) use ($q) {
                 return $query->where(function ($subQuery) use ($q) {
                     $searchTerm = '%' . strtolower($q) . '%';
@@ -109,7 +115,7 @@ class EmpresaController extends Controller
 
         return inertia($this->getViewPath() . '/index', [
             $this->getResourceName() => $items,
-            'filters' => ['q' => $q],
+            'filters' => ['q' => $q, 'estado' => $estado, 'principal' => $principal],
         ]);
     }
 

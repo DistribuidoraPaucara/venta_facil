@@ -38,14 +38,15 @@ export const empleadosConfig: ModuleConfig<Empleado, EmpleadoFormData> = {
 
     // Table configuration
     tableColumns: [
-        { key: 'id', label: 'ID', type: 'number' },
+        { key: 'id', label: 'ID', type: 'number', hideBelow: 'lg' },
         { key: 'codigo_empleado', label: 'Código', type: 'text' },
         { key: 'nombre', label: 'Nombre Completo', type: 'text' },
-        { key: 'ci', label: 'CI', type: 'text' },
-        { key: 'telefono', label: 'Teléfono', type: 'text' },
-        { key: 'email', label: 'Email', type: 'text' },
+        { key: 'ci', label: 'CI', type: 'text', hideBelow: 'md' },
+        { key: 'telefono', label: 'Teléfono', type: 'text', hideBelow: 'sm' },
+        { key: 'email', label: 'Email', type: 'text', hideBelow: 'lg' },
         {
             key: 'user.roles',
+            hideBelow: 'md',
             label: 'Roles',
             type: 'text',
             render: (_value: unknown, entity: Empleado) => {
@@ -80,7 +81,7 @@ export const empleadosConfig: ModuleConfig<Empleado, EmpleadoFormData> = {
             }
         },
         { key: 'estado', label: 'Estado', type: 'text' },
-        { key: 'puede_acceder_sistema', label: 'Acceso Sistema', type: 'boolean' },
+        { key: 'puede_acceder_sistema', label: 'Acceso Sistema', type: 'boolean', hideBelow: 'xl' },
     ],
 
     // Form configuration

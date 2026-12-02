@@ -895,7 +895,7 @@ class EntregaService
         }
 
         // 3. Fallback: primer almacén activo
-        $almacen = \App\Models\Almacen::where('activo', true)->first();
+        $almacen = \App\Models\Almacen::porEmpresa()->where('activo', true)->first();
 
         return $almacen ? $almacen->id : 1;
     }

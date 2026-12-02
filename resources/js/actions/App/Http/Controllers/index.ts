@@ -73,6 +73,7 @@ import CodigoBarraController from './CodigoBarraController'
 import ReporteCodigosBarraController from './ReporteCodigosBarraController'
 import ReporteController from './ReporteController'
 import ReporteDiarioVentasController from './ReporteDiarioVentasController'
+import ReporteAnalisisVentasController from './ReporteAnalisisVentasController'
 import TipoPrecioController from './TipoPrecioController'
 import PrecioRangoController from './PrecioRangoController'
 import MonedaController from './MonedaController'
@@ -205,6 +206,7 @@ CodigoBarraController,
 ReporteCodigosBarraController,
 ReporteController,
 ReporteDiarioVentasController,
+ReporteAnalisisVentasController,
 TipoPrecioController,
 PrecioRangoController,
 MonedaController,

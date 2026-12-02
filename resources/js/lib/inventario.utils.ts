@@ -145,6 +145,16 @@ export function getStockStatus(
 } {
   const { cantidad, producto } = item;
 
+  // Defensa: si el producto no llegó (p. ej. pertenece a otra empresa), tratar como normal
+  if (!producto) {
+    return {
+      status: 'normal' as EstadoStock,
+      color: 'secondary',
+      icon: Package2,
+      label: ESTADO_STOCK_CONFIG.normal.label,
+    };
+  }
+
   if (producto.stock_minimo > 0 && cantidad < producto.stock_minimo) {
     return {
       status: 'bajo' as EstadoStock,

@@ -12,6 +12,16 @@ class ReporteDiarioVentasService
     /**
      * Obtener reporte diario completo
      */
+    /** APROBADO y FACTURADO: las únicas que cuentan en totales */
+    private const EFECTIVAS = [3, 4];
+    /** ANULADO y CANCELADO */
+    private const ANULADAS = [5, 6];
+
+    private function efectivas($ventas)
+    {
+        return $ventas->whereIn('estado_documento_id', self::EFECTIVAS)->values();
+    }
+
     public function generarReporteDiario(?string $fecha = null): array
     {
         $fecha = Carbon::parse($fecha ?? now())->startOfDay();
@@ -39,18 +49,25 @@ class ReporteDiarioVentasService
      */
     private function obtenerResumenGeneral(Carbon $inicio, Carbon $fin): array
     {
+        // Venta tiene scope global de empresa
         $ventas = Venta::whereBetween('created_at', [$inicio, $fin])
-            ->with('detalles.producto')
+            ->with(['detalles.producto', 'tipoPago', 'estadoDocumento'])
             ->get();
 
+        // Totales solo con ventas efectivas (APROBADO/FACTURADO); antes sumaba anuladas y borradores
+        $efectivas = $this->efectivas($ventas);
+        $anuladas = $ventas->whereIn('estado_documento_id', self::ANULADAS);
+
         return [
-            'total_ventas' => round($ventas->sum('total'), 2),
-            'cantidad_ventas' => $ventas->count(),
-            'ticket_promedio' => round($ventas->count() > 0 ? $ventas->sum('total') / $ventas->count() : 0, 2),
+            'total_ventas' => round($efectivas->sum('total'), 2),
+            'cantidad_ventas' => $efectivas->count(),
+            'ticket_promedio' => round($efectivas->count() > 0 ? $efectivas->sum('total') / $efectivas->count() : 0, 2),
+            'anuladas' => $anuladas->count(),
+            'monto_anulado' => round($anuladas->sum('total'), 2),
             'cajas_activas' => $this->contarCajasActivas($inicio, $fin),
-            'por_tipo_pago' => $this->desglosePorTipoPago($ventas),
+            'por_tipo_pago' => $this->desglosePorTipoPago($efectivas),
             'por_estado' => $this->desglosePorEstado($ventas),
-            'productos_top' => $this->obtenerProductosTop($ventas, 5),
+            'productos_top' => $this->obtenerProductosTop($efectivas, 5),
         ];
     }
 
@@ -59,15 +76,21 @@ class ReporteDiarioVentasService
      */
     private function obtenerVentasPorCaja(Carbon $inicio, Carbon $fin): Collection
     {
-        return AperturaCaja::with(['caja', 'usuario'])
+        return AperturaCaja::with(['caja', 'usuario', 'cierre'])
+            // Cajas sin empresa_id: se limita por la empresa del usuario que abrió
+            ->whereHas('usuario', fn ($q) => $q->where('empresa_id', auth()->user()?->empresa_id))
             ->whereBetween('fecha', [$inicio, $fin])
             ->orderBy('fecha', 'asc')
             ->get()
             ->map(function ($apertura) use ($inicio, $fin) {
-                // Obtener ventas del usuario en ese rango de tiempo (no por apertura_caja_id)
+                // Ventas de ESTA apertura: misma caja y usuario, entre la apertura y el cierre (o fin del día).
+                // Antes se tomaban todas las ventas del usuario en el día y se duplicaban si abría dos cajas.
+                $desde = $apertura->fecha->greaterThan($inicio) ? $apertura->fecha : $inicio;
+                $hasta = $apertura->cierre?->fecha && $apertura->cierre->fecha->lessThan($fin) ? $apertura->cierre->fecha : $fin;
                 $ventas = Venta::where('usuario_id', $apertura->user_id)
-                    ->whereBetween('created_at', [$inicio, $fin])
-                    ->with(['cliente', 'tipoPago', 'estadoDocumento', 'usuario'])
+                    ->where('caja_id', $apertura->caja_id)
+                    ->whereBetween('created_at', [$desde, $hasta])
+                    ->with(['cliente', 'tipoPago', 'estadoDocumento', 'usuario', 'detalles.producto'])
                     ->get();
 
                 return [
@@ -91,13 +114,14 @@ class ReporteDiarioVentasService
     private function obtenerDetallesPorCaja($ventasPorCaja): array
     {
         // Obtener el total máximo para identificar la caja con más ventas
-        $totalesPorCaja = $ventasPorCaja->map(fn($c) => $c['ventas']->sum('total'));
+        $totalesPorCaja = $ventasPorCaja->map(fn($c) => $this->efectivas($c['ventas'])->sum('total'));
         $maxVentas = $totalesPorCaja->max();
 
         return $ventasPorCaja->map(function ($caja) use ($maxVentas) {
             $ventas = $caja['ventas'];
-            $totalVentas = $ventas->sum('total');
-            $cantidadVentas = $ventas->count();
+            $efectivas = $this->efectivas($ventas);
+            $totalVentas = $efectivas->sum('total');
+            $cantidadVentas = $efectivas->count();
             $esMaxima = $totalVentas == $maxVentas && $maxVentas > 0;
 
             return [
@@ -111,10 +135,11 @@ class ReporteDiarioVentasService
                 'es_maxima' => $esMaxima,
                 'horario' => [
                     'apertura' => $caja['fecha_apertura']->format('H:i:s'),
-                    'cierre' => $caja['cierre'] ? $caja['cierre']->fecha_cierre->format('H:i:s') : null,
+                    // La columna del cierre es "fecha" (fecha_cierre no existe y el reporte fallaba con cajas cerradas)
+                    'cierre' => $caja['cierre']?->fecha ? $caja['cierre']->fecha->format('H:i:s') : null,
                     'estado' => $caja['cierre'] ? 'CERRADA' : 'ABIERTA',
-                    'duracion' => $caja['cierre']
-                        ? $this->calcularDuracion($caja['fecha_apertura'], $caja['cierre']->fecha_cierre)
+                    'duracion' => $caja['cierre']?->fecha
+                        ? $this->calcularDuracion($caja['fecha_apertura'], $caja['cierre']->fecha)
                         : null,
                 ],
                 'resumen' => [
@@ -123,11 +148,11 @@ class ReporteDiarioVentasService
                     'ticket_promedio' => round($cantidadVentas > 0 ? $totalVentas / $cantidadVentas : 0, 2),
                     'monto_apertura' => $caja['monto_apertura'],
                 ],
-                'por_tipo_pago' => $this->desglosePorTipoPago($ventas),
+                'por_tipo_pago' => $this->desglosePorTipoPago($efectivas),
                 'por_estado' => $this->desglosePorEstado($ventas),
-                'top_clientes' => $this->obtenerTopClientes($ventas, 5),
-                'productos_top' => $this->obtenerProductosTopPorCaja($ventas, 5),
-                'cantidad_detalles' => $cantidadVentas,
+                'top_clientes' => $this->obtenerTopClientes($efectivas, 5),
+                'productos_top' => $this->obtenerProductosTopPorCaja($efectivas, 5),
+                'cantidad_detalles' => $ventas->count(),
                 'detalles_ventas' => $this->formatearVentas($ventas),
             ];
         })->all();
@@ -217,7 +242,8 @@ class ReporteDiarioVentasService
      */
     private function contarCajasActivas(Carbon $inicio, Carbon $fin): int
     {
-        return AperturaCaja::whereBetween('fecha', [$inicio, $fin])->count();
+        return AperturaCaja::whereHas('usuario', fn ($q) => $q->where('empresa_id', auth()->user()?->empresa_id))
+            ->whereBetween('fecha', [$inicio, $fin])->count();
     }
 
     /**

@@ -166,8 +166,18 @@ class ReporteController extends Controller
             }
         }
 
+        // Exportación a PDF con los mismos filtros + estado y orden elegidos en pantalla
+        if ($request->input('exportar') === 'pdf') {
+            return $this->pdfVentasPorProducto($request, $productoId ? Producto::find($productoId) : null, $ventas, [
+                'fecha_especifica' => $fechaEspecifica,
+                'fecha_inicio' => $fechaInicio,
+                'fecha_fin' => $fechaFin,
+            ]);
+        }
+
         return Inertia::render('reportes/ventas-por-producto', [
             'productoSeleccionado' => $productoId ? Producto::find($productoId) : null,
+            'empresaNombre' => auth()->user()?->empresa?->nombre_comercial ?? auth()->user()?->empresa?->razon_social,
             'ventas' => $ventas,
             'filtros' => [
                 'producto_id' => $productoId,
@@ -177,6 +187,62 @@ class ReporteController extends Controller
             ],
             'totalProducto' => $totalProducto,
         ]);
+    }
+
+    /**
+     * PDF del reporte de ventas por producto (estilo corporativo, A4 vertical).
+     * Aplica el filtro de estado (todas|Aprobado|Anulado) y el orden por número de venta,
+     * y recalcula los totales sobre las filas exportadas (no suma anuladas si se filtran aprobadas).
+     */
+    private function pdfVentasPorProducto(Request $request, ?Producto $producto, \Illuminate\Support\Collection $ventas, array $fechas)
+    {
+        $estado = in_array($request->input('estado'), ['Aprobado', 'Anulado'], true) ? $request->input('estado') : 'todas';
+        $orden = $request->input('orden') === 'asc' ? 'asc' : 'desc';
+
+        $filas = $ventas
+            ->when($estado !== 'todas', fn ($c) => $c->where('estado', $estado))
+            ->sortBy('venta_id', SORT_REGULAR, $orden === 'desc')
+            ->values();
+
+        if ($filas->count() > 1000) {
+            ini_set('memory_limit', '1024M');
+            set_time_limit(180);
+        }
+
+        $periodo = $fechas['fecha_especifica']
+            ? \Carbon\Carbon::parse($fechas['fecha_especifica'])->format('d/m/Y')
+            : (($fechas['fecha_inicio'] && $fechas['fecha_fin'])
+                ? \Carbon\Carbon::parse($fechas['fecha_inicio'])->format('d/m/Y') . ' – ' . \Carbon\Carbon::parse($fechas['fecha_fin'])->format('d/m/Y')
+                : 'Sin filtro de fecha');
+
+        $empresa = auth()->user()?->empresa;
+        $suma = fn (string $k) => (float) $filas->sum(fn ($f) => (float) ($f[$k] ?? 0));
+
+        $html = view('pdf.reportes-ventas.ventas-por-producto', [
+            'producto' => $producto,
+            'filas' => $filas,
+            'totales' => [
+                'cantidad_vendida' => $suma('cantidad_vendida'),
+                'cantidad_devuelta' => $suma('cantidad_devuelta'),
+                'cantidad_neta' => $suma('cantidad_neta'),
+                'monto_vendido' => $suma('monto_vendido'),
+                'monto_devuelto' => $suma('monto_devuelto'),
+                'monto_neto' => $suma('monto_neto'),
+            ],
+            'meta' => [
+                'empresa' => $empresa?->nombre_comercial ?? $empresa?->razon_social,
+                'usuario' => auth()->user()?->name,
+                'generado' => now()->format('d/m/Y H:i'),
+                'periodo' => $periodo,
+                'estado' => ['todas' => 'Todas', 'Aprobado' => 'Aprobadas', 'Anulado' => 'Anuladas'][$estado],
+                'orden' => $orden === 'asc' ? 'Más antiguas primero' : 'Más recientes primero',
+                'anuladas_incluidas' => $estado === 'todas' ? $ventas->where('estado', 'Anulado')->count() : 0,
+            ],
+        ])->render();
+
+        $nombre = 'ventas_por_producto_' . ($producto?->id ?? 'sin_producto') . '_' . now()->format('Y-m-d_H-i') . '.pdf';
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)->setPaper('A4', 'portrait')->download($nombre);
     }
 
     /**

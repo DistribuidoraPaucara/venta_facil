@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::edit
- * @see app/Http/Controllers/Settings/ProfileController.php:19
+ * @see app/Http/Controllers/Settings/ProfileController.php:20
  * @route '/settings/profile'
  */
 export const edit = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::edit
- * @see app/Http/Controllers/Settings/ProfileController.php:19
+ * @see app/Http/Controllers/Settings/ProfileController.php:20
  * @route '/settings/profile'
  */
 edit.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ edit.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::edit
- * @see app/Http/Controllers/Settings/ProfileController.php:19
+ * @see app/Http/Controllers/Settings/ProfileController.php:20
  * @route '/settings/profile'
  */
 edit.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ edit.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::edit
- * @see app/Http/Controllers/Settings/ProfileController.php:19
+ * @see app/Http/Controllers/Settings/ProfileController.php:20
  * @route '/settings/profile'
  */
 edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Settings\ProfileController::edit
- * @see app/Http/Controllers/Settings/ProfileController.php:19
+ * @see app/Http/Controllers/Settings/ProfileController.php:20
  * @route '/settings/profile'
  */
     const editForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Settings\ProfileController::edit
- * @see app/Http/Controllers/Settings/ProfileController.php:19
+ * @see app/Http/Controllers/Settings/ProfileController.php:20
  * @route '/settings/profile'
  */
         editForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Settings\ProfileController::edit
- * @see app/Http/Controllers/Settings/ProfileController.php:19
+ * @see app/Http/Controllers/Settings/ProfileController.php:20
  * @route '/settings/profile'
  */
         editForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::update
- * @see app/Http/Controllers/Settings/ProfileController.php:30
+ * @see app/Http/Controllers/Settings/ProfileController.php:31
  * @route '/settings/profile'
  */
 export const update = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -94,7 +94,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::update
- * @see app/Http/Controllers/Settings/ProfileController.php:30
+ * @see app/Http/Controllers/Settings/ProfileController.php:31
  * @route '/settings/profile'
  */
 update.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ update.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::update
- * @see app/Http/Controllers/Settings/ProfileController.php:30
+ * @see app/Http/Controllers/Settings/ProfileController.php:31
  * @route '/settings/profile'
  */
 update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -113,7 +113,7 @@ update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
 
     /**
 * @see \App\Http\Controllers\Settings\ProfileController::update
- * @see app/Http/Controllers/Settings/ProfileController.php:30
+ * @see app/Http/Controllers/Settings/ProfileController.php:31
  * @route '/settings/profile'
  */
     const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -128,7 +128,7 @@ update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
 
             /**
 * @see \App\Http\Controllers\Settings\ProfileController::update
- * @see app/Http/Controllers/Settings/ProfileController.php:30
+ * @see app/Http/Controllers/Settings/ProfileController.php:31
  * @route '/settings/profile'
  */
         updateForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -144,7 +144,7 @@ update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::destroy
- * @see app/Http/Controllers/Settings/ProfileController.php:46
+ * @see app/Http/Controllers/Settings/ProfileController.php:85
  * @route '/settings/profile'
  */
 export const destroy = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -159,7 +159,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::destroy
- * @see app/Http/Controllers/Settings/ProfileController.php:46
+ * @see app/Http/Controllers/Settings/ProfileController.php:85
  * @route '/settings/profile'
  */
 destroy.url = (options?: RouteQueryOptions) => {
@@ -168,7 +168,7 @@ destroy.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\ProfileController::destroy
- * @see app/Http/Controllers/Settings/ProfileController.php:46
+ * @see app/Http/Controllers/Settings/ProfileController.php:85
  * @route '/settings/profile'
  */
 destroy.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -178,7 +178,7 @@ destroy.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
 
     /**
 * @see \App\Http\Controllers\Settings\ProfileController::destroy
- * @see app/Http/Controllers/Settings/ProfileController.php:46
+ * @see app/Http/Controllers/Settings/ProfileController.php:85
  * @route '/settings/profile'
  */
     const destroyForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -193,7 +193,7 @@ destroy.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
 
             /**
 * @see \App\Http\Controllers\Settings\ProfileController::destroy
- * @see app/Http/Controllers/Settings/ProfileController.php:46
+ * @see app/Http/Controllers/Settings/ProfileController.php:85
  * @route '/settings/profile'
  */
         destroyForm.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -207,6 +207,126 @@ destroy.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
         })
     
     destroy.form = destroyForm
-const ProfileController = { edit, update, destroy }
+/**
+* @see \App\Http\Controllers\Settings\ProfileController::updateFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:47
+ * @route '/settings/profile/foto'
+ */
+export const updateFoto = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: updateFoto.url(options),
+    method: 'post',
+})
+
+updateFoto.definition = {
+    methods: ["post"],
+    url: '/settings/profile/foto',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Settings\ProfileController::updateFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:47
+ * @route '/settings/profile/foto'
+ */
+updateFoto.url = (options?: RouteQueryOptions) => {
+    return updateFoto.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Settings\ProfileController::updateFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:47
+ * @route '/settings/profile/foto'
+ */
+updateFoto.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: updateFoto.url(options),
+    method: 'post',
+})
+
+    /**
+* @see \App\Http\Controllers\Settings\ProfileController::updateFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:47
+ * @route '/settings/profile/foto'
+ */
+    const updateFotoForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: updateFoto.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Settings\ProfileController::updateFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:47
+ * @route '/settings/profile/foto'
+ */
+        updateFotoForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: updateFoto.url(options),
+            method: 'post',
+        })
+    
+    updateFoto.form = updateFotoForm
+/**
+* @see \App\Http\Controllers\Settings\ProfileController::destroyFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:69
+ * @route '/settings/profile/foto'
+ */
+export const destroyFoto = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+    url: destroyFoto.url(options),
+    method: 'delete',
+})
+
+destroyFoto.definition = {
+    methods: ["delete"],
+    url: '/settings/profile/foto',
+} satisfies RouteDefinition<["delete"]>
+
+/**
+* @see \App\Http\Controllers\Settings\ProfileController::destroyFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:69
+ * @route '/settings/profile/foto'
+ */
+destroyFoto.url = (options?: RouteQueryOptions) => {
+    return destroyFoto.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Settings\ProfileController::destroyFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:69
+ * @route '/settings/profile/foto'
+ */
+destroyFoto.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+    url: destroyFoto.url(options),
+    method: 'delete',
+})
+
+    /**
+* @see \App\Http\Controllers\Settings\ProfileController::destroyFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:69
+ * @route '/settings/profile/foto'
+ */
+    const destroyFotoForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: destroyFoto.url({
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Settings\ProfileController::destroyFoto
+ * @see app/Http/Controllers/Settings/ProfileController.php:69
+ * @route '/settings/profile/foto'
+ */
+        destroyFotoForm.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: destroyFoto.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    destroyFoto.form = destroyFotoForm
+const ProfileController = { edit, update, destroy, updateFoto, destroyFoto }
 
 export default ProfileController

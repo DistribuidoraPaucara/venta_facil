@@ -52,14 +52,50 @@ class ImpresionVentasController extends Controller
     }
 
     /**
+     * Carga las ventas a imprimir (con relaciones livianas) respetando el orden de los IDs recibidos.
+     *
+     * @param  array<int>  $ids
+     */
+    public static function cargarVentas(array $ids): \Illuminate\Support\Collection
+    {
+        if (empty($ids)) {
+            return collect();
+        }
+
+        $porId = collect();
+        foreach (array_chunk($ids, 1000) as $lote) {
+            // union (no merge): merge renumera claves numéricas y se perdería el keyBy('id')
+            $porId = $porId->union(
+                \App\Models\Venta::with([
+                    'cliente:id,nombre',
+                    'usuario:id,name',
+                    'estadoDocumento:id,codigo,nombre',
+                    'tipoPago:id,nombre',
+                ])->whereIn('id', $lote)->get()->keyBy('id')
+            );
+        }
+
+        return collect($ids)->map(fn ($id) => $porId->get($id))->filter()->values();
+    }
+
+    /**
      * Renderizar reporte de ventas (batch)
      * Usa template específica para colecciones de ventas
      */
     public function imprimir(Request $request): Response
     {
         try {
-            $ventas = collect(session('ventas_impresion', []));
+            $ids = session('ventas_impresion_ids', []);
             $filtros = session('ventas_filtros', []);
+
+            // Reportes grandes (miles de ventas ≈ cientos de páginas) necesitan más memoria y tiempo en DomPDF.
+            // Medido: 4.074 ventas → ~640 MB y ~50 s.
+            if (count($ids) > 500) {
+                ini_set('memory_limit', '1536M');
+                set_time_limit(300);
+            }
+
+            $ventas = self::cargarVentas($ids);
 
             // Obtener empresa del usuario autenticado
             $empresa = auth()->user()->empresa ?? Empresa::first();
@@ -74,7 +110,7 @@ class ImpresionVentasController extends Controller
             $accion = $request->get('accion', 'download');
 
             // Limpiar sesión
-            session()->forget(['ventas_impresion', 'ventas_filtros']);
+            session()->forget(['ventas_impresion_ids', 'ventas_filtros']);
 
             // Mapear formato a vista específica para batch (colecciones)
             $vistaMap = [
@@ -121,7 +157,7 @@ class ImpresionVentasController extends Controller
             // Retornar PDF para visualización en navegador
             return $pdf->stream($nombreArchivo);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::error('❌ Error al imprimir reporte de ventas', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),

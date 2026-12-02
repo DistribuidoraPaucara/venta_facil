@@ -106,7 +106,7 @@ class ConfiguracionStockController extends Controller
 
         \Log::info('[ConfiguracionStock] Validación exitosa', $validated);
 
-        $almacen = Almacen::findOrFail($validated['almacen_id']);
+        $almacen = Almacen::porEmpresa()->findOrFail($validated['almacen_id']);
 
         DB::beginTransaction();
         try {

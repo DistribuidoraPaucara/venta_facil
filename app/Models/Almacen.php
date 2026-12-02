@@ -40,7 +40,8 @@ class Almacen extends Model
 
     public function scopePorEmpresa($query)
     {
-        $empresaId = auth()->user()?->empresa_id ?? app('tenant_id');
+        // app('tenant_id') solo existe si el middleware SetTenant lo registró (usuario con empresa)
+        $empresaId = auth()->user()?->empresa_id ?? (app()->bound('tenant_id') ? app('tenant_id') : null);
         if ($empresaId) {
             return $query->where('empresa_id', $empresaId);
         }

@@ -99,6 +99,14 @@ class Empresa extends Model
         return $this->hasMany(Cliente::class);
     }
 
+    /**
+     * Usuarios que pertenecen a la empresa (users.empresa_id)
+     */
+    public function usuarios()
+    {
+        return $this->hasMany(User::class);
+    }
+
     public function proveedores()
     {
         return $this->hasMany(Proveedor::class);

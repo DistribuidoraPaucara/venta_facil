@@ -1,25 +1,13 @@
-// Application Layer: Modern Generic form container with improved design
+// Application Layer: Generic form container — Enterprise Minimal + Bento + Data-Dense
 import { useGenericForm } from '@/application/hooks/use-generic-form';
-import type { BaseEntity, BaseFormData, BaseService, ModuleConfig } from '@/domain/entities/generic';
+import type { BaseEntity, BaseFormData, BaseService, FormSection, ModuleConfig } from '@/domain/entities/generic';
+import { cn } from '@/lib/utils';
+import { BentoCard } from '@/presentation/components/bento/bento-ui';
 import GenericFormFields from '@/presentation/components/generic/generic-form-fields';
+import { resolverIcono } from '@/presentation/components/modulo-icon';
 import { Button } from '@/presentation/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/presentation/components/ui/card';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/presentation/components/ui/tooltip';
 import { Head, Link } from '@inertiajs/react';
-import {
-  AlertCircle,
-  ArrowLeft,
-  Calendar,
-  CreditCard,
-  HelpCircle,
-  Image,
-  Loader2,
-  Lock,
-  MapPin,
-  RotateCcw,
-  Save,
-  User,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2, RotateCcw, Save } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 interface GenericFormContainerProps<T extends BaseEntity, F extends BaseFormData> {
@@ -31,29 +19,19 @@ interface GenericFormContainerProps<T extends BaseEntity, F extends BaseFormData
     extraData?: Record<string, unknown>;
 }
 
-// Componente para tabs verticales
-interface TabsVerticalProps<F extends BaseFormData> {
-    sections: Array<{ id: string; title: string; description?: string; icon?: string }>;
-    groupedFields: Record<string, any[]>;
+// Secciones: navegación vertical (como Ajustes) + tarjeta con los campos de la sección activa
+interface SectionsProps<F extends BaseFormData> {
+    sections: FormSection[];
+    groupedFields: Record<string, ModuleConfig<BaseEntity, F>['formFields']>;
     data: F;
     errors: Partial<Record<keyof F, string>>;
-    onChange: (key: keyof F, value: any) => void;
+    onChange: (key: keyof F, value: unknown) => void;
     disabled: boolean;
     loadOptions?: (fieldKey: string) => Promise<Array<{ value: string | number; label: string }>>;
     extraData?: Record<string, unknown>;
 }
 
-// Map icon names to lucide-react components
-const iconMap: Record<string, React.ReactNode> = {
-    User: <User className="h-4 w-4" />,
-    Lock: <Lock className="h-4 w-4" />,
-    CreditCard: <CreditCard className="h-4 w-4" />,
-    MapPin: <MapPin className="h-4 w-4" />,
-    Calendar: <Calendar className="h-4 w-4" />,
-    Image: <Image className="h-4 w-4" />,
-};
-
-function TabsVertical<F extends BaseFormData>({
+function FormSections<F extends BaseFormData>({
     sections,
     groupedFields,
     data,
@@ -62,57 +40,73 @@ function TabsVertical<F extends BaseFormData>({
     disabled,
     loadOptions,
     extraData,
-}: TabsVerticalProps<F>) {
+}: SectionsProps<F>) {
     const [activeTab, setActiveTab] = useState(sections[0]?.id || '');
 
-    return (
-        <div className="flex gap-8">
-            {/* Navigation - Vertical Tabs List */}
-            <div className="flex min-w-fit flex-col gap-2 rounded-lg border border-gray-200 bg-gradient-to-b from-gray-50 to-gray-100 p-3 shadow-sm dark:border-neutral-700 dark:from-neutral-900 dark:to-neutral-800">
-                {sections.map((section) => (
-                    <button
-                        key={section.id}
-                        type="button"
-                        onClick={() => setActiveTab(section.id)}
-                        className={`flex items-center gap-2 rounded-md border px-4 py-2.5 text-left text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                            activeTab === section.id
-                                ? 'border-primary/50 text-yellow-500 shadow-md hover:shadow-lg'
-                                : 'border-transparent text-gray-700 hover:border-gray-300 hover:bg-gray-100 dark:border-neutral-600 dark:bg-neutral-700 dark:text-gray-50 dark:hover:border-neutral-500 dark:hover:bg-neutral-600'
-                        }`}
-                    >
-                        {section.icon && iconMap[section.icon]}
-                        {section.title}
-                    </button>
-                ))}
-            </div>
+    // Errores por sección, para marcar la pestaña que necesita atención
+    const erroresPorSeccion = useMemo(() => {
+        const out: Record<string, number> = {};
+        sections.forEach((s) => {
+            out[s.id] = (groupedFields[s.id] || []).filter((f) => errors[f.key as keyof F]).length;
+        });
+        return out;
+    }, [sections, groupedFields, errors]);
 
-            {/* Content Area */}
-            <div className="flex-1">
+    // Al fallar el guardado, saltar a la primera sección con errores
+    useEffect(() => {
+        if (erroresPorSeccion[activeTab]) return;
+        const primera = sections.find((s) => erroresPorSeccion[s.id] > 0);
+        if (primera) setActiveTab(primera.id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [erroresPorSeccion]);
+
+    return (
+        <div className="grid gap-3 md:grid-cols-[200px_minmax(0,1fr)]">
+            <nav
+                className="flex gap-1 self-start overflow-x-auto md:sticky md:top-4 md:flex-col md:overflow-visible"
+                aria-label="Secciones del formulario"
+            >
+                {sections.map((section) => {
+                    const Icon = resolverIcono(section.icon);
+                    const activo = activeTab === section.id;
+                    const nErr = erroresPorSeccion[section.id] || 0;
+                    return (
+                        <button
+                            key={section.id}
+                            type="button"
+                            onClick={() => setActiveTab(section.id)}
+                            aria-current={activo ? 'true' : undefined}
+                            className={cn(
+                                'flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-left text-sm whitespace-nowrap transition-colors',
+                                activo ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                            )}
+                        >
+                            {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+                            <span className="flex-1 truncate">{section.title}</span>
+                            {nErr > 0 && (
+                                <span
+                                    className="inline-flex items-center gap-0.5 rounded bg-red-50 px-1 text-[10px] font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300"
+                                    title={`${nErr} error${nErr > 1 ? 'es' : ''}`}
+                                >
+                                    <AlertCircle className="h-2.5 w-2.5" />
+                                    {nErr}
+                                </span>
+                            )}
+                        </button>
+                    );
+                })}
+            </nav>
+
+            {/* Columna de contenido: todas las tarjetas viven aquí (BentoCard trae md:col-span-6, que rompía la grilla de 2 columnas) */}
+            <div className="min-w-0">
                 {sections.map((section) => (
-                    <div
+                    <BentoCard
                         key={section.id}
-                        className={`space-y-8 transition-opacity duration-200 ${activeTab === section.id ? 'block opacity-100' : 'hidden opacity-0'}`}
+                        title={section.title}
+                        description={section.description}
+                        icon={resolverIcono(section.icon) ?? undefined}
+                        className={activeTab === section.id ? '' : 'hidden'}
                     >
-                        {section.description && (
-                            <div className="flex items-center gap-2">
-                                <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{section.title}</h3>
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <button
-                                                type="button"
-                                                className="text-gray-400 transition-colors hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-400"
-                                            >
-                                                <HelpCircle className="h-4 w-4" />
-                                            </button>
-                                        </TooltipTrigger>
-                                        <TooltipContent className="max-w-xs">
-                                            <p>{section.description}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
-                            </div>
-                        )}
                         <GenericFormFields<F>
                             data={data}
                             errors={errors}
@@ -121,8 +115,9 @@ function TabsVertical<F extends BaseFormData>({
                             disabled={disabled}
                             loadOptions={loadOptions}
                             extraData={extraData}
+                            hideRequiredHint
                         />
-                    </div>
+                    </BentoCard>
                 ))}
             </div>
         </div>
@@ -137,26 +132,13 @@ export default function GenericFormContainer<T extends BaseEntity, F extends Bas
     loadOptions,
     extraData,
 }: GenericFormContainerProps<T, F>) {
-    // Logs para debuggear
-    console.log('===== GENERIC FORM CONTAINER DEBUG =====');
-    console.log('entity recibida:', entity);
-    console.log('initialData recibida:', initialData);
-    console.log('extraData recibida:', {
-        has_localidades: !!extraData?.localidades,
-        localidades_count: Array.isArray(extraData?.localidades) ? extraData.localidades.length : 0,
-        has_categorias: !!extraData?.categorias,
-        categorias_count: Array.isArray(extraData?.categorias) ? extraData.categorias.length : 0,
-        localidades: extraData?.localidades,
-        categorias: extraData?.categorias,
-    });
-
-    // 🆕 Aplicar valores por defecto solo en modo creación (cuando no hay entity)
+    // Aplicar valores por defecto solo en modo creación (cuando no hay entity)
     const dataWithDefaults = !entity
         ? config.formFields.reduce(
               (acc, field) => {
                   // Solo aplicar defaultValue si el campo no tiene ya un valor en initialData
                   if (field.defaultValue !== undefined && (acc[field.key] === undefined || acc[field.key] === null)) {
-                      (acc as any)[field.key] = field.defaultValue;
+                      (acc as Record<string, unknown>)[field.key as string] = field.defaultValue;
                   }
                   return acc;
               },
@@ -164,69 +146,46 @@ export default function GenericFormContainer<T extends BaseEntity, F extends Bas
           )
         : initialData;
 
-    console.log('dataWithDefaults:', dataWithDefaults);
-
     const { data, errors, processing, handleSubmit, handleFieldChange, handleReset, isEditing } = useGenericForm(entity, service, dataWithDefaults);
 
-    console.log('data del formulario (hook):', data);
-    console.log('========================================');
-
-    // 🎯 Escuchar evento de detección automática de localidad desde el mapa
+    // Escuchar evento de detección automática de localidad desde el mapa
     useEffect(() => {
         const handleLocalidadDetected = (event: Event) => {
-            const customEvent = event as CustomEvent;
-            const { localidadId } = customEvent.detail;
-
+            const { localidadId } = (event as CustomEvent).detail;
             if (localidadId) {
-                // Actualizar el campo localidad_id cuando se detecta automáticamente
                 handleFieldChange('localidad_id', localidadId);
-                console.log('🔄 Localidad seleccionada automáticamente:', localidadId);
             }
         };
 
         window.addEventListener('localidadDetected', handleLocalidadDetected);
-
-        return () => {
-            window.removeEventListener('localidadDetected', handleLocalidadDetected);
-        };
+        return () => window.removeEventListener('localidadDetected', handleLocalidadDetected);
     }, [handleFieldChange]);
 
     const pageTitle = isEditing ? `Editar ${config.singularName}` : `Nuevo ${config.singularName}`;
-    const submitButtonText = isEditing ? 'Actualizar' : 'Crear';
+    const submitButtonText = isEditing ? 'Guardar cambios' : `Crear ${config.singularName}`;
+    const totalErrores = Object.keys(errors).length;
 
-    // Verificar si hay errores
-    const hasErrors = Object.keys(errors).length > 0;
-
-    // 🆕 Agrupar campos por sección si hay formSections en la configuración
-    const shouldShowTabs = config.formSections && config.formSections.length > 0;
+    // Agrupar campos por sección si hay formSections en la configuración
+    const shouldShowTabs = !!config.formSections && config.formSections.length > 0;
 
     const groupedFields = useMemo(() => {
         if (!shouldShowTabs) return {};
 
         const groups: Record<string, typeof config.formFields> = {};
-
-        // Crear grupos para cada sección
         config.formSections?.forEach((section) => {
             groups[section.id] = [];
         });
-
-        // Agrupar campos
         config.formFields.forEach((field) => {
             const section = field.section || 'Sin sección';
-            if (!groups[section]) {
-                groups[section] = [];
-            }
+            if (!groups[section]) groups[section] = [];
             groups[section].push(field);
         });
 
         // Ordenar secciones por el orden definido en formSections
         const orderedGroups: Record<string, typeof config.formFields> = {};
         config.formSections?.forEach((section) => {
-            if (groups[section.id]) {
-                orderedGroups[section.id] = groups[section.id];
-            }
+            if (groups[section.id]) orderedGroups[section.id] = groups[section.id];
         });
-
         return orderedGroups;
     }, [config, shouldShowTabs]);
 
@@ -234,113 +193,87 @@ export default function GenericFormContainer<T extends BaseEntity, F extends Bas
         <>
             <Head title={pageTitle} />
 
-            <div className="bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 p-4 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950">
-                <div>
-                    {/* Error Alert */}
-                    {hasErrors && (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-4 duration-300 animate-in fade-in slide-in-from-top-2 dark:border-red-900/50 dark:bg-red-950/20">
-                            <div className="flex items-start gap-3">
-                                <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600 dark:text-red-400" />
-                                <div className="flex-1">
-                                    <h3 className="text-sm font-semibold text-red-900 dark:text-red-300">
-                                        Hay {Object.keys(errors).length} error{Object.keys(errors).length > 1 ? 'es' : ''} en el formulario
-                                    </h3>
-                                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">Por favor, revisa los campos marcados en rojo.</p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Form Card */}
-                    <div className="border-0 bg-yellow/95 shadow-xl ring-1 ring-gray-200/50 backdrop-blur-sm dark:bg-neutral-900/95 dark:ring-neutral-800/50 rounded-lg">
-                        <form id="generic-form" onSubmit={handleSubmit}>
-                            {/* <CardHeader className="border-b border-gray-100 pb-6 dark:border-neutral-800">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-12 w-1 rounded-full bg-primary" />
-                                    <div className="flex-1">
-                                        <CardTitle className="text-2xl font-bold text-gray-900 dark:text-white">{config.displayName}</CardTitle>
-                                        {config.description && <p className="mt-1 text-sm text-muted-foreground">{config.description}</p>}
-                                    </div>
-                                </div>
-                            </CardHeader> */}
-
-                            <div className="p-4">
-                                {processing && (
-                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                                        <span>Guardando...</span>
-                                    </div>
-                                )}
-                                {shouldShowTabs ? (
-                                    // 🆕 Tabs verticales con navegación fuera del formulario
-                                    <TabsVertical
-                                        sections={config.formSections!}
-                                        groupedFields={groupedFields}
-                                        data={data}
-                                        errors={errors as Partial<Record<keyof F, string>>}
-                                        onChange={handleFieldChange}
-                                        disabled={processing}
-                                        loadOptions={loadOptions}
-                                        extraData={extraData}
-                                    />
-                                ) : (
-                                    // Renderizar sin Tabs (compatibilidad hacia atrás)
-                                    <div className="space-y-8">
-                                        <GenericFormFields<F>
-                                            data={data}
-                                            errors={errors as Partial<Record<keyof F, string>>}
-                                            fields={config.formFields}
-                                            onChange={handleFieldChange}
-                                            disabled={processing}
-                                            loadOptions={loadOptions}
-                                            extraData={extraData}
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                        </form>
+            <form id="generic-form" onSubmit={handleSubmit} className="flex flex-col gap-3 p-4">
+                {/* Encabezado */}
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+                    <div className="min-w-0">
+                        <h1 className="truncate text-lg font-semibold tracking-tight">{pageTitle}</h1>
+                        <p className="text-sm text-muted-foreground">{config.displayName}</p>
                     </div>
+                    <Button asChild variant="outline" size="sm">
+                        <Link href={service.indexUrl()}>
+                            <ArrowLeft className="h-4 w-4" />
+                            Volver
+                        </Link>
+                    </Button>
+                </div>
 
-                    {/* Floating Action Buttons */}
-                    <div className="pointer-events-none fixed right-8 bottom-8 z-40 flex flex-col items-center gap-4">
-                        {/* Clean Button (Secondary FAB) */}
+                {/* Resumen de errores */}
+                {totalErrores > 0 && (
+                    <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 dark:border-red-900/60 dark:bg-red-950/30"
+                    >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                        <div className="text-xs">
+                            <p className="font-medium text-red-800 dark:text-red-300">
+                                Hay {totalErrores} error{totalErrores > 1 ? 'es' : ''} en el formulario
+                            </p>
+                            <p className="text-red-700 dark:text-red-400">Revisa los campos marcados en rojo.</p>
+                        </div>
+                    </div>
+                )}
+
+                {shouldShowTabs ? (
+                    <FormSections<F>
+                        sections={config.formSections!}
+                        groupedFields={groupedFields as SectionsProps<F>['groupedFields']}
+                        data={data}
+                        errors={errors as Partial<Record<keyof F, string>>}
+                        onChange={handleFieldChange}
+                        disabled={processing}
+                        loadOptions={loadOptions}
+                        extraData={extraData}
+                    />
+                ) : (
+                    <BentoCard title={`Datos del ${config.singularName}`} description={config.description}>
+                        <GenericFormFields<F>
+                            data={data}
+                            errors={errors as Partial<Record<keyof F, string>>}
+                            fields={config.formFields}
+                            onChange={handleFieldChange}
+                            disabled={processing}
+                            loadOptions={loadOptions}
+                            extraData={extraData}
+                            hideRequiredHint
+                        />
+                    </BentoCard>
+                )}
+
+                {/* Barra de acciones fija */}
+                <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-lg border bg-background/90 px-4 py-2.5 shadow-xs backdrop-blur">
+                    <p className="hidden text-[11px] text-muted-foreground sm:block">
+                        <span className="text-red-600 dark:text-red-400">*</span> Campos obligatorios
+                    </p>
+                    <div className="ml-auto flex items-center gap-2">
                         <Button
                             type="button"
-                            variant="outline"
-                            size="lg"
+                            variant="ghost"
+                            size="sm"
                             onClick={handleReset}
                             disabled={processing}
-                            title="Limpiar formulario"
-                            className="pointer-events-auto h-12 w-12 rounded-full border-2 p-0 shadow-lg transition-all duration-200 hover:scale-110 hover:shadow-xl"
+                            title="Volver a los valores iniciales"
                         >
-                            <RotateCcw className="h-5 w-5" />
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Restablecer</span>
                         </Button>
-
-                        {/* Save/Submit Button (Primary FAB) */}
-                        <Button
-                            type="submit"
-                            form="generic-form"
-                            disabled={processing}
-                            size="lg"
-                            title={submitButtonText}
-                            className="pointer-events-auto flex h-16 w-16 items-center justify-center gap-2 rounded-full bg-primary p-0 shadow-2xl transition-all duration-200 hover:scale-110 hover:bg-primary/90 hover:shadow-2xl"
-                        >
-                            {processing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Save className="h-6 w-6" />}
+                        <Button type="submit" size="sm" disabled={processing}>
+                            {processing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                            {processing ? 'Guardando…' : submitButtonText}
                         </Button>
                     </div>
-
-                    {/* Back to List Link */}
-                    {/* <div className="flex justify-center">
-                        <Link
-                            href={service.indexUrl()}
-                            className="flex items-center gap-2 text-sm text-muted-foreground transition-colors duration-200 hover:text-primary"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                            Volver al listado de {config.pluralName}
-                        </Link>
-                    </div> */}
                 </div>
-            </div>
+            </form>
         </>
     );
 }

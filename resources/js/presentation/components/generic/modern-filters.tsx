@@ -1,9 +1,9 @@
-// Modern Filters Component for Generic Tables
-import React, { useRef, useEffect, useCallback } from 'react';
+// Modern Filters — Enterprise Minimal + Data-Dense (búsqueda, filtros avanzados y chips removibles)
+import React, { useCallback } from 'react';
 import { Button } from '@/presentation/components/ui/button';
 import { Input } from '@/presentation/components/ui/input';
 import { Label } from '@/presentation/components/ui/label';
-import { Filter, RotateCcw, Search, X } from 'lucide-react';
+import { Filter, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import SearchSelect from '@/presentation/components/ui/search-select';
 import { useEntitySelect } from '@/presentation/hooks/use-search-select';
@@ -70,11 +70,6 @@ export default function ModernFilters({
 
     // ✅ Ejecutar búsqueda al presionar Enter o al hacer click en el botón
     const handleSearchSubmit = useCallback(() => {
-        console.log('🔍 [ModernFilters] Búsqueda manual:', {
-            query: searchQuery,
-            filtros_activos: Object.keys(filters).filter(k => filters[k] && k !== 'order_by' && k !== 'order_dir')
-        });
-
         const filtrosParaBusqueda = {
             ...Object.fromEntries(
                 Object.entries(filters).filter(([key, value]) =>
@@ -108,19 +103,6 @@ export default function ModernFilters({
         onResetFilters();
     }, [onResetFilters]);
 
-    const busquedaRapida = (e: React.FormEvent) => {
-        e.preventDefault();
-        const filtrosParaBusqueda = {
-            ...Object.fromEntries(
-                Object.entries(filters).filter(([key, value]) =>
-                    key !== 'q' && value !== '' && value != null
-                )
-            ),
-            q: searchQuery
-        };
-        onApplyFilters(filtrosParaBusqueda);
-    };
-
     const hayFiltrosActivos = Object.values({ ...filters, q: searchQuery }).some(value =>
         value !== '' && value != null
     );
@@ -129,6 +111,21 @@ export default function ModernFilters({
     const contadorFiltrosActivos = Object.entries(filters).filter(([key, value]) =>
         key !== 'q' && key !== 'order_by' && key !== 'order_dir' && value !== '' && value != null
     ).length;
+
+    // Quitar un filtro activo (chip) y volver a buscar
+    const quitarFiltro = (key: string) => {
+        // Parte de los filtros ya aplicados (no de cambios sin aplicar en el panel)
+        const next: Filters = { ...currentFilters };
+        delete next[key];
+        let q = String(currentFilters.q || '');
+        if (key === 'q') {
+            q = '';
+            setSearchQuery('');
+        }
+        delete next.q;
+        setFilters(next);
+        onApplyFilters(Object.fromEntries(Object.entries({ ...next, q }).filter(([, v]) => v !== '' && v != null)));
+    };
 
     const renderFilterField = (field: FilterField) => {
         const value = filters[field.key];
@@ -159,8 +156,8 @@ export default function ModernFilters({
                     }
 
                     return (
-                        <div key={field.key}>
-                            <Label htmlFor={fieldId} className="text-sm font-medium">
+                        <div key={field.key} className="grid gap-1.5">
+                            <Label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
                                 {field.label}
                             </Label>
                             <SearchSelect
@@ -178,8 +175,8 @@ export default function ModernFilters({
 
                 // Standard Select for other cases
                 return (
-                    <div key={field.key}>
-                        <Label htmlFor={fieldId} className="text-sm font-medium">
+                    <div key={field.key} className="grid gap-1.5">
+                        <Label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
                             {field.label}
                         </Label>
                         <SearchSelect
@@ -206,8 +203,8 @@ export default function ModernFilters({
 
             case 'boolean': {
                 return (
-                    <div key={field.key}>
-                        <Label htmlFor={fieldId} className="text-sm font-medium">
+                    <div key={field.key} className="grid gap-1.5">
+                        <Label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
                             {field.label}
                         </Label>
                         <SearchSelect
@@ -229,8 +226,8 @@ export default function ModernFilters({
             case 'text':
             case 'number': {
                 return (
-                    <div key={field.key}>
-                        <Label htmlFor={fieldId} className="text-sm font-medium">
+                    <div key={field.key} className="grid gap-1.5">
+                        <Label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
                             {field.label}
                         </Label>
                         <Input
@@ -247,8 +244,8 @@ export default function ModernFilters({
 
             case 'date': {
                 return (
-                    <div key={field.key}>
-                        <Label htmlFor={fieldId} className="text-sm font-medium">
+                    <div key={field.key} className="grid gap-1.5">
+                        <Label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
                             {field.label}
                         </Label>
                         <Input
@@ -273,40 +270,53 @@ export default function ModernFilters({
         { value: 'id', label: 'ID' },
     ];
 
+    const chips: { key: string; label: string; value: string }[] = [];
+    // Chips = filtros aplicados en el servidor (currentFilters)
+    if (currentFilters.q) chips.push({ key: 'q', label: 'Búsqueda', value: String(currentFilters.q) });
+    Object.entries(currentFilters).forEach(([key, value]) => {
+        if (value === undefined || value === null || value === '' || key === 'q' || key === 'order_by' || key === 'order_dir') return;
+        const field = config.filters.find((f) => f.key === key);
+        if (!field) return;
+        let displayValue = String(value);
+        if (field.type === 'select' && field.extraDataKey) {
+            const options = extraData?.[field.extraDataKey] as { id: number; nombre: string }[] | undefined;
+            displayValue = options?.find((opt) => opt.id === Number(value))?.nombre || displayValue;
+        } else if (field.type === 'select' && field.options) {
+            displayValue = field.options.find((o) => String(o.value) === String(value))?.label ?? displayValue;
+        } else if (field.type === 'boolean') {
+            displayValue = field.options?.find((o) => String(o.value) === String(value))?.label ?? (value === '1' ? 'Activos' : 'Inactivos');
+        }
+        chips.push({ key, label: field.label, value: displayValue });
+    });
+
     return (
-        <div className={cn('bg-gradient-to-br from-white to-gray-50/50 dark:from-gray-800 dark:to-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-xl p-2 space-y-2 shadow-sm', className)}>
-            {/* Búsqueda manual */}
-            <div className="flex gap-2">
-                <div className="flex-1">
-                    <div className="relative group">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-slate-500 h-4 w-4 transition-colors" />
-                        <Input
-                            type="text"
-                            placeholder="Escribe y presiona Enter para buscar..."
-                            value={searchQuery}
-                            onChange={e => handleSearchChange(e.target.value)}
-                            onKeyDown={handleSearchKeyDown}
-                            className="pl-10 pr-10 border-gray-300 dark:border-gray-600 focus:border-slate-500 dark:focus:border-slate-400 focus:ring-2 focus:ring-slate-500/20 transition-all"
-                        />
-                        {searchQuery && (
-                            <button
-                                type="button"
-                                onClick={() => handleSearchChange('')}
-                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        )}
-                    </div>
+        <div className={cn('rounded-lg border bg-card shadow-xs', className)}>
+            {/* Barra de búsqueda */}
+            <div className="flex flex-wrap items-center gap-2 p-2">
+                <div className="relative min-w-48 flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        type="text"
+                        placeholder="Buscar… (Enter)"
+                        value={searchQuery}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        onKeyDown={handleSearchKeyDown}
+                        className="h-8 pr-8 pl-8 text-sm"
+                        aria-label="Buscar"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => handleSearchChange('')}
+                            className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                            aria-label="Borrar texto"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                        </button>
+                    )}
                 </div>
-                <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleSearchSubmit}
-                    className="bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 text-white shadow-md transition-all duration-200"
-                    title="Ejecutar búsqueda"
-                >
-                    <Search className="h-4 w-4 mr-1" />
+                <Button type="button" size="sm" onClick={handleSearchSubmit} className="h-8">
+                    <Search className="h-3.5 w-3.5" />
                     Buscar
                 </Button>
                 <Button
@@ -314,33 +324,20 @@ export default function ModernFilters({
                     variant="outline"
                     size="sm"
                     onClick={() => setMostrarFiltrosAvanzados(!mostrarFiltrosAvanzados)}
-                    className={cn(
-                        'relative transition-all duration-200',
-                        mostrarFiltrosAvanzados
-                            ? 'bg-gradient-to-r from-slate-50 to-slate-50 dark:from-slate-900/30 dark:to-slate-900/30 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 shadow-md'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                    )}
+                    aria-expanded={mostrarFiltrosAvanzados}
+                    className={cn('h-8', mostrarFiltrosAvanzados && 'bg-muted')}
                 >
-                    <Filter className={cn(
-                        "h-4 w-4 mr-2 transition-transform duration-200",
-                        mostrarFiltrosAvanzados && "rotate-180"
-                    )} />
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
                     Filtros
                     {contadorFiltrosActivos > 0 && (
-                        <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-gradient-to-br from-slate-500 to-slate-600 rounded-full shadow-lg animate-pulse">
+                        <span className="ml-0.5 rounded bg-primary px-1.5 font-mono text-[10px] leading-4 text-primary-foreground tabular-nums">
                             {contadorFiltrosActivos}
                         </span>
                     )}
                 </Button>
                 {hayFiltrosActivos && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={limpiarFiltros}
-                        className="hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 dark:hover:text-red-300 hover:border-red-300 dark:hover:border-red-600 transition-all duration-200"
-                    >
-                        <RotateCcw className="h-4 w-4 mr-2" />
+                    <Button type="button" variant="ghost" size="sm" onClick={limpiarFiltros} className="h-8 text-muted-foreground">
+                        <RotateCcw className="h-3.5 w-3.5" />
                         Limpiar
                     </Button>
                 )}
@@ -348,15 +345,11 @@ export default function ModernFilters({
 
             {/* Filtros avanzados */}
             {mostrarFiltrosAvanzados && (
-                <div className="border-t border-gray-200 dark:border-gray-700 pt-2 space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {config.filters.map(field => renderFilterField(field))}
-                    </div>
-
-                    {/* Ordenamiento */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <Label htmlFor="sort_by" className="text-sm font-medium">
+                <div className="space-y-3 border-t p-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {config.filters.map((field) => renderFilterField(field))}
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="sort_by" className="text-xs font-medium text-muted-foreground">
                                 Ordenar por
                             </Label>
                             <SearchSelect
@@ -364,13 +357,12 @@ export default function ModernFilters({
                                 placeholder="Campo de ordenamiento"
                                 value={String(filters.order_by || opcionesOrden[0]?.value || 'id')}
                                 options={opcionesOrden}
-                                onChange={value => handleFilterChange('order_by', String(value))}
+                                onChange={(value) => handleFilterChange('order_by', String(value))}
                                 allowClear={false}
                             />
                         </div>
-
-                        <div>
-                            <Label htmlFor="sort_dir" className="text-sm font-medium">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="sort_dir" className="text-xs font-medium text-muted-foreground">
                                 Dirección
                             </Label>
                             <SearchSelect
@@ -381,90 +373,41 @@ export default function ModernFilters({
                                     { value: 'asc', label: 'Ascendente' },
                                     { value: 'desc', label: 'Descendente' },
                                 ]}
-                                onChange={value => handleFilterChange('order_dir', String(value))}
+                                onChange={(value) => handleFilterChange('order_dir', String(value))}
                                 allowClear={false}
                             />
                         </div>
                     </div>
-
-                    {/* Botones de acción */}
-                    <div className="flex justify-end gap-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setMostrarFiltrosAvanzados(false)}
-                            className="hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                        >
-                            <X className="h-4 w-4 mr-2" />
+                    <div className="flex justify-end gap-2 border-t pt-3">
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setMostrarFiltrosAvanzados(false)}>
                             Cerrar
                         </Button>
-                        <Button
-                            type="button"
-                            onClick={aplicarFiltros}
-                            size="sm"
-                            className="bg-gradient-to-r from-slate-600 to-slate-600 hover:from-slate-700 hover:to-slate-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
-                        >
-                            <Filter className="h-4 w-4 mr-2" />
-                            Aplicar Filtros
+                        <Button type="button" size="sm" onClick={aplicarFiltros}>
+                            <Filter className="h-3.5 w-3.5" />
+                            Aplicar filtros
                         </Button>
                     </div>
                 </div>
             )}
 
-            {/* Indicadores de filtros activos */}
-            {hayFiltrosActivos && !mostrarFiltrosAvanzados && (
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400">
-                        <Filter className="h-3.5 w-3.5" />
-                        Activos:
-                    </div>
-                    {searchQuery && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-slate-100 to-slate-200 text-slate-800 dark:from-slate-900/40 dark:to-slate-800/40 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-sm">
-                            <Search className="h-3 w-3" />
-                            <span className="font-semibold">Búsqueda:</span>
-                            <span className="font-normal">{searchQuery}</span>
-                        </span>
-                    )}
-                    {Object.entries(filters).map(([key, value]) => {
-                        if (value === undefined || value === null || value === '' || key === 'order_by' || key === 'order_dir') return null;
-                        const field = config.filters.find(f => f.key === key);
-                        if (!field) return null;
-
-                        let displayValue = String(value);
-                        let badgeColor = 'from-emerald-100 to-emerald-200 text-emerald-800 border-emerald-300 dark:from-emerald-900/40 dark:to-emerald-800/40 dark:text-emerald-200 dark:border-emerald-700';
-
-                        // Mostrar nombres en lugar de IDs para selects
-                        if (field.type === 'select' && field.extraDataKey) {
-                            const options = extraData?.[field.extraDataKey] as { id: number; nombre: string }[];
-                            const option = options?.find(opt => opt.id === Number(value));
-                            displayValue = option?.nombre || displayValue;
-                            badgeColor = 'from-purple-100 to-purple-200 text-purple-800 border-purple-300 dark:from-purple-900/40 dark:to-purple-800/40 dark:text-purple-200 dark:border-purple-700';
-                        } else if (field.type === 'boolean') {
-                            displayValue = field.options?.find(o => String(o.value) === String(value))?.label
-                                ?? (value === '1' ? 'Activos' : 'Inactivos');
-                            badgeColor = value === '1'
-                                ? 'from-green-100 to-green-200 text-green-800 border-green-300 dark:from-green-900/40 dark:to-green-800/40 dark:text-green-200 dark:border-green-700'
-                                : 'from-red-100 to-red-200 text-red-800 border-red-300 dark:from-red-900/40 dark:to-red-800/40 dark:text-red-200 dark:border-red-700';
-                        } else if (field.type === 'date') {
-                            badgeColor = 'from-amber-100 to-amber-200 text-amber-800 border-amber-300 dark:from-amber-900/40 dark:to-amber-800/40 dark:text-amber-200 dark:border-amber-700';
-                        } else if (field.type === 'number') {
-                            badgeColor = 'from-cyan-100 to-cyan-200 text-cyan-800 border-cyan-300 dark:from-cyan-900/40 dark:to-cyan-800/40 dark:text-cyan-200 dark:border-cyan-700';
-                        }
-
-                        return (
-                            <span
-                                key={key}
-                                className={cn(
-                                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r border shadow-sm transition-all hover:shadow-md",
-                                    badgeColor
-                                )}
+            {/* Filtros activos (removibles) */}
+            {chips.length > 0 && !mostrarFiltrosAvanzados && (
+                <div className="flex flex-wrap items-center gap-1.5 border-t px-2 py-1.5">
+                    <span className="text-[11px] font-medium text-muted-foreground">Activos:</span>
+                    {chips.map((chip) => (
+                        <span key={chip.key} className="inline-flex items-center gap-1 rounded-md border bg-muted/50 py-0.5 pr-0.5 pl-2 text-[11px]">
+                            <span className="text-muted-foreground">{chip.label}:</span>
+                            <span className="font-medium">{chip.value}</span>
+                            <button
+                                type="button"
+                                onClick={() => quitarFiltro(chip.key)}
+                                className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                aria-label={`Quitar filtro ${chip.label}`}
                             >
-                                <span className="font-semibold">{field.label}:</span>
-                                <span className="font-normal">{displayValue}</span>
-                            </span>
-                        );
-                    })}
+                                <X className="h-3 w-3" />
+                            </button>
+                        </span>
+                    ))}
                 </div>
             )}
         </div>

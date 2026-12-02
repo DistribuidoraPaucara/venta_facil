@@ -22,7 +22,7 @@ class InventarioInicialController extends Controller
     public function index()
     {
         // Obtener almacenes activos
-        $almacenes = Almacen::where('activo', true)
+        $almacenes = Almacen::porEmpresa()->where('activo', true)
             ->select('id', 'nombre')
             ->orderBy('nombre')
             ->get();
@@ -306,7 +306,7 @@ class InventarioInicialController extends Controller
         }
 
         // Obtener almacenes activos
-        $almacenes = Almacen::where('activo', true)->get();
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->get();
 
         // Crear items para cada producto/almacén, cargando stock existente
         $items = [];
@@ -648,7 +648,7 @@ class InventarioInicialController extends Controller
         }
 
         // Obtener almacenes activos
-        $almacenes = Almacen::where('activo', true)->get();
+        $almacenes = Almacen::porEmpresa()->where('activo', true)->get();
 
         // Agregar productos al borrador con stock actual
         $productosIds = is_array($productosArray)

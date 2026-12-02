@@ -32,6 +32,10 @@ export interface Empresa extends BaseEntity {
   permite_productos_produccion?: boolean;
   created_at?: string;
   updated_at?: string;
+  // Conteos (withCount) en el listado
+  usuarios_count?: number;
+  productos_count?: number;
+  clientes_count?: number;
 }
 
 export interface EmpresaFormData extends BaseFormData {

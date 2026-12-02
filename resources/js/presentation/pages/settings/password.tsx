@@ -1,21 +1,26 @@
-import InputError from '@/presentation/components/input-error';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
-import { Transition } from '@headlessui/react';
 import { Form, Head } from '@inertiajs/react';
+import { KeyRound, ShieldCheck } from 'lucide-react';
 import { useRef } from 'react';
 
-import HeadingSmall from '@/presentation/components/heading-small';
+import { BentoCard, BentoGrid, CardActions, Field, denseInput } from '@/presentation/components/bento/bento-ui';
 import { Button } from '@/presentation/components/ui/button';
 import { Input } from '@/presentation/components/ui/input';
-import { Label } from '@/presentation/components/ui/label';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Configuración de contraseña',
         href: '/settings/password',
     },
+];
+
+const recomendaciones = [
+    'Mínimo 8 caracteres (obligatorio); mejor 12 o más',
+    'Combina mayúsculas, minúsculas, números y símbolos',
+    'No reutilices contraseñas de otros servicios',
+    'Evita datos personales (nombre, fecha, CI)',
 ];
 
 export default function Password() {
@@ -27,94 +32,56 @@ export default function Password() {
             <Head title="Configuración de contraseña" />
 
             <SettingsLayout>
-                <div className="space-y-6">
-                    <HeadingSmall title="Actualizar contraseña" description="Asegúrate de usar una contraseña larga y aleatoria para mantener tu cuenta segura" />
+                <BentoGrid>
+                    <BentoCard title="Actualizar contraseña" icon={KeyRound} className="md:col-span-4">
+                        <Form
+                            method="PUT"
+                            action="/settings/password"
+                            options={{ preserveScroll: true }}
+                            resetOnError={['password', 'password_confirmation', 'current_password']}
+                            resetOnSuccess
+                            onError={(errors) => {
+                                if (errors.password) passwordInput.current?.focus();
+                                if (errors.current_password) currentPasswordInput.current?.focus();
+                            }}
+                            className="grid gap-3"
+                        >
+                            {({ errors, processing, recentlySuccessful }) => (
+                                <>
+                                    <Field label="Contraseña actual" htmlFor="current_password" error={errors.current_password}>
+                                        <Input id="current_password" ref={currentPasswordInput} name="current_password" type="password" className={denseInput} autoComplete="current-password" />
+                                    </Field>
 
-                    <Form
-                        method="PUT"
-                        action="/settings/password"
-                        options={{
-                            preserveScroll: true,
-                        }}
-                        resetOnError={['password', 'password_confirmation', 'current_password']}
-                        resetOnSuccess
-                        onError={(errors) => {
-                            if (errors.password) {
-                                passwordInput.current?.focus();
-                            }
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Field label="Nueva contraseña" htmlFor="password" error={errors.password}>
+                                            <Input id="password" ref={passwordInput} name="password" type="password" className={denseInput} autoComplete="new-password" />
+                                        </Field>
+                                        <Field label="Confirmar contraseña" htmlFor="password_confirmation" error={errors.password_confirmation}>
+                                            <Input id="password_confirmation" name="password_confirmation" type="password" className={denseInput} autoComplete="new-password" />
+                                        </Field>
+                                    </div>
 
-                            if (errors.current_password) {
-                                currentPasswordInput.current?.focus();
-                            }
-                        }}
-                        className="space-y-6"
-                    >
-                        {({ errors, processing, recentlySuccessful }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="current_password">Contraseña actual</Label>
+                                    <CardActions saved={recentlySuccessful} savedLabel="Contraseña actualizada">
+                                        <Button size="sm" disabled={processing}>
+                                            Guardar contraseña
+                                        </Button>
+                                    </CardActions>
+                                </>
+                            )}
+                        </Form>
+                    </BentoCard>
 
-                                    <Input
-                                        id="current_password"
-                                        ref={currentPasswordInput}
-                                        name="current_password"
-                                        type="password"
-                                        className="mt-1 block w-full"
-                                        autoComplete="current-password"
-                                        placeholder="Contraseña actual"
-                                    />
-
-                                    <InputError message={errors.current_password} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="password">Nueva contraseña</Label>
-
-                                    <Input
-                                        id="password"
-                                        ref={passwordInput}
-                                        name="password"
-                                        type="password"
-                                        className="mt-1 block w-full"
-                                        autoComplete="new-password"
-                                        placeholder="Nueva contraseña"
-                                    />
-
-                                    <InputError message={errors.password} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="password_confirmation">Confirmar contraseña</Label>
-
-                                    <Input
-                                        id="password_confirmation"
-                                        name="password_confirmation"
-                                        type="password"
-                                        className="mt-1 block w-full"
-                                        autoComplete="new-password"
-                                        placeholder="Confirmar contraseña"
-                                    />
-
-                                    <InputError message={errors.password_confirmation} />
-                                </div>
-
-                                <div className="flex items-center gap-4">
-                                    <Button disabled={processing}>Guardar contraseña</Button>
-
-                                    <Transition
-                                        show={recentlySuccessful}
-                                        enter="transition ease-in-out"
-                                        enterFrom="opacity-0"
-                                        leave="transition ease-in-out"
-                                        leaveTo="opacity-0"
-                                    >
-                                        <p className="text-sm text-neutral-600">Guardado</p>
-                                    </Transition>
-                                </div>
-                            </>
-                        )}
-                    </Form>
-                </div>
+                    <BentoCard title="Recomendaciones" icon={ShieldCheck} className="md:col-span-2">
+                        <ul className="space-y-2 text-xs text-muted-foreground">
+                            {recomendaciones.map((r) => (
+                                <li key={r} className="flex gap-2">
+                                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
+                                    {r}
+                                </li>
+                            ))}
+                        </ul>
+                    </BentoCard>
+                </BentoGrid>
             </SettingsLayout>
         </AppLayout>
     );

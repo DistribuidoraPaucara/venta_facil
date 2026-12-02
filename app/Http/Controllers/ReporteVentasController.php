@@ -100,6 +100,7 @@ class ReporteVentasController extends Controller
                     'error' => $reporteProductos['error'] ?? 'Desconocido',
                 ]);
                 return Inertia::render('ventas/reporte-productos-vendidos', [
+                'empresaNombre' => auth()->user()?->empresa?->nombre_comercial ?? auth()->user()?->empresa?->razon_social,
                     'productos' => [],
                     'totales' => ['cantidad_productos' => 0, 'cantidad_total_vendida' => 0, 'total_venta_general' => 0],
                     'ventas' => [],
@@ -261,6 +262,7 @@ class ReporteVentasController extends Controller
             ];
 
             return Inertia::render('ventas/reporte-productos-vendidos', [
+                'empresaNombre' => auth()->user()?->empresa?->nombre_comercial ?? auth()->user()?->empresa?->razon_social,
                 'productos' => $productos,
                 'totales' => $totales,
                 'ventas' => $ventas,
@@ -278,6 +280,7 @@ class ReporteVentasController extends Controller
                 'trace' => $e->getTraceAsString(),
             ]);
             return Inertia::render('ventas/reporte-productos-vendidos', [
+                'empresaNombre' => auth()->user()?->empresa?->nombre_comercial ?? auth()->user()?->empresa?->razon_social,
                 'productos' => [],
                 'totales' => [
                     'cantidad_productos' => 0,
@@ -297,216 +300,44 @@ class ReporteVentasController extends Controller
      * Ranking de clientes por ventas aprobadas/anuladas y productos
      * GET /reportes/ventas/ranking-clientes
      */
-    public function rankingClientes(Request $request): InertiaResponse
+    public function rankingClientes(Request $request)
     {
+        $categoriasClientes = \App\Models\CategoriaCliente::orderBy('nombre')->get(['id', 'nombre']);
+
         try {
-            $user = auth()->user();
-            $limite = $request->integer('limite', 20);
-            $categoriaClienteId = $request->integer('categoria_cliente_id', null);
+            $filtros = $this->filtrosRankingClientes($request);
+            $datos = $this->calcularRankingClientes($filtros);
 
-            // ✅ NUEVO (2026-03-03): Validar fechas - default mes actual (día 1 al hoy)
-            $fechaDesde = $request->filled('fecha_desde')
-                ? $request->date('fecha_desde')
-                : now()->startOfMonth();  // Primer día del mes actual
-            $fechaHasta = $request->filled('fecha_hasta')
-                ? $request->date('fecha_hasta')
-                : now();  // Hoy
+            // Exportación a PDF con los mismos filtros
+            if ($request->input('exportar') === 'pdf') {
+                $empresa = auth()->user()?->empresa;
+                $html = view('pdf.reportes-ventas.ranking-clientes', [
+                    'datos' => $datos,
+                    'filtros' => $filtros,
+                    'categoria' => $filtros['categoria_cliente_id'] ? $categoriasClientes->firstWhere('id', $filtros['categoria_cliente_id'])?->nombre : null,
+                    'empresaNombre' => $empresa?->nombre_comercial ?? $empresa?->razon_social,
+                    'usuario' => auth()->user()?->name,
+                    'generado' => now()->format('d/m/Y H:i'),
+                ])->render();
 
-            // Estados
-            $estadoAprobadoId = EstadoDocumento::where('codigo', 'APROBADO')->value('id');
-            $estadoAnuladoId = EstadoDocumento::where('codigo', 'ANULADO')->value('id');
-
-            // Obtener categorías de clientes para el selector
-            $categoriasClientes = \App\Models\CategoriaCliente::orderBy('nombre')->get();
-
-            // Query 1: TOP ventas aprobadas por cliente
-            $topAprobadas = DB::table('ventas')
-                ->join('clientes', 'ventas.cliente_id', '=', 'clientes.id')
-                ->select(
-                    'clientes.id',
-                    'clientes.nombre',
-                    'clientes.codigo_cliente',
-                    DB::raw('COUNT(ventas.id) as total_ventas'),
-                    DB::raw('SUM(CAST(ventas.total AS DECIMAL(15,2))) as monto_total')
-                )
-                ->where('ventas.estado_documento_id', $estadoAprobadoId)
-                ->where('clientes.codigo_cliente', '!=', 'GENERAL')
-                ->whereDate('ventas.created_at', '>=', $fechaDesde)
-                ->whereDate('ventas.created_at', '<=', $fechaHasta);
-
-            // Filtrar por categoría de cliente si se especifica
-            if ($categoriaClienteId) {
-                $topAprobadas->join('categoria_cliente', 'clientes.id', '=', 'categoria_cliente.cliente_id')
-                    ->where('categoria_cliente.categoria_cliente_id', $categoriaClienteId);
+                return \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)->setPaper('A4', 'portrait')
+                    ->download('ranking_clientes_' . $filtros['fecha_desde'] . '_' . $filtros['fecha_hasta'] . '.pdf');
             }
-
-            $topAprobadas = $topAprobadas
-                ->groupBy('clientes.id', 'clientes.nombre', 'clientes.codigo_cliente')
-                ->orderByDesc('total_ventas')
-                ->limit($limite)
-                ->get()
-                ->map(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'nombre' => $item->nombre,
-                        'codigo_cliente' => $item->codigo_cliente,
-                        'total_ventas' => (int) $item->total_ventas,
-                        'monto_total' => (float) $item->monto_total,
-                    ];
-                });
-
-            // Query 2: TOP ventas anuladas por cliente
-            $topAnuladas = DB::table('ventas')
-                ->join('clientes', 'ventas.cliente_id', '=', 'clientes.id')
-                ->select(
-                    'clientes.id',
-                    'clientes.nombre',
-                    'clientes.codigo_cliente',
-                    DB::raw('COUNT(ventas.id) as total_ventas'),
-                    DB::raw('SUM(CAST(ventas.total AS DECIMAL(15,2))) as monto_total')
-                )
-                ->where('ventas.estado_documento_id', $estadoAnuladoId)
-                ->where('clientes.codigo_cliente', '!=', 'GENERAL')
-                ->whereDate('ventas.created_at', '>=', $fechaDesde)
-                ->whereDate('ventas.created_at', '<=', $fechaHasta);
-
-            // Filtrar por categoría de cliente si se especifica
-            if ($categoriaClienteId) {
-                $topAnuladas->join('categoria_cliente', 'clientes.id', '=', 'categoria_cliente.cliente_id')
-                    ->where('categoria_cliente.categoria_cliente_id', $categoriaClienteId);
-            }
-
-            $topAnuladas = $topAnuladas
-                ->groupBy('clientes.id', 'clientes.nombre', 'clientes.codigo_cliente')
-                ->orderByDesc('total_ventas')
-                ->limit($limite)
-                ->get()
-                ->map(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'nombre' => $item->nombre,
-                        'codigo_cliente' => $item->codigo_cliente,
-                        'total_ventas' => (int) $item->total_ventas,
-                        'monto_total' => (float) $item->monto_total,
-                    ];
-                });
-
-            // Query 3: TOP productos comprados por cliente
-            $topProductos = DB::table('clientes')
-                ->join('ventas', 'clientes.id', '=', 'ventas.cliente_id')
-                ->join('proformas', 'ventas.proforma_id', '=', 'proformas.id')
-                ->join('detalle_proformas', 'proformas.id', '=', 'detalle_proformas.proforma_id')
-                ->join('estados_documento', 'ventas.estado_documento_id', '=', 'estados_documento.id')
-                ->select(
-                    'clientes.id',
-                    'clientes.nombre',
-                    'clientes.codigo_cliente',
-                    DB::raw('COUNT(DISTINCT ventas.id) as total_ventas'),
-                    DB::raw('SUM(CAST(detalle_proformas.cantidad AS DECIMAL(15,2))) as total_productos'),
-                    DB::raw('SUM(CAST(detalle_proformas.subtotal AS DECIMAL(15,2))) as monto_total')
-                )
-                ->where('estados_documento.codigo', 'APROBADO')
-                ->where('clientes.codigo_cliente', '!=', 'GENERAL')
-                ->whereDate('ventas.created_at', '>=', $fechaDesde)
-                ->whereDate('ventas.created_at', '<=', $fechaHasta)
-                ->whereNotNull('ventas.proforma_id');
-
-            // Filtrar por categoría de cliente si se especifica
-            if ($categoriaClienteId) {
-                $topProductos->join('categoria_cliente', 'clientes.id', '=', 'categoria_cliente.cliente_id')
-                    ->where('categoria_cliente.categoria_cliente_id', $categoriaClienteId);
-            }
-
-            $topProductos = $topProductos
-                ->groupBy('clientes.id', 'clientes.nombre', 'clientes.codigo_cliente')
-                ->orderByDesc('total_productos')
-                ->limit($limite)
-                ->get()
-                ->map(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'nombre' => $item->nombre,
-                        'codigo_cliente' => $item->codigo_cliente,
-                        'total_ventas' => (int) $item->total_ventas,
-                        'total_productos' => (float) $item->total_productos,
-                        'monto_total' => (float) $item->monto_total,
-                    ];
-                });
-
-            // Query 4: MENOS productos comprados por cliente
-            $menosProductos = DB::table('clientes')
-                ->join('ventas', 'clientes.id', '=', 'ventas.cliente_id')
-                ->join('proformas', 'ventas.proforma_id', '=', 'proformas.id')
-                ->join('detalle_proformas', 'proformas.id', '=', 'detalle_proformas.proforma_id')
-                ->join('estados_documento', 'ventas.estado_documento_id', '=', 'estados_documento.id')
-                ->select(
-                    'clientes.id',
-                    'clientes.nombre',
-                    'clientes.codigo_cliente',
-                    DB::raw('COUNT(DISTINCT ventas.id) as total_ventas'),
-                    DB::raw('SUM(CAST(detalle_proformas.cantidad AS DECIMAL(15,2))) as total_productos'),
-                    DB::raw('SUM(CAST(detalle_proformas.subtotal AS DECIMAL(15,2))) as monto_total')
-                )
-                ->where('estados_documento.codigo', 'APROBADO')
-                ->where('clientes.codigo_cliente', '!=', 'GENERAL')
-                ->whereDate('ventas.created_at', '>=', $fechaDesde)
-                ->whereDate('ventas.created_at', '<=', $fechaHasta)
-                ->whereNotNull('ventas.proforma_id');
-
-            // Filtrar por categoría de cliente si se especifica
-            if ($categoriaClienteId) {
-                $menosProductos->join('categoria_cliente', 'clientes.id', '=', 'categoria_cliente.cliente_id')
-                    ->where('categoria_cliente.categoria_cliente_id', $categoriaClienteId);
-            }
-
-            $menosProductos = $menosProductos
-                ->groupBy('clientes.id', 'clientes.nombre', 'clientes.codigo_cliente')
-                ->orderBy('total_productos')
-                ->limit($limite)
-                ->get()
-                ->map(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'nombre' => $item->nombre,
-                        'codigo_cliente' => $item->codigo_cliente,
-                        'total_ventas' => (int) $item->total_ventas,
-                        'total_productos' => (float) $item->total_productos,
-                        'monto_total' => (float) $item->monto_total,
-                    ];
-                });
-
-            $filtros = [
-                'fecha_desde' => $request->input('fecha_desde'),
-                'fecha_hasta' => $request->input('fecha_hasta'),
-                'limite' => $limite,
-                'categoria_cliente_id' => $categoriaClienteId,
-            ];
 
             return Inertia::render('reportes/ventas/ranking-clientes', [
-                'topAprobadas' => $topAprobadas,
-                'topAnuladas' => $topAnuladas,
-                'topProductos' => $topProductos,
-                'menosProductos' => $menosProductos,
+                ...$datos,
                 'filtros' => $filtros,
-                'fecha_desde' => $fechaDesde->format('Y-m-d'),
-                'fecha_hasta' => $fechaHasta->format('Y-m-d'),
+                'fecha_desde' => $filtros['fecha_desde'],
+                'fecha_hasta' => $filtros['fecha_hasta'],
                 'categoriasClientes' => $categoriasClientes,
+                'empresaNombre' => auth()->user()?->empresa?->nombre_comercial ?? auth()->user()?->empresa?->razon_social,
             ]);
-
         } catch (\Exception $e) {
-            \Log::error('Error en ReporteVentasController::rankingClientes', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            // Obtener categorías incluso en caso de error
-            $categoriasClientes = \App\Models\CategoriaCliente::orderBy('nombre')->get();
+            \Log::error('Error en ReporteVentasController::rankingClientes', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
             return Inertia::render('reportes/ventas/ranking-clientes', [
-                'topAprobadas' => [],
-                'topAnuladas' => [],
-                'topProductos' => [],
-                'menosProductos' => [],
+                'topAprobadas' => [], 'topAnuladas' => [], 'topProductos' => [], 'menosProductos' => [],
+                'resumen' => null,
                 'filtros' => [],
                 'categoriasClientes' => $categoriasClientes,
                 'fecha_desde' => now()->startOfMonth()->format('Y-m-d'),
@@ -514,6 +345,83 @@ class ReporteVentasController extends Controller
                 'error' => 'Error al generar reporte: ' . $e->getMessage(),
             ]);
         }
+    }
+
+    private function filtrosRankingClientes(Request $request): array
+    {
+        $limite = $request->integer('limite', 20);
+
+        return [
+            'fecha_desde' => ($request->filled('fecha_desde') ? $request->date('fecha_desde') : now()->startOfMonth())->format('Y-m-d'),
+            'fecha_hasta' => ($request->filled('fecha_hasta') ? $request->date('fecha_hasta') : now())->format('Y-m-d'),
+            'limite' => in_array($limite, [10, 20, 50, 100], true) ? $limite : 20,
+            'categoria_cliente_id' => $request->filled('categoria_cliente_id') ? $request->integer('categoria_cliente_id') : null,
+        ];
+    }
+
+    /**
+     * Ranking de clientes de la empresa del usuario (excluye CLIENTE GENERAL).
+     * - Ventas efectivas: APROBADO y FACTURADO. Anuladas: ANULADO y CANCELADO.
+     * - Unidades desde las líneas de venta (antes se leían de proformas y salían vacías).
+     */
+    private function calcularRankingClientes(array $f): array
+    {
+        $unidadesPorVenta = DB::table('detalle_ventas')->selectRaw('venta_id, SUM(cantidad) AS unidades')->groupBy('venta_id');
+
+        $filas = DB::table('ventas')
+            ->join('clientes', 'ventas.cliente_id', '=', 'clientes.id')
+            ->leftJoinSub($unidadesPorVenta, 'dv', 'dv.venta_id', '=', 'ventas.id')
+            ->where('ventas.empresa_id', auth()->user()?->empresa_id)
+            ->whereBetween('ventas.created_at', [\Carbon\Carbon::parse($f['fecha_desde'])->startOfDay(), \Carbon\Carbon::parse($f['fecha_hasta'])->endOfDay()])
+            // "!= 'GENERAL'" en SQL también descartaba a los clientes sin código
+            ->where(fn ($q) => $q->whereNull('clientes.codigo_cliente')->orWhere('clientes.codigo_cliente', '!=', 'GENERAL'))
+            ->when($f['categoria_cliente_id'], fn ($q, $cat) => $q->whereExists(
+                fn ($s) => $s->select(DB::raw(1))->from('categoria_cliente')
+                    ->whereColumn('categoria_cliente.cliente_id', 'clientes.id')
+                    ->where('categoria_cliente.categoria_cliente_id', $cat)
+            ))
+            ->groupBy('clientes.id', 'clientes.nombre', 'clientes.codigo_cliente')
+            ->select('clientes.id', 'clientes.nombre', 'clientes.codigo_cliente')
+            ->selectRaw('SUM(CASE WHEN ventas.estado_documento_id IN (3,4) THEN 1 ELSE 0 END) AS total_ventas')
+            ->selectRaw('COALESCE(SUM(CASE WHEN ventas.estado_documento_id IN (3,4) THEN ventas.total END), 0) AS monto_total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN ventas.estado_documento_id IN (3,4) THEN dv.unidades END), 0) AS total_productos')
+            ->selectRaw('SUM(CASE WHEN ventas.estado_documento_id IN (5,6) THEN 1 ELSE 0 END) AS anuladas')
+            ->selectRaw('COALESCE(SUM(CASE WHEN ventas.estado_documento_id IN (5,6) THEN ventas.total END), 0) AS monto_anulado')
+            ->get()
+            ->map(fn ($r) => [
+                'id' => $r->id,
+                'nombre' => $r->nombre,
+                'codigo_cliente' => $r->codigo_cliente,
+                'total_ventas' => (int) $r->total_ventas,
+                'monto_total' => round((float) $r->monto_total, 2),
+                'total_productos' => round((float) $r->total_productos, 2),
+                'ticket' => $r->total_ventas > 0 ? round($r->monto_total / $r->total_ventas, 2) : 0,
+                'anuladas' => (int) $r->anuladas,
+                'monto_anulado' => round((float) $r->monto_anulado, 2),
+            ]);
+
+        $conVentas = $filas->where('total_ventas', '>', 0);
+        $montoTotal = (float) $conVentas->sum('monto_total');
+        $conParticipacion = fn ($c) => $c->map(fn ($r) => $r + ['participacion' => $montoTotal > 0 ? round($r['monto_total'] / $montoTotal * 100, 1) : 0]);
+        $l = $f['limite'];
+
+        return [
+            // Mayor monto comprado
+            'topAprobadas' => $conParticipacion($conVentas->sortByDesc('monto_total')->take($l))->values(),
+            // Más ventas anuladas
+            'topAnuladas' => $filas->where('anuladas', '>', 0)->sortByDesc('anuladas')->take($l)->values(),
+            // Más y menos unidades compradas
+            'topProductos' => $conVentas->sortByDesc('total_productos')->take($l)->values(),
+            'menosProductos' => $conVentas->sortBy('total_productos')->take($l)->values(),
+            'resumen' => [
+                'clientes' => $conVentas->count(),
+                'ventas' => (int) $conVentas->sum('total_ventas'),
+                'monto' => round($montoTotal, 2),
+                'unidades' => round((float) $conVentas->sum('total_productos'), 2),
+                'clientes_con_anuladas' => $filas->where('anuladas', '>', 0)->count(),
+                'anuladas' => (int) $filas->sum('anuladas'),
+            ],
+        ];
     }
 
     /**
@@ -535,6 +443,9 @@ class ReporteVentasController extends Controller
             $choferes = DB::table('users')
                 ->leftJoin('entregas', 'entregas.chofer_id', '=', 'users.id')
                 ->leftJoin('entregas_venta_confirmaciones', 'entregas_venta_confirmaciones.entrega_id', '=', 'entregas.id')
+                // Solo entregas de ventas de la empresa del usuario (entregas no tiene empresa_id)
+                ->join('ventas', 'ventas.id', '=', 'entregas_venta_confirmaciones.venta_id')
+                ->where('ventas.empresa_id', auth()->user()?->empresa_id)
                 ->select(
                     'users.id as chofer_id',
                     'users.name as chofer_nombre',
@@ -579,7 +490,7 @@ class ReporteVentasController extends Controller
             // Obtener lista de choferes para el select
             $choferesList = User::whereHas('roles', function ($query) {
                 $query->whereIn('name', ['Chofer', 'chofer', 'driver']);
-            })->select('id', 'name')->orderBy('name')->get();
+            })->where('empresa_id', auth()->user()?->empresa_id)->select('id', 'name')->orderBy('name')->get();
 
             $filtros = [
                 'fecha_desde' => $request->input('fecha_desde'),
@@ -592,6 +503,7 @@ class ReporteVentasController extends Controller
                 'totales' => $totales,
                 'filtros' => $filtros,
                 'choferesList' => $choferesList,
+                'empresaNombre' => auth()->user()?->empresa?->nombre_comercial ?? auth()->user()?->empresa?->razon_social,
                 'fecha_desde' => $fechaDesde->format('Y-m-d'),
                 'fecha_hasta' => $fechaHasta->format('Y-m-d'),
             ]);
@@ -645,7 +557,9 @@ class ReporteVentasController extends Controller
                     DB::raw('SUM(CAST(COALESCE(entregas_venta_confirmaciones.total_dinero_recibido, 0) AS DECIMAL(15,2))) as dinero_recibido')
                 )
                 ->where('entregas_venta_confirmaciones.tipo_confirmacion', 'COMPLETA')
-                ->where('clientes.codigo_cliente', '!=', 'GENERAL')
+                ->where('ventas.empresa_id', auth()->user()?->empresa_id)
+                // "!= 'GENERAL'" en SQL también descartaba a los clientes sin código
+                ->where(fn ($q) => $q->whereNull('clientes.codigo_cliente')->orWhere('clientes.codigo_cliente', '!=', 'GENERAL'))
                 ->whereDate('entregas_venta_confirmaciones.confirmado_en', '>=', $fechaDesde)
                 ->whereDate('entregas_venta_confirmaciones.confirmado_en', '<=', $fechaHasta)
                 ->whereNotNull('entregas_venta_confirmaciones.confirmado_en')
@@ -674,7 +588,9 @@ class ReporteVentasController extends Controller
                     DB::raw('COUNT(DISTINCT entregas_venta_confirmaciones.id) as total_entregas'),
                     DB::raw('SUM(CAST(COALESCE(ventas.total, 0) AS DECIMAL(15,2))) as monto_rechazado')
                 )
-                ->where('clientes.codigo_cliente', '!=', 'GENERAL')
+                ->where('ventas.empresa_id', auth()->user()?->empresa_id)
+                // "!= 'GENERAL'" en SQL también descartaba a los clientes sin código
+                ->where(fn ($q) => $q->whereNull('clientes.codigo_cliente')->orWhere('clientes.codigo_cliente', '!=', 'GENERAL'))
                 ->whereNotNull('entregas_venta_confirmaciones.motivo_rechazo')
                 ->whereDate('entregas_venta_confirmaciones.confirmado_en', '>=', $fechaDesde)
                 ->whereDate('entregas_venta_confirmaciones.confirmado_en', '<=', $fechaHasta)
@@ -704,7 +620,9 @@ class ReporteVentasController extends Controller
                     DB::raw('COUNT(DISTINCT entregas_venta_confirmaciones.id) as total_entregas'),
                     DB::raw('SUM(CAST(COALESCE(ventas.total, 0) AS DECIMAL(15,2))) as monto_intento')
                 )
-                ->where('clientes.codigo_cliente', '!=', 'GENERAL')
+                ->where('ventas.empresa_id', auth()->user()?->empresa_id)
+                // "!= 'GENERAL'" en SQL también descartaba a los clientes sin código
+                ->where(fn ($q) => $q->whereNull('clientes.codigo_cliente')->orWhere('clientes.codigo_cliente', '!=', 'GENERAL'))
                 ->where('entregas_venta_confirmaciones.tienda_abierta', false)
                 ->whereDate('entregas_venta_confirmaciones.confirmado_en', '>=', $fechaDesde)
                 ->whereDate('entregas_venta_confirmaciones.confirmado_en', '<=', $fechaHasta)
@@ -734,6 +652,7 @@ class ReporteVentasController extends Controller
                 'rechazadas' => $rechazadasQuery,
                 'tiendaCerrada' => $tiendaCerradaQuery,
                 'filtros' => $filtros,
+                'empresaNombre' => auth()->user()?->empresa?->nombre_comercial ?? auth()->user()?->empresa?->razon_social,
                 'fecha_desde' => $fechaDesde->format('Y-m-d'),
                 'fecha_hasta' => $fechaHasta->format('Y-m-d'),
             ]);
@@ -1121,46 +1040,8 @@ class ReporteVentasController extends Controller
                 ];
             });
 
-            // ✅ NUEVO: Agregar datos de movimientos de inventario (anterior y posterior)
-            $productos = $productos->map(function ($producto) use ($fechaDesde, $fechaHasta) {
-                $movimientoAnterior = DB::table('movimientos_inventario')
-                    ->join('stock_productos', 'movimientos_inventario.stock_producto_id', '=', 'stock_productos.id')
-                    ->where('stock_productos.producto_id', $producto['id'])
-                    ->whereDate('movimientos_inventario.created_at', '>=', $fechaDesde)
-                    ->whereDate('movimientos_inventario.created_at', '<=', $fechaHasta)
-                    ->orderBy('movimientos_inventario.created_at', 'asc')
-                    ->select('cantidad_total_anterior', 'cantidad_disponible_anterior', 'cantidad_reservada_anterior')
-                    ->first();
-
-                $movimientoPosterior = DB::table('movimientos_inventario')
-                    ->join('stock_productos', 'movimientos_inventario.stock_producto_id', '=', 'stock_productos.id')
-                    ->where('stock_productos.producto_id', $producto['id'])
-                    ->whereDate('movimientos_inventario.created_at', '>=', $fechaDesde)
-                    ->whereDate('movimientos_inventario.created_at', '<=', $fechaHasta)
-                    ->orderBy('movimientos_inventario.created_at', 'desc')
-                    ->select('cantidad_total_posterior', 'cantidad_disponible_posterior', 'cantidad_reservada_posterior')
-                    ->first();
-
-                if (!$movimientoAnterior) {
-                    $movimientoAnterior = DB::table('movimientos_inventario')
-                        ->join('stock_productos', 'movimientos_inventario.stock_producto_id', '=', 'stock_productos.id')
-                        ->where('stock_productos.producto_id', $producto['id'])
-                        ->whereDate('movimientos_inventario.created_at', '<', $fechaDesde)
-                        ->orderBy('movimientos_inventario.created_at', 'desc')
-                        ->select('cantidad_total_posterior as cantidad_total_anterior', 'cantidad_disponible_posterior as cantidad_disponible_anterior', 'cantidad_reservada_posterior as cantidad_reservada_anterior')
-                        ->first();
-                }
-
-                return [
-                    ...$producto,
-                    'total_anterior' => (float) ($movimientoAnterior?->cantidad_total_anterior ?? 0),
-                    'disponible_anterior' => (float) ($movimientoAnterior?->cantidad_disponible_anterior ?? 0),
-                    'reservado_anterior' => (float) ($movimientoAnterior?->cantidad_reservada_anterior ?? 0),
-                    'total_posterior' => (float) ($movimientoPosterior?->cantidad_total_posterior ?? 0),
-                    'disponible_posterior' => (float) ($movimientoPosterior?->cantidad_disponible_posterior ?? 0),
-                    'reservado_posterior' => (float) ($movimientoPosterior?->cantidad_reservada_posterior ?? 0),
-                ];
-            });
+            // (Se quitaron las consultas de movimientos de inventario por producto: el PDF no las usaba
+            //  y hacían 2-3 consultas extra por cada producto.)
 
             // Usar totales del service
             $totales = $reporteProductos['totales'];
@@ -1175,13 +1056,26 @@ class ReporteVentasController extends Controller
             }
 
             // Renderizar vista HTML
+            $clienteNombre = $request->filled('cliente_id') ? \App\Models\Cliente::find($request->integer('cliente_id'))?->nombre : null;
+            $productoNombre = $request->filled('producto_id') ? \App\Models\Producto::find($request->integer('producto_id'))?->nombre : null;
+            $empresa = $user?->empresa;
+
+            if ($ventas->count() > 1500) {
+                ini_set('memory_limit', '1024M');
+                set_time_limit(180);
+            }
+
             $html = view('reportes.reporte-productos-vendidos-print', [
                 'productos' => $productos,
-                'ventas' => $ventas,
+                'ventas' => $ventas->sortByDesc('id')->values(),
                 'totales' => $totales,
                 'fechaDesde' => $fechaDesde->format('d/m/Y'),
                 'fechaHasta' => $fechaHasta->format('d/m/Y'),
                 'usuarioNombre' => $usuarioNombre,
+                'clienteNombre' => $clienteNombre,
+                'productoNombre' => $productoNombre,
+                'empresaNombre' => $empresa?->nombre_comercial ?? $empresa?->razon_social,
+                'generadoPor' => $user?->name,
                 'formato' => $formato,
             ])->render();
 

@@ -36,7 +36,7 @@ class ReservaStockController extends Controller
                 [
                     'estadisticas' => $estadisticas,
                     'filtros' => $request->only(['estado', 'tipo_reserva', 'almacen_id', 'producto_id', 'fecha_desde', 'fecha_hasta', 'buscar']),
-                    'almacenes' => Almacen::select('id', 'nombre')->get(),
+                    'almacenes' => Almacen::porEmpresa()->select('id', 'nombre')->get(),
                 ]
             );
 
@@ -49,7 +49,7 @@ class ReservaStockController extends Controller
     {
         try {
             $data = [
-                'almacenes' => Almacen::select('id', 'nombre')->get(),
+                'almacenes' => Almacen::porEmpresa()->select('id', 'nombre')->get(),
                 'productos' => Producto::select('id', 'nombre', 'codigo')->get(),
             ];
 
@@ -141,7 +141,7 @@ class ReservaStockController extends Controller
 
             return $this->dataResponse('Inventario/Reservas/Edit', [
                 'reserva' => $reservaStock,
-                'almacenes' => Almacen::select('id', 'nombre')->get(),
+                'almacenes' => Almacen::porEmpresa()->select('id', 'nombre')->get(),
             ]);
 
         } catch (\Exception $e) {

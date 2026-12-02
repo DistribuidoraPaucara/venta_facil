@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 use App\Models\Traits\RoleCheckerTrait; // ✨ NUEVO
@@ -89,6 +90,24 @@ class User extends Authenticatable
             // Usar HasOne/BelongsTo para evitar recursión
             $query->whereNotNull('empresa_id');  // Al menos debe tener empresa asignada
         });
+    }
+
+    /**
+     * URL pública de la foto de perfil.
+     * Prioridad: foto propia del usuario -> foto del empleado vinculado -> foto del cliente vinculado -> null (iniciales).
+     * No se agrega a $appends para no disparar consultas cada vez que se serializa un User.
+     */
+    public function avatarUrl(): ?string
+    {
+        $path = $this->foto_perfil
+            ?: $this->empleado()->value('foto_perfil')
+            ?: $this->cliente()->value('foto_perfil');
+
+        if (! $path) {
+            return null;
+        }
+
+        return str_starts_with($path, 'http') ? $path : Storage::disk('public')->url($path);
     }
 
     /**

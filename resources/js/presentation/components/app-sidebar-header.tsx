@@ -2,6 +2,7 @@ import { Breadcrumbs } from '@/presentation/components/breadcrumbs';
 import { SidebarTrigger } from '@/presentation/components/ui/sidebar';
 import ProformaNotificationPanel from '@/presentation/components/proforma-notification-panel';
 import { CajaStatusIndicator } from '@/presentation/components/caja-status-indicator';
+import AppearanceToggleTab from '@/presentation/components/appearance-tabs';
 import { Link } from '@inertiajs/react';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
 export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItemType[] }) {
@@ -26,6 +27,8 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
                 <CajaStatusIndicator />
                 {/* ✅ Panel de notificaciones de proformas */}
                 <ProformaNotificationPanel />
+                {/* ✅ Selector de apariencia (claro / oscuro / sistema) */}
+                <AppearanceToggleTab compact className="hidden sm:inline-flex" />
             </div>
         </header>
     );

@@ -5,249 +5,333 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>@yield('titulo', 'Documento')</title>
+    {{--
+        Estilo corporativo (Enterprise) para documentos A4 — compatible con DomPDF:
+        sin flex/grid (se usan tablas y display:table), una sola fuente base, paleta neutra
+        con un acento azul marino, reglas finas y cifras tabulares.
+
+        Paleta: tinta #0f172a · texto #1f2937 · secundario #64748b · bordes #e2e8f0
+                fondo suave #f8fafc · cabecera de tabla #f1f5f9 · acento #1e3a5f
+    --}}
     <style>
+        @page {
+            margin: 14mm 13mm 18mm 13mm;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
 
-        html {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            overflow-x: hidden;
-        }
-
         body {
-            color: #333;
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow-x: hidden;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 10px;
+            line-height: 1.4;
+            color: #1f2937;
         }
 
         .page {
-            padding: 45px;
+            padding: 0;
         }
 
-        /* Header con información de empresa */
+        /* ===== Pie fijo en todas las páginas ===== */
+        .pie {
+            position: fixed;
+            bottom: -11mm;
+            left: 0;
+            right: 0;
+            height: 8mm;
+            border-top: 0.5px solid #cbd5e1;
+            padding-top: 2mm;
+            font-size: 8px;
+            color: #64748b;
+        }
+
+        .pie table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .pie .pagina:after {
+            content: counter(page);
+        }
+
+        /* ===== Encabezado corporativo ===== */
         .header {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 30px;
-            align-items: center;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #4F81BD;
-            padding-bottom: 10px;
             width: 100%;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #1e3a5f;
+            padding-bottom: 8px;
         }
 
-        /* Contenido del documento */
-        .contenido-documento {
+        .header table.header-tabla {
             width: 100%;
-            box-sizing: border-box;
+            border-collapse: collapse;
+        }
+
+        .header td {
+            vertical-align: middle;
         }
 
         .header-logo {
-            flex: 0 0 auto;
-            display: flex;
-            align-items: center;
+            width: 70px;
+            padding-right: 10px;
         }
 
         .header-logo img {
-            max-width: 80px;
-            max-height: 60px;
-            object-fit: contain;
+            max-width: 64px;
+            max-height: 48px;
         }
 
         .header-empresa {
-            flex: 1;
             text-align: left;
-            font-size: 11px;
+            font-size: 9px;
+            color: #64748b;
         }
 
         .header-empresa h1 {
-            color: #4F81BD;
-            margin-bottom: 5px;
+            color: #0f172a;
+            font-size: 14px;
             font-weight: bold;
-            font-size: 13px;
+            letter-spacing: 0.2px;
+            margin-bottom: 2px;
         }
 
         .header-empresa p {
-            margin: 3px 0;
-            color: #666;
-            line-height: 1.3;
+            margin: 1px 0;
+            line-height: 1.35;
         }
 
-        /* Información del documento */
-        .documento-info {
-            background: #f5f5f5;
-            padding: 10px;
-            margin-bottom: 15px;
-            border-radius: 4px;
-            border-left: 4px solid #4F81BD;
-            font-size: 12px;
+        .header-doc {
+            text-align: right;
+            width: 45%;
         }
 
-        .documento-info-grid {
-            display: flex;
-            justify-content: space-between;
-            gap: 20px;
-        }
-
-        .documento-info-seccion {
-            flex: 1;
-        }
-
-        .documento-info h2 {
-            color: #4F81BD;
-            margin-bottom: 10px;
+        .header-doc .doc-tipo {
+            font-size: 7.5px;
             font-weight: bold;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+
+        .header-doc .doc-titulo {
+            font-size: 13px;
+            font-weight: bold;
+            color: #1e3a5f;
+            margin-top: 1px;
+        }
+
+        .header-doc .doc-fecha {
+            font-size: 8.5px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        /* ===== Contenido ===== */
+        .contenido-documento {
+            width: 100%;
+        }
+
+        h2, h3 {
+            color: #0f172a;
+        }
+
+        /* Bloque de información del documento (metadatos) */
+        .documento-info {
+            border: 0.5px solid #e2e8f0;
+            border-top: 2px solid #1e3a5f;
+            background: #f8fafc;
+            padding: 8px 10px;
+            margin-bottom: 12px;
+            font-size: 9.5px;
+        }
+
+        /* Dos columnas sin flex: DomPDF soporta display:table */
+        .documento-info-grid {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        /* Solo dentro de .documento-info-grid: algunas plantillas ponen la sección dentro de un <td>,
+           y una table-cell anidada en una celda rompe DomPDF ("Frame not found in cellmap") */
+        .documento-info-grid .documento-info-seccion {
+            display: table-cell;
+            vertical-align: top;
+            padding-right: 10px;
+        }
+
+        .documento-info-grid .documento-info-seccion + .documento-info-seccion {
+            padding-right: 0;
+            padding-left: 10px;
+            border-left: 0.5px solid #e2e8f0;
+        }
+
+        .documento-info table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        /* !important: varias plantillas traen colores inline heredados; se unifican aquí */
+        .documento-info h2 {
+            color: #1e3a5f !important;
+            font-size: 12px !important;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            margin-bottom: 5px;
         }
 
         .documento-info p {
-            margin: 3px 0;
+            margin: 1.5px 0;
         }
 
         .documento-info strong {
-            color: #333;
+            color: #64748b;
+            font-weight: normal;
         }
 
-        /* Tablas de productos */
-        table.tabla-productos {
-            width: 100% !important;
-            max-width: 100% !important;
-            border-collapse: collapse;
-            margin: 15px 0;
-            box-sizing: border-box !important;
-            font-size: 12px;
-        }
-
-        table.tabla-productos thead {
-            background: #4F81BD;
-            color: white;
-        }
-
-        table.tabla-productos thead th {
-            padding: 8px 5px;
-            text-align: left;
+        .documento-titulo {
+            color: #1e3a5f;
             font-weight: bold;
         }
 
-        table.tabla-productos tbody td {
-            padding: 6px 5px;
-            border-bottom: 1px solid #ddd;
+        .documento-numero {
+            font-family: Helvetica, Arial, sans-serif;
+            color: #0f172a;
         }
 
-        table.tabla-productos tbody tr:nth-child(even) {
-            background-color: #f9f9f9;
+        .section-title,
+        .seccion-titulo {
+            font-size: 8px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #64748b;
+            border-bottom: 0.5px solid #e2e8f0;
+            padding-bottom: 3px;
+            margin: 12px 0 6px;
         }
 
-        table.tabla-productos tbody tr:hover {
-            background-color: #f0f0f0;
+        /* ===== Tablas de datos ===== */
+        table.tabla-productos,
+        table.tabla-datos {
+            width: 100% !important;
+            max-width: 100% !important;
+            border-collapse: collapse;
+            margin: 8px 0 12px;
+            font-size: 9.5px;
         }
 
-        /* Totales */
+        table.tabla-productos thead th,
+        table.tabla-datos thead th {
+            background: #f1f5f9 !important;
+            color: #334155 !important;
+            font-size: 7.5px;
+            font-weight: bold;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            text-align: left;
+            padding: 5px 6px;
+            border-top: 0.5px solid #cbd5e1;
+            border-bottom: 1px solid #94a3b8;
+        }
+
+        table.tabla-productos tbody td,
+        table.tabla-datos tbody td {
+            padding: 4px 6px;
+            border-bottom: 0.5px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        table.tabla-productos tbody tr:nth-child(even) td,
+        table.tabla-datos tbody tr:nth-child(even) td {
+            background-color: #fafbfc;
+        }
+
+        table.tabla-productos tfoot td,
+        table.tabla-datos tfoot td {
+            padding: 5px 6px;
+            font-weight: bold;
+            border-top: 1px solid #94a3b8;
+            background: #f8fafc;
+        }
+
+        /* ===== Totales ===== */
         .totales {
-            margin-top: 20px;
+            margin-top: 10px;
             text-align: right;
         }
 
         .totales table {
             margin-left: auto;
-            width: 300px;
+            width: 260px;
             border-collapse: collapse;
+            font-size: 10px !important;
         }
 
         .totales td {
-            padding: 5px 10px;
+            padding: 3px 8px;
+            color: #334155;
+        }
+
+        .totales td.text-right,
+        .totales td:last-child {
+            font-family: Helvetica, Arial, sans-serif;
+            text-align: right;
+            color: #0f172a;
         }
 
         .totales .subtotal-row td {
-            border-top: 1px solid #ddd;
+            border-top: 0.5px solid #e2e8f0;
         }
 
-        .totales .total-final {
+        .totales .total-final td {
             font-weight: bold;
-            background: #f5f5f5;
-            border-top: 2px solid #4F81BD;
+            background: #f1f5f9;
+            border-top: 1.5px solid #1e3a5f;
+            color: #0f172a;
+            padding: 5px 8px;
         }
 
-
-        /* Observaciones */
-        .observaciones {
-            margin-top: 20px;
-            padding: 10px;
-            background: #f9f9f9;
-            border-left: 3px solid #4F81BD;
-        }
-
-        .observaciones strong {
-            display: block;
-            margin-bottom: 5px;
-            color: #4F81BD;
-        }
-
-        /* Dirección de Entrega */
-        .entrega-info {
-            margin: 15px 0;
-            padding: 10px;
-            background: #e3f2fd;
-            border-left: 4px solid #2196F3;
-            border-radius: 4px;
-        }
-
-        .entrega-info strong {
-            color: #2196F3;
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        /* Estado Logístico */
-        .estado-logistico {
-            margin: 15px 0;
-            padding: 10px;
-            background: #f3e5f5;
-            border-left: 4px solid #9c27b0;
-            border-radius: 4px;
-        }
-
-        .estado-logistico strong {
-            color: #9c27b0;
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        /* Información de Pago */
+        /* ===== Bloques informativos (neutros; el color no lleva información) ===== */
+        .observaciones,
+        .entrega-info,
+        .estado-logistico,
         .informacion-pago {
-            margin: 15px 0;
-            padding: 10px;
-            background: #fff3e0;
-            border-left: 4px solid #ff9800;
-            border-radius: 4px;
+            margin: 10px 0;
+            padding: 7px 10px;
+            background: #f8fafc !important;
+            border: 0.5px solid #e2e8f0;
+            border-left: 2px solid #1e3a5f !important;
+            font-size: 9px !important;
+            page-break-inside: avoid;
         }
 
-        .informacion-pago p {
-            margin: 5px 0;
+        .observaciones strong,
+        .entrega-info strong,
+        .estado-logistico strong {
+            display: block;
+            margin-bottom: 3px;
+            font-size: 7.5px;
+            font-weight: bold;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #64748b !important;
         }
 
-        /* Cliente Info */
-
+        .informacion-pago p,
         .cliente-info p {
-            margin: 3px 0;
+            margin: 1.5px 0;
         }
 
-        /* QR Code */
+        /* ===== QR ===== */
         .qr-container {
-            display: flex;
-            justify-content: center;
-            margin: 15px 0;
-            padding: 10px;
-            background: #f9f9f9;
-            border-radius: 4px;
+            margin: 10px 0;
+            padding: 8px;
+            text-align: center;
+            border: 0.5px solid #e2e8f0;
         }
 
         .qr-box {
@@ -257,104 +341,129 @@
         .qr-code {
             max-width: 80px;
             max-height: 80px;
-            width: 100%;
-            height: auto;
-            border: 1px solid #4F81BD;
+            border: 0.5px solid #cbd5e1;
             padding: 3px;
-            background: white;
+            background: #fff;
         }
 
         .qr-label {
             margin-top: 3px;
-            color: #666;
-            font-weight: bold;
+            font-size: 8px;
+            color: #64748b;
         }
 
-        /* Términos y Condiciones */
+        /* ===== Términos y condiciones ===== */
         .terminos-condiciones {
-            margin-top: 25px;
-            padding: 12px;
-            background: #f0f0f0;
-            border-radius: 4px;
+            margin-top: 16px;
+            padding: 8px 10px;
+            border: 0.5px solid #e2e8f0;
+            font-size: 8px;
+            color: #475569;
             page-break-inside: avoid;
         }
 
         .terminos-titulo {
             display: block;
-            color: #333;
-            margin-bottom: 8px;
-            border-bottom: 1px solid #ccc;
-            padding-bottom: 5px;
+            font-size: 7.5px;
+            font-weight: bold;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #334155;
+            margin-bottom: 5px;
+            border-bottom: 0.5px solid #e2e8f0;
+            padding-bottom: 3px;
         }
 
         .terminos-contenido {
-            line-height: 1.3;
-            margin-bottom: 8px;
+            line-height: 1.35;
+            margin-bottom: 5px;
         }
 
         .terminos-contenido ul {
-            margin: 5px 0;
-            padding-left: 15px;
+            margin: 3px 0;
+            padding-left: 12px;
         }
 
         .terminos-contenido li {
-            margin: 3px 0;
+            margin: 2px 0;
         }
 
         .terminos-contacto {
-            margin-top: 8px;
-            padding-top: 8px;
-            border-top: 1px solid #ddd;
+            margin-top: 5px;
+            padding-top: 5px;
+            border-top: 0.5px solid #e2e8f0;
         }
 
         .terminos-contacto strong {
             display: block;
-            margin-bottom: 3px;
+            margin-bottom: 2px;
         }
 
         .terminos-contacto p {
-            margin: 2px 0;
+            margin: 1px 0;
         }
 
-        /* Utilities */
-        .text-right {
-            text-align: right;
+        /* ===== Firmas ===== */
+        .firmas {
+            margin-top: 40px;
+            page-break-inside: avoid;
         }
 
-        .text-center {
+        .firma-linea {
+            border-top: 0.5px solid #334155;
+            padding-top: 3px;
+            font-size: 8.5px;
+            color: #475569;
             text-align: center;
         }
 
-        .text-left {
-            text-align: left;
-        }
-
-        .bold {
-            font-weight: bold;
-        }
-
+        /* ===== Utilidades ===== */
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .bold { font-weight: bold; }
+        .num, .mono { font-family: Helvetica, Arial, sans-serif; }
+        .muted, .gris { color: #64748b; }
     </style>
 </head>
 <body>
+    {{-- Pie fijo: empresa · fecha de emisión · número de página --}}
+    <div class="pie">
+        <table>
+            <tr>
+                <td>{{ $empresa->nombre_comercial ?? '' }} · @yield('titulo', 'Documento')</td>
+                <td style="text-align: center;">Emitido {{ now()->format('d/m/Y H:i') }}</td>
+                <td style="text-align: right;">Página <span class="pagina"></span></td>
+            </tr>
+        </table>
+    </div>
+
     <div class="page">
-        {{-- Header con datos de empresa --}}
+        {{-- Encabezado corporativo: logo + empresa | tipo y título del documento --}}
         <div class="header">
-            <div class="header-logo">
-                {{-- @if($empresa->logo_principal)
-                    <img src="{{ $empresa->logo_principal }}" alt="{{ $empresa->nombre_comercial }}">
-                @endif --}}
-                @if(!empty($logo_footer_base64))
-                    <img src="{{ $logo_footer_base64 }}" class="logo" alt="{{ $empresa->nombre_comercial }}" style="max-width: 80px; max-height: 60px; object-fit: contain;">
-                @endif
-            </div>
-            <div class="header-empresa">
-                <h1>{{ $empresa->nombre_comercial }}</h1>
-                {{-- <p><strong>{{ $empresa->razon_social }}</strong></p> --}}
-                <p>{{ $empresa->direccion }}</p>
-                @if($empresa->telefono)
-                <p>Cel: {{ $empresa->telefono }}</p>
-                @endif
-            </div>
+            <table class="header-tabla">
+                <tr>
+                    @if(!empty($logo_footer_base64))
+                        <td class="header-logo">
+                            <img src="{{ $logo_footer_base64 }}" alt="{{ $empresa->nombre_comercial ?? '' }}">
+                        </td>
+                    @endif
+                    <td class="header-empresa">
+                        <h1>{{ $empresa->nombre_comercial ?? '' }}</h1>
+                        @if(!empty($empresa->direccion))
+                            <p>{{ $empresa->direccion }}</p>
+                        @endif
+                        @if(!empty($empresa->telefono))
+                            <p>Tel. {{ $empresa->telefono }}</p>
+                        @endif
+                    </td>
+                    <td class="header-doc">
+                        <div class="doc-tipo">Documento</div>
+                        <div class="doc-titulo">@yield('titulo', 'Documento')</div>
+                        <div class="doc-fecha">{{ now()->format('d/m/Y H:i') }}</div>
+                    </td>
+                </tr>
+            </table>
         </div>
 
         {{-- Contenido específico de cada documento --}}

@@ -1,92 +1,83 @@
-import { Head, Link } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import type { PreciosPageProps } from '@/domain/entities/reportes';
 import { usePreciosFilters } from '@/application/hooks/usePreciosFilters';
+import type { PreciosPageProps } from '@/domain/entities/reportes';
+import AppLayout from '@/layouts/app-layout';
+import { CountPill } from '@/presentation/components/bento/bento-ui';
+import { Button } from '@/presentation/components/ui/button';
+import { Head, Link } from '@inertiajs/react';
+import { BarChart3, FileText, Sheet } from 'lucide-react';
 import { PreciosEstadisticasCard } from './components/PreciosEstadisticasCard';
 import { PreciosFiltrosCard } from './components/PreciosFiltrosCard';
 import { PreciosTable } from './components/PreciosTable';
-import { Button } from '@/presentation/components/ui/button';
 
-export default function ReportePreciosIndex({
-  cambios,
-  estadisticas,
-  filtros,
-  tipos_precio,
-  usuarios,
-  motivos,
-}: PreciosPageProps) {
-  const { formData, handleFilter, clearFilters, updateField, ALL_VALUE } = usePreciosFilters(filtros);
+export default function ReportePreciosIndex({ cambios, estadisticas, filtros, tipos_precio, usuarios, motivos }: PreciosPageProps) {
+    const { formData, handleFilter, clearFilters, updateField, ALL_VALUE } = usePreciosFilters(filtros);
 
-  // Exporta/imprime lo que está aplicado en la URL (no lo que se escribió sin pulsar Filtrar)
-  const paramsAplicados = () =>
-    new URLSearchParams(Object.entries(filtros).filter(([, v]) => v !== undefined && v !== null && v !== '') as [string, string][]).toString();
+    // Exporta/imprime lo que está aplicado en la URL (no lo que se escribió sin pulsar Filtrar)
+    const paramsAplicados = () =>
+        new URLSearchParams(Object.entries(filtros).filter(([, v]) => v !== undefined && v !== null && v !== '') as [string, string][]).toString();
 
-  const handleExport = () => {
-    window.location.href = '/reportes/precios/export?' + paramsAplicados();
-  };
+    const sinDatos = estadisticas.total_cambios === 0;
 
-  // El PDF se abre en otra pestaña, listo para imprimir
-  const handlePdf = () => {
-    window.open('/reportes/precios/pdf?' + paramsAplicados(), '_blank', 'noopener');
-  };
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Dashboard', href: '/dashboard' },
+                { title: 'Reportes', href: '#' },
+                { title: 'Precios', href: '#' },
+            ]}
+        >
+            <Head title="Actualizaciones de precios" />
 
-  return (
-    <AppLayout breadcrumbs={[
-      { title: 'Dashboard', href: '/dashboard' },
-      { title: 'Reportes', href: '#' },
-      { title: 'Precios', href: '#' }
-    ]}>
-      <Head title="Actualizaciones de Precios" />
+            <div className="flex flex-col gap-3 p-4">
+                {/* Encabezado */}
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h1 className="truncate text-lg font-semibold tracking-tight">Actualizaciones de precios</h1>
+                            <CountPill>{cambios.total}</CountPill>
+                        </div>
+                        <p className="text-sm text-muted-foreground">Cada cambio de precio registrado: anterior → nuevo, motivo y usuario</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* El PDF se abre en otra pestaña, listo para imprimir */}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8"
+                            disabled={sinDatos}
+                            onClick={() => window.open('/reportes/precios/pdf?' + paramsAplicados(), '_blank', 'noopener')}
+                        >
+                            <FileText className="h-3.5 w-3.5" />
+                            PDF
+                        </Button>
+                        <Button variant="outline" size="sm" className="h-8" disabled={sinDatos} onClick={() => (window.location.href = '/reportes/precios/export?' + paramsAplicados())}>
+                            <Sheet className="h-3.5 w-3.5" />
+                            Excel
+                        </Button>
+                        <Button asChild size="sm" className="h-8">
+                            <Link href="/reportes/ganancias">
+                                <BarChart3 className="h-3.5 w-3.5" />
+                                Ver ganancias
+                            </Link>
+                        </Button>
+                    </div>
+                </div>
 
-      <div className="space-y-6 p-4">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Actualizaciones de Precios</h1>
-            <p className="text-gray-600 dark:text-gray-400">Cada cambio de precio registrado: anterior → nuevo, motivo y usuario</p>
-          </div>
+                <PreciosEstadisticasCard estadisticas={estadisticas} />
 
-          <div className="flex gap-2">
-            <Button onClick={handlePdf} variant="outline" disabled={estadisticas.total_cambios === 0}>
-              🖨 Imprimir PDF
-            </Button>
+                <PreciosFiltrosCard
+                    formData={formData}
+                    tipos_precio={tipos_precio}
+                    usuarios={usuarios}
+                    motivos={motivos}
+                    ALL_VALUE={ALL_VALUE}
+                    onUpdateField={updateField}
+                    onFilter={handleFilter}
+                    onClear={clearFilters}
+                />
 
-            <Button onClick={handleExport} variant="outline" disabled={estadisticas.total_cambios === 0}>
-              <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Exportar Excel
-            </Button>
-
-            <Button asChild>
-              <Link href="/reportes/ganancias">
-                <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                Ver Ganancias
-              </Link>
-            </Button>
-          </div>
-        </div>
-
-        {/* Estadísticas */}
-        <PreciosEstadisticasCard estadisticas={estadisticas} />
-
-        {/* Filtros */}
-        <PreciosFiltrosCard
-          formData={formData}
-          tipos_precio={tipos_precio}
-          usuarios={usuarios}
-          motivos={motivos}
-          ALL_VALUE={ALL_VALUE}
-          onUpdateField={updateField}
-          onFilter={handleFilter}
-          onClear={clearFilters}
-        />
-
-        {/* Tabla de cambios */}
-        <PreciosTable cambios={cambios} />
-      </div>
-    </AppLayout>
-  );
+                <PreciosTable cambios={cambios} />
+            </div>
+        </AppLayout>
+    );
 }

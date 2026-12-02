@@ -1,267 +1,331 @@
 import { Link, router, usePage, Head } from '@inertiajs/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { CircleCheck, CircleSlash, Eye, Pencil, Plus, Power, Search, Shield, ShieldOff, Trash2, Users, X } from 'lucide-react'
+
 import AppLayout from '@/layouts/app-layout'
-import { Badge } from '@/presentation/components/ui/badge'
-import { Button } from '@/presentation/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/presentation/components/ui/card'
-import { Input } from '@/presentation/components/ui/input'
-import { Label } from '@/presentation/components/ui/label'
-import { Trash2, Pencil, Plus, Search } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import Can from '@/presentation/components/auth/Can'
-import { type BreadcrumbItem } from '@/types'
+import { BentoCard, BentoGrid, PageHeader, StatTile } from '@/presentation/components/bento/bento-ui'
+import { ConfirmDialog } from '@/presentation/components/bento/confirm-dialog'
+import { Avatar, AvatarFallback, AvatarImage } from '@/presentation/components/ui/avatar'
+import { Button } from '@/presentation/components/ui/button'
+import { Input } from '@/presentation/components/ui/input'
+import { useInitials } from '@/presentation/hooks/use-initials'
 import { NotificationService } from '@/infrastructure/services/notification.service'
+import { type BreadcrumbItem } from '@/types'
 import type { Usuario, UsersIndexPageProps } from '@/domain/entities/usuarios'
 
 const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Gestión de Usuarios',
-        href: '/usuarios',
-    },
+    { title: 'Gestión de Usuarios', href: '/usuarios' }
 ]
+
+type Pendiente = { tipo: 'eliminar' | 'desactivar'; user: Usuario } | null
+
+const fotoUrl = (path?: string | null) => (path ? (path.startsWith('http') ? path : `/storage/${path}`) : undefined)
 
 export default function Index() {
     const { users, roles, filters } = usePage<UsersIndexPageProps>().props
+    const getInitials = useInitials()
     const [searchTerm, setSearchTerm] = useState(filters.search || '')
-    const [selectedRole, setSelectedRole] = useState(filters.role || '')
+    const [pendiente, setPendiente] = useState<Pendiente>(null)
+    const [cambiando, setCambiando] = useState<Usuario['id'] | null>(null)
+
+    const total = users.total ?? users.meta?.total ?? users.data.length
+    const desde = users.from ?? users.meta?.from
+    const hasta = users.to ?? users.meta?.to
+    const paginado = total > users.data.length
+    const hayFiltros = Boolean(filters.search || filters.role)
+
+    const kpis = useMemo(() => {
+        const activos = users.data.filter((u) => u.activo !== false).length
+        const sinRol = users.data.filter((u) => u.roles.length === 0).length
+        return { activos, inactivos: users.data.length - activos, sinRol }
+    }, [users.data])
+
+    const filtrar = (search: string, role: string) => {
+        router.get('/usuarios', { search: search || undefined, role: role || undefined }, { preserveState: true, preserveScroll: true, replace: true })
+    }
 
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
-        router.get('/usuarios', {
-            search: searchTerm,
-            role: selectedRole,
-        }, {
-            preserveState: true,
-            preserveScroll: true,
-        })
-    }
-
-    const handleDelete = (user: Usuario) => {
-        if (confirm(`¿Estás seguro de que quieres eliminar al usuario ${user.name}?`)) {
-            router.delete(`/usuarios/${user.id}`, {
-                onSuccess: () => {
-                    NotificationService.success('Usuario eliminado exitosamente.')
-                },
-                onError: () => {
-                    NotificationService.error('Ocurrió un error al eliminar el usuario.')
-                }
-            })
-        }
+        filtrar(searchTerm, filters.role || '')
     }
 
     const clearFilters = () => {
         setSearchTerm('')
-        setSelectedRole('')
         router.get('/usuarios')
+    }
+
+    const toggleStatus = (user: Usuario) => {
+        setCambiando(user.id)
+        router.patch(`/usuarios/${user.id}/toggle-status`, {}, { preserveScroll: true, onFinish: () => setCambiando(null) })
+    }
+
+    const confirmar = () => {
+        if (!pendiente) return
+        const { tipo, user } = pendiente
+        if (tipo === 'eliminar') {
+            router.delete(`/usuarios/${user.id}`, {
+                preserveScroll: true,
+                onSuccess: () => NotificationService.success('Usuario eliminado exitosamente.'),
+                onError: () => NotificationService.error('Ocurrió un error al eliminar el usuario.'),
+            })
+        } else {
+            toggleStatus(user)
+        }
+        setPendiente(null)
     }
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Gestión de Usuarios" />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                    <div className="mb-6 flex items-center justify-between">
-                        <div>
-                            <h2 className="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                                Gestión de Usuarios
-                            </h2>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                                Administra los usuarios del sistema
-                            </p>
-                        </div>
+            <div className="mx-auto w-full max-w-7xl px-4 py-5">
+                <PageHeader
+                    title="Usuarios"
+                    description="Cuentas del sistema, sus roles y estado de acceso"
+                    actions={
                         <Can permission="usuarios.create">
-                            <Link href="/usuarios/create">
-                                <Button>
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    Crear Usuario
-                                </Button>
-                            </Link>
+                            <Button size="sm" asChild>
+                                <Link href="/usuarios/create">
+                                    <Plus className="h-4 w-4" />
+                                    Crear usuario
+                                </Link>
+                            </Button>
                         </Can>
-                    </div>
+                    }
+                />
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Usuarios</CardTitle>
-                            <CardDescription>
-                                Lista de todos los usuarios registrados en el sistema
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {/* Filtros */}
-                            <form onSubmit={handleSearch} className="mb-6 space-y-4 lg:flex lg:space-x-4 lg:space-y-0">
-                                <div className="flex-1">
-                                    <Label htmlFor="search">Buscar</Label>
-                                    <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                                        <Input
-                                            id="search"
-                                            type="text"
-                                            placeholder="Buscar por nombre, email o usuario..."
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                            className="pl-10"
-                                        />
-                                    </div>
+                <BentoGrid className="md:grid-cols-8">
+                    <StatTile label={hayFiltros ? 'Coincidencias' : 'Usuarios'} value={total} icon={Users} hint={paginado ? `${users.data.length} en esta página` : hayFiltros ? 'con los filtros actuales' : 'registrados'} />
+                    <StatTile label="Activos" value={kpis.activos} icon={CircleCheck} hint={paginado ? 'en esta página' : 'pueden iniciar sesión'} />
+                    <StatTile label="Inactivos" value={kpis.inactivos} icon={CircleSlash} hint={kpis.inactivos ? 'sin acceso al sistema' : 'ninguno'} />
+                    <StatTile label="Sin rol" value={kpis.sinRol} icon={ShieldOff} hint={kpis.sinRol ? 'revisar asignación' : 'todos con rol'} />
+
+                    <BentoCard
+                        className="md:col-span-8"
+                        title="Usuarios"
+                        icon={Users}
+                        bodyClassName="p-0"
+                        aside={
+                            <form onSubmit={handleSearch} className="flex flex-wrap items-center gap-1.5">
+                                <div className="relative">
+                                    <Search className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                                    <Input
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                        placeholder="Nombre, email o usuario…"
+                                        className="h-7 w-44 pl-7 text-xs sm:w-60"
+                                        aria-label="Buscar usuarios"
+                                    />
                                 </div>
-                                <div className="lg:w-48">
-                                    <Label htmlFor="role">Rol</Label>
-                                    <select
-                                        id="role"
-                                        value={selectedRole}
-                                        onChange={(e) => setSelectedRole(e.target.value)}
-                                        className="w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600"
-                                    >
-                                        <option value="">Todos los roles</option>
-                                        {roles.map((role) => (
-                                            <option key={role.id} value={role.name}>
-                                                {role.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div className="flex space-x-2 lg:items-end lg:pb-0.5">
-                                    <Button type="submit">Buscar</Button>
-                                    {(searchTerm || selectedRole) && (
-                                        <Button type="button" variant="outline" onClick={clearFilters}>
-                                            Limpiar
-                                        </Button>
-                                    )}
-                                </div>
+                                <select
+                                    value={filters.role || ''}
+                                    onChange={(e) => filtrar(searchTerm, e.target.value)}
+                                    className="h-7 rounded-md border border-input bg-transparent px-2 text-xs shadow-xs"
+                                    aria-label="Filtrar por rol"
+                                >
+                                    <option value="">Todos los roles</option>
+                                    {roles.map((role) => (
+                                        <option key={role.id} value={role.name}>
+                                            {role.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <Button type="submit" size="sm" variant="outline" className="h-7 px-2.5 text-xs">
+                                    Buscar
+                                </Button>
+                                {hayFiltros && (
+                                    <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={clearFilters} title="Limpiar filtros">
+                                        <X className="h-3.5 w-3.5" />
+                                    </Button>
+                                )}
                             </form>
-
-                            {/* Tabla de usuarios */}
-                            <div className="overflow-x-auto">
-                                <table className="w-full border-collapse">
-                                    <thead>
-                                        <tr className="border-b border-gray-200 dark:border-gray-700">
-                                            <th className="py-3 text-left font-medium text-gray-900 dark:text-gray-100">
-                                                ID
-                                            </th><th className="py-3 text-left font-medium text-gray-900 dark:text-gray-100">
-                                                Usuario
-                                            </th>
-                                            <th className="py-3 text-left font-medium text-gray-900 dark:text-gray-100">
-                                                Email
-                                            </th>
-                                            <th className="py-3 text-left font-medium text-gray-900 dark:text-gray-100">
-                                                Roles
-                                            </th>
-                                            <th className="py-3 text-left font-medium text-gray-900 dark:text-gray-100">
-                                                Fecha Registro
-                                            </th>
-                                            <th className="py-3 text-right font-medium text-gray-900 dark:text-gray-100">
-                                                Acciones
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {users.data.map((user) => (
-                                            <tr
-                                                key={user.id}
-                                                className="border-b border-gray-100 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/50"
-                                            >
-                                                <td className="py-4 text-gray-600 dark:text-gray-300">
-                                                    {user.id}
-                                                </td>
-                                                <td className="py-4">
-                                                    <div>
-                                                        <div className="font-medium text-gray-900 dark:text-gray-100">
-                                                            {user.name}
-                                                        </div>
-                                                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                                                            @{user.usernick}
+                        }
+                    >
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/50 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+                                    <tr>
+                                        <th className="w-14 px-4 py-2 font-medium">ID</th>
+                                        <th className="px-4 py-2 font-medium">Usuario</th>
+                                        <th className="px-4 py-2 font-medium">Roles</th>
+                                        <th className="px-4 py-2 font-medium">Estado</th>
+                                        <th className="px-4 py-2 font-medium">Registro</th>
+                                        <th className="px-4 py-2 text-right font-medium">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {users.data.map((user) => {
+                                        const activo = user.activo !== false
+                                        return (
+                                            <tr key={user.id} className={cn('hover:bg-muted/30', !activo && 'text-muted-foreground')}>
+                                                <td className="px-4 py-2 font-mono text-xs text-muted-foreground tabular-nums">{user.id}</td>
+                                                <td className="px-4 py-2">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <Avatar className={cn('h-7 w-7 border', !activo && 'opacity-60 grayscale')}>
+                                                            <AvatarImage src={fotoUrl(user.foto_perfil)} alt={user.name} className="object-cover" />
+                                                            <AvatarFallback className="bg-muted text-[10px] font-semibold">{getInitials(user.name)}</AvatarFallback>
+                                                        </Avatar>
+                                                        <div className="min-w-0">
+                                                            <div className="truncate font-medium">{user.name}</div>
+                                                            <div className="truncate text-xs text-muted-foreground">
+                                                                <span className="font-mono">@{user.usernick}</span>
+                                                                {user.email && <span> · {user.email}</span>}
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="py-4 text-gray-600 dark:text-gray-300">
-                                                    {user.email}
-                                                </td>
-                                                <td className="py-4">
-                                                    <div className="flex flex-wrap gap-1">
+                                                <td className="px-4 py-2">
+                                                    <div className="flex max-w-xs flex-wrap gap-1">
                                                         {user.roles.map((role) => (
-                                                            <Badge key={role.id} variant="outline">
+                                                            <button
+                                                                key={role.id}
+                                                                type="button"
+                                                                onClick={() => filtrar(searchTerm, role.name)}
+                                                                className="inline-flex items-center gap-1 rounded border bg-muted/40 px-1.5 py-px text-[11px] font-medium hover:border-foreground/30"
+                                                                title={`Filtrar por ${role.name}`}
+                                                            >
+                                                                <Shield className="h-2.5 w-2.5 text-muted-foreground" />
                                                                 {role.name}
-                                                            </Badge>
+                                                            </button>
                                                         ))}
                                                         {user.roles.length === 0 && (
-                                                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                                                Sin roles
-                                                            </span>
+                                                            <span className="rounded-md bg-amber-50 px-1.5 py-px text-[11px] font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">Sin rol</span>
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td className="py-4 text-sm text-gray-500 dark:text-gray-400">
-                                                    {new Date(user.created_at).toLocaleDateString('es-ES')}
+                                                <td className="px-4 py-2">
+                                                    {activo ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-md bg-green-50 px-1.5 py-0.5 text-[11px] font-medium text-green-800 dark:bg-green-950/50 dark:text-green-300">
+                                                            <CircleCheck className="h-3 w-3" /> Activo
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                                            <CircleSlash className="h-3 w-3" /> Inactivo
+                                                        </span>
+                                                    )}
                                                 </td>
-                                                <td className="py-4">
-                                                    <div className="flex justify-end space-x-2">
+                                                <td className="px-4 py-2 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                                                    {new Date(user.created_at).toLocaleDateString('es-BO')}
+                                                </td>
+                                                <td className="px-4 py-2">
+                                                    <div className="flex justify-end gap-0.5">
                                                         <Can permission="usuarios.show">
-                                                            <Link href={`/usuarios/${user.id}`}>
-                                                                <Button size="sm" variant="ghost">
-                                                                    Ver
-                                                                </Button>
-                                                            </Link>
+                                                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild title="Ver detalle">
+                                                                <Link href={`/usuarios/${user.id}`} aria-label={`Ver ${user.name}`}>
+                                                                    <Eye className="h-3.5 w-3.5" />
+                                                                </Link>
+                                                            </Button>
                                                         </Can>
                                                         <Can permission="usuarios.edit">
-                                                            <Link href={`/usuarios/${user.id}/edit`}>
-                                                                <Button size="sm" variant="ghost">
-                                                                    <Pencil className="h-4 w-4" />
-                                                                </Button>
-                                                            </Link>
+                                                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild title="Editar">
+                                                                <Link href={`/usuarios/${user.id}/edit`} aria-label={`Editar ${user.name}`}>
+                                                                    <Pencil className="h-3.5 w-3.5" />
+                                                                </Link>
+                                                            </Button>
+                                                        </Can>
+                                                        <Can permission="usuarios.toggle-status">
+                                                            <Button
+                                                                size="sm"
+                                                                variant="ghost"
+                                                                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                                                                disabled={cambiando === user.id}
+                                                                onClick={() => (activo ? setPendiente({ tipo: 'desactivar', user }) : toggleStatus(user))}
+                                                                title={activo ? 'Desactivar' : 'Activar'}
+                                                                aria-label={`${activo ? 'Desactivar' : 'Activar'} ${user.name}`}
+                                                            >
+                                                                <Power className="h-3.5 w-3.5" />
+                                                            </Button>
                                                         </Can>
                                                         <Can permission="usuarios.delete">
                                                             <Button
                                                                 size="sm"
                                                                 variant="ghost"
-                                                                onClick={() => handleDelete(user)}
-                                                                className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                                                                onClick={() => setPendiente({ tipo: 'eliminar', user })}
+                                                                className="h-7 w-7 p-0 text-muted-foreground hover:text-red-600 dark:hover:text-red-400"
+                                                                title="Eliminar"
+                                                                aria-label={`Eliminar ${user.name}`}
                                                             >
-                                                                <Trash2 className="h-4 w-4" />
+                                                                <Trash2 className="h-3.5 w-3.5" />
                                                             </Button>
                                                         </Can>
                                                     </div>
                                                 </td>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                        )
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {users.data.length === 0 && (
+                            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted-foreground">
+                                {hayFiltros ? 'Ningún usuario coincide con los filtros.' : 'No hay usuarios registrados.'}
+                                {hayFiltros && (
+                                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={clearFilters}>
+                                        Limpiar filtros
+                                    </Button>
+                                )}
                             </div>
+                        )}
 
-                            {/* Mensaje si no hay usuarios */}
-                            {users.data.length === 0 && (
-                                <div className="py-12 text-center">
-                                    <p className="text-gray-500 dark:text-gray-400">
-                                        No se encontraron usuarios.
-                                    </p>
-                                </div>
-                            )}
-
-                            {/* Paginación */}
-                            {users.links && users.links.length > 3 && (
-                                <div className="mt-6 flex justify-center">
-                                    <div className="flex space-x-1">
+                        {users.data.length > 0 && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
+                                <span className="text-xs text-muted-foreground">
+                                    {desde && hasta ? (
+                                        <>
+                                            <span className="font-mono tabular-nums">
+                                                {desde}–{hasta}
+                                            </span>{' '}
+                                            de <span className="font-mono tabular-nums">{total}</span>
+                                        </>
+                                    ) : (
+                                        <span className="font-mono tabular-nums">{total}</span>
+                                    )}
+                                </span>
+                                {users.links && users.links.length > 3 && (
+                                    <nav className="flex flex-wrap gap-1" aria-label="Paginación">
                                         {users.links.map((link, index) => (
                                             <button
                                                 key={index}
-                                                onClick={() => {
-                                                    if (link.url) {
-                                                        router.get(link.url)
-                                                    }
-                                                }}
+                                                type="button"
+                                                onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true })}
                                                 disabled={!link.url}
-                                                className={`px-3 py-2 text-sm ${link.active
-                                                    ? 'bg-blue-500 text-white'
-                                                    : 'bg-white text-gray-500 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700'
-                                                    } rounded-md border border-gray-300 dark:border-gray-600 disabled:opacity-50`}
+                                                aria-current={link.active ? 'page' : undefined}
+                                                className={cn(
+                                                    'h-7 min-w-7 rounded-md border px-2 text-xs tabular-nums transition-colors disabled:opacity-40',
+                                                    link.active ? 'border-foreground bg-foreground text-background' : 'hover:bg-muted',
+                                                )}
                                                 dangerouslySetInnerHTML={{ __html: link.label }}
                                             />
                                         ))}
-                                    </div>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
+                                    </nav>
+                                )}
+                            </div>
+                        )}
+                    </BentoCard>
+                </BentoGrid>
             </div>
+
+            <ConfirmDialog
+                open={pendiente !== null}
+                onOpenChange={(open) => !open && setPendiente(null)}
+                title={pendiente?.tipo === 'eliminar' ? 'Eliminar usuario' : 'Desactivar usuario'}
+                confirmLabel={pendiente?.tipo === 'eliminar' ? 'Eliminar usuario' : 'Desactivar'}
+                description={
+                    pendiente?.tipo === 'eliminar' ? (
+                        <>
+                            Se eliminará la cuenta de <strong>{pendiente.user.name}</strong>. Esta acción no se puede deshacer.
+                        </>
+                    ) : pendiente ? (
+                        <>
+                            <strong>{pendiente.user.name}</strong> no podrá iniciar sesión hasta que se vuelva a activar.
+                        </>
+                    ) : null
+                }
+                onConfirm={confirmar}
+            />
         </AppLayout>
     )
 }

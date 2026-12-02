@@ -1,12 +1,12 @@
 import { Link, Head } from '@inertiajs/react'
-import React from 'react'
+import { useMemo, useState } from 'react'
+import { CalendarDays, KeyRound, LayoutGrid, Pencil, Search, Users } from 'lucide-react'
+
 import AppLayout from '@/layouts/app-layout'
-import { Badge } from '@/presentation/components/ui/badge'
-import { Button } from '@/presentation/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/presentation/components/ui/card'
-import { Label } from '@/presentation/components/ui/label'
-import { Edit, Users, Shield } from 'lucide-react'
 import Can from '@/presentation/components/auth/Can'
+import { BentoCard, BentoGrid, CountPill, PageHeader, StatTile } from '@/presentation/components/bento/bento-ui'
+import { Button } from '@/presentation/components/ui/button'
+import { Input } from '@/presentation/components/ui/input'
 import { type BreadcrumbItem } from '@/types'
 import type { Role } from '@/domain/entities/admin-permisos'
 import { rolesService } from '@/infrastructure/services/roles.service'
@@ -17,138 +17,128 @@ interface PageProps {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Centro de Permisos',
-        href: '/admin/permisos',
-    },
-    {
-        title: 'Detalles del Rol',
-        href: '/roles/show',
-    },
+    { title: 'Centro de Permisos', href: '/admin/permisos' },
+    { title: 'Detalles del Rol', href: '/roles/show' },
 ]
 
 export default function Show({ role }: PageProps) {
+    const [filtro, setFiltro] = useState('')
+    const permisos = useMemo(() => role.permissions ?? [], [role.permissions])
+    const usuarios = role.users ?? []
+
+    // Permisos agrupados por módulo ("ventas.create" → ventas: [create])
+    const grupos = useMemo(() => {
+        const q = filtro.trim().toLowerCase()
+        const mapa = new Map<string, string[]>()
+        for (const p of permisos) {
+            if (q && !p.name.toLowerCase().includes(q)) continue
+            const i = p.name.indexOf('.')
+            const modulo = i > 0 ? p.name.slice(0, i) : 'general'
+            mapa.set(modulo, [...(mapa.get(modulo) ?? []), i > 0 ? p.name.slice(i + 1) : p.name])
+        }
+        return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b))
+    }, [permisos, filtro])
+
+    const totalModulos = useMemo(() => new Set(permisos.map((p) => (p.name.includes('.') ? p.name.split('.')[0] : 'general'))).size, [permisos])
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Rol: ${role.name}`} />
 
-            <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-xl font-semibold">Detalles del Rol</h1>
-                        <p className="text-muted-foreground">
-                            Información completa del rol y sus asignaciones.
-                        </p>
-                    </div>
-                    <div className="flex space-x-2">
+            <div className="mx-auto w-full max-w-7xl px-4 py-5">
+                <PageHeader
+                    title={<>Rol · <span className="font-mono">{role.name}</span></>}
+                    description={<>guard <span className="font-mono">{role.guard_name}</span></>}
+                    actions={
                         <Can permission="roles.edit">
-                            <Button variant="outline" asChild>
+                            <Button size="sm" variant="outline" asChild>
                                 <Link href={rolesService.editUrl(role.id)}>
-                                    <Edit className="mr-2 h-4 w-4" />
+                                    <Pencil className="h-3.5 w-3.5" />
                                     Editar
                                 </Link>
                             </Button>
                         </Can>
-                        {/* <Button variant="outline" asChild>
-                            <Link href={rolesService.indexUrl()}>
-                                <ArrowLeft className="mr-2 h-4 w-4" />
-                                Volver
-                            </Link>
-                        </Button> */}
-                    </div>
-                </div>
+                    }
+                />
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    {/* Información del Rol */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center">
-                                <Shield className="mr-2 h-5 w-5" />
-                                Información del Rol
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div>
-                                <Label className="text-sm font-medium text-muted-foreground">Nombre</Label>
-                                <p className="text-lg font-semibold">{role.name}</p>
-                            </div>
-                            <div>
-                                <Label className="text-sm font-medium text-muted-foreground">Guard Name</Label>
-                                <p>{role.guard_name}</p>
-                            </div>
-                            <div>
-                                <Label className="text-sm font-medium text-muted-foreground">Fecha de Creación</Label>
-                                <p>{new Date(role.created_at).toLocaleDateString('es-ES', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit'
-                                })}</p>
-                            </div>
-                            <div>
-                                <Label className="text-sm font-medium text-muted-foreground">Usuarios Asignados</Label>
-                                <p className="text-2xl font-bold text-primary">{role.users?.length ?? 0}</p>
-                            </div>
-                            <div>
-                                <Label className="text-sm font-medium text-muted-foreground">Permisos Asignados</Label>
-                                <p className="text-2xl font-bold text-primary">{role.permissions?.length ?? 0}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                <BentoGrid className="md:grid-cols-8">
+                    <StatTile label="Usuarios" value={usuarios.length} icon={Users} />
+                    <StatTile label="Permisos" value={permisos.length} icon={KeyRound} />
+                    <StatTile label="Módulos con acceso" value={totalModulos} icon={LayoutGrid} />
+                    <StatTile label="Creado" value={<span className="text-lg">{new Date(role.created_at).toLocaleDateString('es-BO')}</span>} icon={CalendarDays} />
 
-                    {/* Permisos */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Permisos Asignados</CardTitle>
-                            <CardDescription>
-                                Lista de permisos que tiene este rol.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {(role.permissions?.length ?? 0) > 0 ? (
-                                <div className="flex flex-wrap gap-2">
-                                    {role.permissions?.map((permission) => (
-                                        <Badge key={permission.id} variant="secondary">
-                                            {permission.name}
-                                        </Badge>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-muted-foreground">No hay permisos asignados a este rol.</p>
-                            )}
-                        </CardContent>
-                    </Card>
+                    {/* Permisos agrupados */}
+                    <BentoCard
+                        title="Permisos asignados"
+                        icon={KeyRound}
+                        className="md:col-span-5"
+                        bodyClassName="p-0"
+                        aside={
+                            <div className="relative">
+                                <Search className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                                <Input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar…" className="h-7 w-36 pl-7 text-xs" aria-label="Filtrar permisos" />
+                            </div>
+                        }
+                    >
+                        {grupos.length ? (
+                            <div className="max-h-[32rem] overflow-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="sticky top-0 bg-muted/80 text-left text-[11px] tracking-wide text-muted-foreground uppercase backdrop-blur">
+                                        <tr>
+                                            <th className="w-40 px-4 py-1.5 font-medium">Módulo</th>
+                                            <th className="px-4 py-1.5 font-medium">Acciones</th>
+                                            <th className="w-12 px-4 py-1.5 text-right font-medium">#</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {grupos.map(([modulo, acciones]) => (
+                                            <tr key={modulo} className="align-top hover:bg-muted/30">
+                                                <td className="px-4 py-1.5 font-mono text-xs font-medium">{modulo}</td>
+                                                <td className="px-4 py-1.5">
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {acciones.map((a) => (
+                                                            <span key={a} className="rounded border bg-background px-1.5 py-px font-mono text-[11px] text-muted-foreground">
+                                                                {a}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-1.5 text-right font-mono text-xs text-muted-foreground tabular-nums">{acciones.length}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                                {filtro ? 'Ningún permiso coincide con el filtro.' : 'Este rol no tiene permisos asignados.'}
+                            </p>
+                        )}
+                    </BentoCard>
 
-                    {/* Usuarios Asignados */}
-                    <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center">
-                                <Users className="mr-2 h-5 w-5" />
-                                Usuarios Asignados
-                            </CardTitle>
-                            <CardDescription>
-                                Usuarios que tienen este rol asignado.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {(role.users?.length ?? 0) > 0 ? (
-                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                                    {role.users?.map((user) => (
-                                        <div key={user.id} className="flex items-center space-x-3 p-3 border rounded-lg">
-                                            <div className="flex-1">
-                                                <p className="font-medium">{user.name}</p>
-                                                <p className="text-sm text-muted-foreground">{user.email}</p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-muted-foreground">No hay usuarios asignados a este rol.</p>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
+                    {/* Usuarios */}
+                    <BentoCard title="Usuarios" icon={Users} aside={<CountPill>{usuarios.length}</CountPill>} className="md:col-span-3" bodyClassName="p-0">
+                        {usuarios.length ? (
+                            <ul className="max-h-[32rem] divide-y overflow-auto">
+                                {usuarios.map((user) => (
+                                    <li key={user.id}>
+                                        <Link href={`/usuarios/${user.id}`} className="flex items-center gap-2.5 px-4 py-2 hover:bg-muted/40">
+                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold">
+                                                {user.name.trim().charAt(0).toUpperCase()}
+                                            </span>
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm font-medium">{user.name}</span>
+                                                <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+                                            </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="px-4 py-8 text-center text-sm text-muted-foreground">Ningún usuario tiene este rol.</p>
+                        )}
+                    </BentoCard>
+                </BentoGrid>
             </div>
         </AppLayout>
     )

@@ -79,7 +79,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\SettingsEmpresaController::update
- * @see app/Http/Controllers/SettingsEmpresaController.php:55
+ * @see app/Http/Controllers/SettingsEmpresaController.php:60
  * @route '/settings/empresa'
  */
 export const update = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -94,7 +94,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\SettingsEmpresaController::update
- * @see app/Http/Controllers/SettingsEmpresaController.php:55
+ * @see app/Http/Controllers/SettingsEmpresaController.php:60
  * @route '/settings/empresa'
  */
 update.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ update.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SettingsEmpresaController::update
- * @see app/Http/Controllers/SettingsEmpresaController.php:55
+ * @see app/Http/Controllers/SettingsEmpresaController.php:60
  * @route '/settings/empresa'
  */
 update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -113,7 +113,7 @@ update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
 
     /**
 * @see \App\Http\Controllers\SettingsEmpresaController::update
- * @see app/Http/Controllers/SettingsEmpresaController.php:55
+ * @see app/Http/Controllers/SettingsEmpresaController.php:60
  * @route '/settings/empresa'
  */
     const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -128,7 +128,7 @@ update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
 
             /**
 * @see \App\Http\Controllers\SettingsEmpresaController::update
- * @see app/Http/Controllers/SettingsEmpresaController.php:55
+ * @see app/Http/Controllers/SettingsEmpresaController.php:60
  * @route '/settings/empresa'
  */
         updateForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

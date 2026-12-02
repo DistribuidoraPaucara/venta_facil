@@ -1,5 +1,6 @@
-// Presentation Layer: Generic pagination component - Enhanced UI
-import { Button } from '@/presentation/components/ui/button';
+// Presentation Layer: Generic pagination — compacta (Enterprise Minimal + Data-Dense)
+import { cn } from '@/lib/utils';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import type { PaginationLink } from '@/domain/entities/shared';
 import NotificationService from '@/infrastructure/services/notification.service';
@@ -34,20 +35,10 @@ export default function GenericPagination({ links, isLoading = false }: GenericP
     return url;
   };
 
-  const handlePageNavigation = (url: string | null, label: string) => {
+  const handlePageNavigation = (url: string | null) => {
     if (url && !isLoading) {
       // ✅ MEJORA: Normalizar URL antes de navegar
       const normalizedUrl = normalizeUrl(url);
-
-      // Mostrar notificación de navegación más elegante
-      const cleanLabel = getCleanLabel(label);
-      if (cleanLabel.includes('Anterior')) {
-        NotificationService.info('Navegando a la página anterior...');
-      } else if (cleanLabel.includes('Siguiente')) {
-        NotificationService.info('Navegando a la página siguiente...');
-      } else if (!isNaN(Number(cleanLabel))) {
-        NotificationService.info(`Navegando a la página ${cleanLabel}...`);
-      }
 
       router.get(normalizedUrl, {}, {
         preserveState: false,
@@ -76,70 +67,45 @@ export default function GenericPagination({ links, isLoading = false }: GenericP
     return cleanHtml || label;
   };
 
-  // Función para obtener el icono apropiado
-  const getButtonIcon = (label: string) => {
-    if (label.includes('pagination.previous') || label.includes('&laquo;')) {
-      return (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-        </svg>
-      );
-    }
-    if (label.includes('pagination.next') || label.includes('&raquo;')) {
-      return (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-        </svg>
-      );
-    }
-    return null;
-  };
-
   if (!links || links.length === 0) {
     return null;
   }
 
   return (
-    <div className="flex items-center justify-center">
-      <nav className="flex items-center space-x-1" aria-label="Navegación de páginas">
-        {links.map((link, index) => {
-          const cleanLabel = getCleanLabel(link.label);
-          const icon = getButtonIcon(link.label);
-          const isNumericPage = !isNaN(Number(cleanLabel));
-          const isPrevNext = cleanLabel === 'Anterior' || cleanLabel === 'Siguiente';
+    <nav className="flex flex-wrap items-center gap-0.5" aria-label="Navegación de páginas">
+      {links.map((link, index) => {
+        const cleanLabel = getCleanLabel(link.label);
+        const isPrev = cleanLabel === 'Anterior';
+        const isNext = cleanLabel === 'Siguiente';
+        const isEllipsis = cleanLabel === '...';
 
+        if (isEllipsis) {
           return (
-            <Button
-              key={index}
-              variant={link.active ? 'default' : 'ghost'}
-              size="sm"
-              disabled={!link.url || isLoading}
-              onClick={() => handlePageNavigation(link.url, link.label)}
-              className={`
-                min-w-[2.5rem] h-9
-                ${link.active
-                  ? 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 text-white shadow-md'
-                  : 'hover:bg-slate-50 dark:hover:bg-slate-900/20 hover:text-slate-700 dark:hover:text-slate-300 border border-border'
-                }
-                ${isPrevNext ? 'px-3' : 'px-2'}
-                ${!link.url ? 'opacity-50 cursor-not-allowed' : ''}
-                transition-all duration-200 ease-in-out
-                font-medium text-sm
-              `}
-              title={isPrevNext ? cleanLabel : `Ir a la página ${cleanLabel}`}
-            >
-              {isPrevNext ? (
-                <div className="flex items-center gap-1.5">
-                  {icon}
-                  <span>{cleanLabel}</span>
-                </div>
-              ) : (
-                <span className={isNumericPage && link.active ? 'font-bold' : ''}>{cleanLabel}</span>
-              )}
-            </Button>
+            <span key={index} className="px-1 text-xs text-muted-foreground">
+              …
+            </span>
           );
-        })}
-      </nav>
-    </div>
+        }
+
+        return (
+          <button
+            key={index}
+            type="button"
+            disabled={!link.url || isLoading}
+            onClick={() => handlePageNavigation(link.url)}
+            aria-current={link.active ? 'page' : undefined}
+            aria-label={isPrev || isNext ? cleanLabel : `Ir a la página ${cleanLabel}`}
+            title={isPrev || isNext ? cleanLabel : `Ir a la página ${cleanLabel}`}
+            className={cn(
+              'inline-flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-xs font-medium tabular-nums transition-colors',
+              'disabled:pointer-events-none disabled:opacity-40',
+              link.active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            {isPrev ? <ChevronLeft className="h-3.5 w-3.5" /> : isNext ? <ChevronRight className="h-3.5 w-3.5" /> : cleanLabel}
+          </button>
+        );
+      })}
+    </nav>
   );
 }

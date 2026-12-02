@@ -3,7 +3,7 @@ import permisos from './permisos'
 import matrizAcceso from './matriz-acceso'
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::admin
- * @see app/Http/Controllers/ModuloSidebarController.php:300
+ * @see app/Http/Controllers/ModuloSidebarController.php:288
  * @route '/api/modulos-sidebar/admin'
  */
 export const admin = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -18,7 +18,7 @@ admin.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::admin
- * @see app/Http/Controllers/ModuloSidebarController.php:300
+ * @see app/Http/Controllers/ModuloSidebarController.php:288
  * @route '/api/modulos-sidebar/admin'
  */
 admin.url = (options?: RouteQueryOptions) => {
@@ -27,7 +27,7 @@ admin.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::admin
- * @see app/Http/Controllers/ModuloSidebarController.php:300
+ * @see app/Http/Controllers/ModuloSidebarController.php:288
  * @route '/api/modulos-sidebar/admin'
  */
 admin.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -36,7 +36,7 @@ admin.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::admin
- * @see app/Http/Controllers/ModuloSidebarController.php:300
+ * @see app/Http/Controllers/ModuloSidebarController.php:288
  * @route '/api/modulos-sidebar/admin'
  */
 admin.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -46,7 +46,7 @@ admin.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::admin
- * @see app/Http/Controllers/ModuloSidebarController.php:300
+ * @see app/Http/Controllers/ModuloSidebarController.php:288
  * @route '/api/modulos-sidebar/admin'
  */
     const adminForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -56,7 +56,7 @@ admin.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::admin
- * @see app/Http/Controllers/ModuloSidebarController.php:300
+ * @see app/Http/Controllers/ModuloSidebarController.php:288
  * @route '/api/modulos-sidebar/admin'
  */
         adminForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ admin.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::admin
- * @see app/Http/Controllers/ModuloSidebarController.php:300
+ * @see app/Http/Controllers/ModuloSidebarController.php:288
  * @route '/api/modulos-sidebar/admin'
  */
         adminForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -81,7 +81,7 @@ admin.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     admin.form = adminForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::matrizAcceso
- * @see app/Http/Controllers/ModuloSidebarController.php:356
+ * @see app/Http/Controllers/ModuloSidebarController.php:344
  * @route '/api/modulos-sidebar/matriz-acceso'
  */
 export const matrizAcceso = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -96,7 +96,7 @@ matrizAcceso.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::matrizAcceso
- * @see app/Http/Controllers/ModuloSidebarController.php:356
+ * @see app/Http/Controllers/ModuloSidebarController.php:344
  * @route '/api/modulos-sidebar/matriz-acceso'
  */
 matrizAcceso.url = (options?: RouteQueryOptions) => {
@@ -105,7 +105,7 @@ matrizAcceso.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::matrizAcceso
- * @see app/Http/Controllers/ModuloSidebarController.php:356
+ * @see app/Http/Controllers/ModuloSidebarController.php:344
  * @route '/api/modulos-sidebar/matriz-acceso'
  */
 matrizAcceso.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -114,7 +114,7 @@ matrizAcceso.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::matrizAcceso
- * @see app/Http/Controllers/ModuloSidebarController.php:356
+ * @see app/Http/Controllers/ModuloSidebarController.php:344
  * @route '/api/modulos-sidebar/matriz-acceso'
  */
 matrizAcceso.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -124,7 +124,7 @@ matrizAcceso.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::matrizAcceso
- * @see app/Http/Controllers/ModuloSidebarController.php:356
+ * @see app/Http/Controllers/ModuloSidebarController.php:344
  * @route '/api/modulos-sidebar/matriz-acceso'
  */
     const matrizAccesoForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -134,7 +134,7 @@ matrizAcceso.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::matrizAcceso
- * @see app/Http/Controllers/ModuloSidebarController.php:356
+ * @see app/Http/Controllers/ModuloSidebarController.php:344
  * @route '/api/modulos-sidebar/matriz-acceso'
  */
         matrizAccesoForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -143,7 +143,7 @@ matrizAcceso.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::matrizAcceso
- * @see app/Http/Controllers/ModuloSidebarController.php:356
+ * @see app/Http/Controllers/ModuloSidebarController.php:344
  * @route '/api/modulos-sidebar/matriz-acceso'
  */
         matrizAccesoForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -159,7 +159,7 @@ matrizAcceso.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     matrizAcceso.form = matrizAccesoForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::roles
- * @see app/Http/Controllers/ModuloSidebarController.php:563
+ * @see app/Http/Controllers/ModuloSidebarController.php:551
  * @route '/api/modulos-sidebar/roles'
  */
 export const roles = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -174,7 +174,7 @@ roles.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::roles
- * @see app/Http/Controllers/ModuloSidebarController.php:563
+ * @see app/Http/Controllers/ModuloSidebarController.php:551
  * @route '/api/modulos-sidebar/roles'
  */
 roles.url = (options?: RouteQueryOptions) => {
@@ -183,7 +183,7 @@ roles.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::roles
- * @see app/Http/Controllers/ModuloSidebarController.php:563
+ * @see app/Http/Controllers/ModuloSidebarController.php:551
  * @route '/api/modulos-sidebar/roles'
  */
 roles.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -192,7 +192,7 @@ roles.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::roles
- * @see app/Http/Controllers/ModuloSidebarController.php:563
+ * @see app/Http/Controllers/ModuloSidebarController.php:551
  * @route '/api/modulos-sidebar/roles'
  */
 roles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -202,7 +202,7 @@ roles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::roles
- * @see app/Http/Controllers/ModuloSidebarController.php:563
+ * @see app/Http/Controllers/ModuloSidebarController.php:551
  * @route '/api/modulos-sidebar/roles'
  */
     const rolesForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -212,7 +212,7 @@ roles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::roles
- * @see app/Http/Controllers/ModuloSidebarController.php:563
+ * @see app/Http/Controllers/ModuloSidebarController.php:551
  * @route '/api/modulos-sidebar/roles'
  */
         rolesForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -221,7 +221,7 @@ roles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::roles
- * @see app/Http/Controllers/ModuloSidebarController.php:563
+ * @see app/Http/Controllers/ModuloSidebarController.php:551
  * @route '/api/modulos-sidebar/roles'
  */
         rolesForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -237,7 +237,7 @@ roles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     roles.form = rolesForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::preview
- * @see app/Http/Controllers/ModuloSidebarController.php:480
+ * @see app/Http/Controllers/ModuloSidebarController.php:468
  * @route '/api/modulos-sidebar/preview/{rolName}'
  */
 export const preview = (args: { rolName: string | number } | [rolName: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -252,7 +252,7 @@ preview.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::preview
- * @see app/Http/Controllers/ModuloSidebarController.php:480
+ * @see app/Http/Controllers/ModuloSidebarController.php:468
  * @route '/api/modulos-sidebar/preview/{rolName}'
  */
 preview.url = (args: { rolName: string | number } | [rolName: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -280,7 +280,7 @@ preview.url = (args: { rolName: string | number } | [rolName: string | number ] 
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::preview
- * @see app/Http/Controllers/ModuloSidebarController.php:480
+ * @see app/Http/Controllers/ModuloSidebarController.php:468
  * @route '/api/modulos-sidebar/preview/{rolName}'
  */
 preview.get = (args: { rolName: string | number } | [rolName: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -289,7 +289,7 @@ preview.get = (args: { rolName: string | number } | [rolName: string | number ] 
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::preview
- * @see app/Http/Controllers/ModuloSidebarController.php:480
+ * @see app/Http/Controllers/ModuloSidebarController.php:468
  * @route '/api/modulos-sidebar/preview/{rolName}'
  */
 preview.head = (args: { rolName: string | number } | [rolName: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -299,7 +299,7 @@ preview.head = (args: { rolName: string | number } | [rolName: string | number ]
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::preview
- * @see app/Http/Controllers/ModuloSidebarController.php:480
+ * @see app/Http/Controllers/ModuloSidebarController.php:468
  * @route '/api/modulos-sidebar/preview/{rolName}'
  */
     const previewForm = (args: { rolName: string | number } | [rolName: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -309,7 +309,7 @@ preview.head = (args: { rolName: string | number } | [rolName: string | number ]
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::preview
- * @see app/Http/Controllers/ModuloSidebarController.php:480
+ * @see app/Http/Controllers/ModuloSidebarController.php:468
  * @route '/api/modulos-sidebar/preview/{rolName}'
  */
         previewForm.get = (args: { rolName: string | number } | [rolName: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -318,7 +318,7 @@ preview.head = (args: { rolName: string | number } | [rolName: string | number ]
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::preview
- * @see app/Http/Controllers/ModuloSidebarController.php:480
+ * @see app/Http/Controllers/ModuloSidebarController.php:468
  * @route '/api/modulos-sidebar/preview/{rolName}'
  */
         previewForm.head = (args: { rolName: string | number } | [rolName: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -334,7 +334,7 @@ preview.head = (args: { rolName: string | number } | [rolName: string | number ]
     preview.form = previewForm
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::historial
- * @see app/Http/Controllers/ModuloSidebarController.php:635
+ * @see app/Http/Controllers/ModuloSidebarController.php:623
  * @route '/api/modulos-sidebar/historial'
  */
 export const historial = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -349,7 +349,7 @@ historial.definition = {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::historial
- * @see app/Http/Controllers/ModuloSidebarController.php:635
+ * @see app/Http/Controllers/ModuloSidebarController.php:623
  * @route '/api/modulos-sidebar/historial'
  */
 historial.url = (options?: RouteQueryOptions) => {
@@ -358,7 +358,7 @@ historial.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::historial
- * @see app/Http/Controllers/ModuloSidebarController.php:635
+ * @see app/Http/Controllers/ModuloSidebarController.php:623
  * @route '/api/modulos-sidebar/historial'
  */
 historial.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -367,7 +367,7 @@ historial.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ModuloSidebarController::historial
- * @see app/Http/Controllers/ModuloSidebarController.php:635
+ * @see app/Http/Controllers/ModuloSidebarController.php:623
  * @route '/api/modulos-sidebar/historial'
  */
 historial.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -377,7 +377,7 @@ historial.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ModuloSidebarController::historial
- * @see app/Http/Controllers/ModuloSidebarController.php:635
+ * @see app/Http/Controllers/ModuloSidebarController.php:623
  * @route '/api/modulos-sidebar/historial'
  */
     const historialForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -387,7 +387,7 @@ historial.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::historial
- * @see app/Http/Controllers/ModuloSidebarController.php:635
+ * @see app/Http/Controllers/ModuloSidebarController.php:623
  * @route '/api/modulos-sidebar/historial'
  */
         historialForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -396,7 +396,7 @@ historial.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ModuloSidebarController::historial
- * @see app/Http/Controllers/ModuloSidebarController.php:635
+ * @see app/Http/Controllers/ModuloSidebarController.php:623
  * @route '/api/modulos-sidebar/historial'
  */
         historialForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

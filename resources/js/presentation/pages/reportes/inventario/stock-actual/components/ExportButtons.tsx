@@ -1,12 +1,30 @@
 import { Button } from '@/presentation/components/ui/button';
-import { Download, FileText, Sheet, Loader2 } from 'lucide-react';
+import { FileText, Sheet, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import ExcelJS from 'exceljs';
+import { agregarHojaDatos, agregarResumenStock, descargarWorkbook, inferirColumnas, type ColumnaExcel, type MetaExcel } from '@/presentation/components/reportes/excel-reporte';
 
 interface ExportButtonsProps {
     reportType: 'stock-actual' | 'vencimientos' | 'rotacion' | 'movimientos';
-    filters?: Record<string, any>;
+    filters?: Record<string, unknown>;
+}
+
+const TITULOS: Record<ExportButtonsProps['reportType'], string> = {
+    'stock-actual': 'Reporte de stock actual',
+    vencimientos: 'Reporte de vencimientos',
+    rotacion: 'Reporte de rotación de inventario',
+    movimientos: 'Reporte de movimientos de inventario',
+};
+
+/** Parámetros de consulta: los booleanos van como 1/0 (antes se descartaba `false` y "Todos" exportaba solo con stock). */
+function construirParams(tipo: string, filters: Record<string, unknown>) {
+    const params = new URLSearchParams({ tipo });
+    Object.entries(filters).forEach(([k, v]) => {
+        if (v === undefined || v === null || v === '') return;
+        params.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+    });
+    return params;
 }
 
 export function ExportButtons({ reportType, filters = {} }: ExportButtonsProps) {
@@ -15,14 +33,7 @@ export function ExportButtons({ reportType, filters = {} }: ExportButtonsProps) 
     const handleExportPdf = async () => {
         try {
             setIsLoading(true);
-            // Limpiar filtros: solo incluir los que tienen valor
-            const cleanFilters = Object.fromEntries(
-                Object.entries(filters).filter(([, v]) => v !== undefined && v !== false && v !== '')
-            );
-            const params = new URLSearchParams({
-                tipo: reportType,
-                ...cleanFilters,
-            });
+            const params = construirParams(reportType, filters);
 
             const response = await fetch(`/reportes/inventario/export-pdf?${params}`, {
                 method: 'GET',
@@ -59,163 +70,54 @@ export function ExportButtons({ reportType, filters = {} }: ExportButtonsProps) 
     const handleExportExcel = async () => {
         try {
             setIsLoading(true);
-            // Limpiar filtros: solo incluir los que tienen valor
-            const cleanFilters = Object.fromEntries(
-                Object.entries(filters).filter(([, v]) => v !== undefined && v !== false && v !== '')
-            );
-            const params = new URLSearchParams({
-                tipo: reportType,
-                ...cleanFilters,
-            });
+            const params = construirParams(reportType, filters);
 
             const response = await fetch(`/reportes/inventario/export?${params}`, {
                 method: 'GET',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            const { data, columns, meta, filename } = (await response.json()) as {
+                data: Record<string, unknown>[];
+                columns: ColumnaExcel[] | null;
+                meta: MetaExcel | null;
+                filename: string;
+            };
 
-            const { data, filename } = await response.json();
-
-            // Crear workbook y worksheet con ExcelJS
-            const workbook = new ExcelJS.Workbook();
-            const worksheet = workbook.addWorksheet(reportType);
-
-            if (data.length === 0) {
-                toast.error('❌ No hay datos para exportar');
-                setIsLoading(false);
+            if (!data?.length) {
+                toast.error('No hay datos para exportar con los filtros actuales');
                 return;
             }
 
-            // Obtener headers
-            const headers = Object.keys(data[0]);
-            worksheet.columns = headers.map(header => ({
-                header: header.toUpperCase(),
-                key: header,
-                width: Math.max(header.length + 2, 20),
-            }));
+            const metaFinal: MetaExcel = meta ?? { titulo: TITULOS[reportType], generado: new Date().toLocaleString('es-BO') };
+            const wb = new ExcelJS.Workbook();
+            wb.creator = metaFinal.usuario ?? 'Sistema';
+            wb.created = new Date();
 
-            // Aplicar estilos a la cabecera
-            const headerRow = worksheet.getRow(1);
-            headerRow.eachCell((cell) => {
-                cell.fill = {
-                    type: 'pattern',
-                    pattern: 'solid',
-                    fgColor: { argb: 'FF4472C4' }, // Azul
-                };
-                cell.font = {
-                    bold: true,
-                    color: { argb: 'FFFFFFFF' }, // Blanco
-                    size: 12,
-                };
-                cell.alignment = {
-                    horizontal: 'center',
-                    vertical: 'center',
-                    wrapText: true,
-                };
-                cell.border = {
-                    top: { style: 'thin', color: { argb: 'FF000000' } },
-                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
-                    left: { style: 'thin', color: { argb: 'FF000000' } },
-                    right: { style: 'thin', color: { argb: 'FF000000' } },
-                };
-            });
+            // Hoja principal (columnas tipadas del servidor; si no vienen, se infieren de los datos)
+            agregarHojaDatos(wb, reportType === 'stock-actual' ? 'Stock' : 'Datos', columns ?? inferirColumnas(data), data, metaFinal);
+            if (reportType === 'stock-actual' && columns) agregarResumenStock(wb, data, metaFinal);
 
-            // Agregar datos y aplicar estilos a las filas
-            data.forEach((row, index) => {
-                worksheet.addRow(row);
-                const excelRow = worksheet.getRow(index + 2);
-
-                // Alternar colores de fondo
-                const bgColor = index % 2 === 0 ? 'FFF2F2F2' : 'FFFFFFFF';
-                excelRow.eachCell((cell) => {
-                    cell.fill = {
-                        type: 'pattern',
-                        pattern: 'solid',
-                        fgColor: { argb: bgColor },
-                    };
-                    cell.border = {
-                        top: { style: 'thin', color: { argb: 'FFCCCCCC' } },
-                        bottom: { style: 'thin', color: { argb: 'FFCCCCCC' } },
-                        left: { style: 'thin', color: { argb: 'FFCCCCCC' } },
-                        right: { style: 'thin', color: { argb: 'FFCCCCCC' } },
-                    };
-                    cell.alignment = {
-                        horizontal: 'left',
-                        vertical: 'center',
-                    };
-                });
-            });
-
-            // Congelar la primera fila
-            worksheet.views = [{ state: 'frozen', ySplit: 1 }];
-
-            // Orientación horizontal para stock-actual
-            if (reportType === 'stock-actual') {
-                worksheet.pageSetup = {
-                    paperSize: worksheet.pageSetup?.paperSize || 1, // A4
-                    orientation: 'landscape'
-                };
-            }
-
-            // Generar archivo y descargar
-            const buffer = await workbook.xlsx.writeBuffer();
-            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(url);
-
-            toast.success('📊 Excel descargado exitosamente');
+            await descargarWorkbook(wb, filename);
+            toast.success(`Excel descargado (${data.length.toLocaleString('es-BO')} filas)`);
         } catch (error) {
             console.error('Error exportando Excel:', error);
-            toast.error('❌ Error al exportar');
+            toast.error('No se pudo generar el Excel. Intenta nuevamente.');
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="flex gap-2">
-            <Button
-                onClick={handleExportPdf}
-                disabled={isLoading}
-                variant="default"
-                size="sm"
-                className="gap-2"
-            >
-                <FileText className="w-4 h-4" />
-                PDF A4
-                <Download className="w-4 h-4 ml-1" />
+        <div className="flex items-center gap-2">
+            <Button onClick={handleExportPdf} disabled={isLoading} variant="outline" size="sm" className="h-8">
+                <FileText className="h-3.5 w-3.5" />
+                PDF
             </Button>
-            <Button
-                onClick={handleExportExcel}
-                disabled={isLoading}
-                variant="outline"
-                size="sm"
-                className="gap-2"
-            >
-                {isLoading ? (
-                    <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Generando...
-                    </>
-                ) : (
-                    <>
-                        <Sheet className="w-4 h-4" />
-                        Excel
-                        <Download className="w-4 h-4 ml-1" />
-                    </>
-                )}
+            <Button onClick={handleExportExcel} disabled={isLoading} variant="outline" size="sm" className="h-8">
+                {isLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sheet className="h-3.5 w-3.5" />}
+                {isLoading ? 'Generando…' : 'Excel'}
             </Button>
         </div>
     );

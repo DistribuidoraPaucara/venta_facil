@@ -34,7 +34,7 @@ class SectorController extends Controller
             }
 
             // Verificar que el almacén exista
-            $almacen = Almacen::find($almacenId);
+            $almacen = Almacen::porEmpresa()->find($almacenId);
             if (!$almacen) {
                 return response()->json([
                     'success' => false,
@@ -138,7 +138,13 @@ class SectorController extends Controller
             ]);
 
             // Obtener el almacén para acceder a su empresa_id
-            $almacen = Almacen::find($validated['almacen_id']);
+            $almacen = Almacen::porEmpresa()->find($validated['almacen_id']);
+            if (! $almacen) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Almacén no encontrado',
+                ], 404);
+            }
 
             // Crear sector (es_generico siempre false para creaciones manuales)
             $sector = Sector::create([
@@ -344,7 +350,7 @@ class SectorController extends Controller
     public function obtenerGenerico(int $almacenId): JsonResponse
     {
         try {
-            $almacen = Almacen::find($almacenId);
+            $almacen = Almacen::porEmpresa()->find($almacenId);
             if (!$almacen) {
                 return response()->json([
                     'success' => false,
@@ -390,7 +396,7 @@ class SectorController extends Controller
     {
         try {
             // Verificar que el almacén exista
-            $almacen = Almacen::find($almacenId);
+            $almacen = Almacen::porEmpresa()->find($almacenId);
             if (!$almacen) {
                 return response()->json([
                     'success' => false,

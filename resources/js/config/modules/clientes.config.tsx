@@ -68,9 +68,10 @@ export const clientesConfig: ModuleConfig<Cliente, ClienteFormData> = {
 
     // Table configuration
     tableColumns: [
-        { key: 'id', label: 'ID', type: 'number' },
+        { key: 'id', label: 'ID', type: 'number', hideBelow: 'lg' },
         {
             key: 'foto_perfil_url',
+            hideBelow: 'sm',
             label: 'Foto',
             type: 'text',
             render: (value: unknown) => {
@@ -129,13 +130,14 @@ export const clientesConfig: ModuleConfig<Cliente, ClienteFormData> = {
         },
         { key: 'codigo_cliente', label: 'Código', type: 'text' },
         { key: 'nombre', label: 'Nombre', type: 'text' },
-        { key: 'razon_social', label: 'Razon Social', type: 'text' },
-        { key: 'nit', label: 'N° Documento', type: 'text' },
-        { key: 'telefono', label: 'Teléfono', type: 'text' },
+        { key: 'razon_social', label: 'Razon Social', type: 'text', hideBelow: 'xl' },
+        { key: 'nit', label: 'N° Documento', type: 'text', hideBelow: 'md' },
+        { key: 'telefono', label: 'Teléfono', type: 'text', hideBelow: 'sm' },
         // { key: 'email', label: 'Email', type: 'text' },
-        { key: 'localidad.nombre', label: 'Localidad', type: 'text' },
+        { key: 'localidad.nombre', label: 'Localidad', type: 'text', hideBelow: 'lg' },
         {
             key: 'categorias',
+            hideBelow: 'xl',
             label: 'Categoría',
             type: 'text',
             render: (value: unknown, row: any) => {
@@ -151,6 +153,7 @@ export const clientesConfig: ModuleConfig<Cliente, ClienteFormData> = {
         },
         {
             key: 'puede_tener_credito',
+            hideBelow: 'lg',
             label: 'Crédito',
             type: 'boolean',
             render: (value: unknown, row: any) => {
@@ -167,6 +170,7 @@ export const clientesConfig: ModuleConfig<Cliente, ClienteFormData> = {
         },
         /* {
             key: 'credito_utilizado',
+            hideBelow: 'lg',
             label: 'Crédito Utilizado',
             type: 'number',
             render: (value: unknown, row: any) => {
@@ -484,13 +488,13 @@ export const clientesConfig: ModuleConfig<Cliente, ClienteFormData> = {
                         ? createElement(
                               'div',
                               {
-                                  className: 'fixed inset-0 bg-black/50 flex items-center justify-center z-50',
+                                  className: 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4',
                                   onClick: () => setIsModalOpen(false),
                               },
                               createElement(
                                   'div',
                                   {
-                                      className: 'bg-white dark:bg-zinc-900 rounded-lg p-6 max-w-xl max-h-[80vh] overflow-auto',
+                                      className: 'w-full bg-card border rounded-lg p-4 sm:p-6 max-w-xl max-h-[85vh] overflow-auto',
                                       onClick: (e: any) => e.stopPropagation(),
                                   },
                                   createElement('h2', { className: 'text-lg font-semibold mb-4' }, 'Registrar Dirección'),

@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/presentation/components/ui/card';
-import { Checkbox } from '@/presentation/components/ui/checkbox';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/components/ui/tabs';
-import { AlertCircle, CheckCircle2, Search, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronRight, KeyRound, Search, X } from 'lucide-react';
 import axios from 'axios';
+
+import { cn } from '@/lib/utils';
+import { BentoCard } from '@/presentation/components/bento/bento-ui';
+import { Button } from '@/presentation/components/ui/button';
+import { Checkbox } from '@/presentation/components/ui/checkbox';
+import { Input } from '@/presentation/components/ui/input';
 
 interface Permission {
     id: number | string;
@@ -24,7 +24,17 @@ interface AdvancedPermissionSelectorProps {
     disabled?: boolean;
     showStats?: boolean;
     permissionsData?: PermissionGroup; // Props para pasar permisos del servidor
+    /** Título de la tarjeta (por defecto "Permisos") */
+    title?: string;
+    /** Permisos que ya vienen por otra vía (ej. roles del usuario): se muestran marcados y bloqueados */
+    inheritedPermissions?: number[];
 }
+
+/** Parte de la acción del permiso ("ventas.create" → "create"). */
+const accion = (name: string) => {
+    const i = name.indexOf('.');
+    return i > 0 ? name.slice(i + 1) : name;
+};
 
 export default function AdvancedPermissionSelector({
     selectedPermissions,
@@ -32,17 +42,20 @@ export default function AdvancedPermissionSelector({
     disabled = false,
     showStats = true,
     permissionsData,
+    title = 'Permisos',
+    inheritedPermissions,
 }: AdvancedPermissionSelectorProps) {
+    const heredados = useMemo(() => new Set(inheritedPermissions ?? []), [inheritedPermissions]);
     const [permissions, setPermissions] = useState<PermissionGroup>(permissionsData || {});
     const [searchTerm, setSearchTerm] = useState('');
-    const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
+    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+    const [soloSeleccionados, setSoloSeleccionados] = useState(false);
     const [loading, setLoading] = useState(!permissionsData);
 
     // Cargar permisos agrupados (si no viene como props)
     useEffect(() => {
         if (permissionsData) {
             setPermissions(permissionsData);
-            setExpandedModules(new Set(Object.keys(permissionsData)));
             setLoading(false);
             return;
         }
@@ -51,11 +64,9 @@ export default function AdvancedPermissionSelector({
             try {
                 const response = await axios.get('/roles-data/permissions-grouped');
                 setPermissions(response.data);
-                // Expandir todos los módulos por defecto
-                setExpandedModules(new Set(Object.keys(response.data)));
-                setLoading(false);
             } catch (error) {
                 console.error('Error cargando permisos:', error);
+            } finally {
                 setLoading(false);
             }
         };
@@ -63,255 +74,207 @@ export default function AdvancedPermissionSelector({
         cargarPermisos();
     }, [permissionsData]);
 
-    // Filtrar permisos por búsqueda
+    const seleccionados = useMemo(() => new Set(selectedPermissions), [selectedPermissions]);
+
+    // Filtrar por búsqueda y/o "solo seleccionados"
     const filteredPermissions = useMemo(() => {
-        if (!searchTerm.trim()) return permissions;
+        const q = searchTerm.trim().toLowerCase();
+        if (!q && !soloSeleccionados) return permissions;
 
         const filtered: PermissionGroup = {};
         Object.entries(permissions).forEach(([module, perms]) => {
-            const filteredPerms = perms.filter(
-                (p) =>
-                    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    (p.description && p.description.toLowerCase().includes(searchTerm.toLowerCase()))
-            );
-            if (filteredPerms.length > 0) {
-                filtered[module] = filteredPerms;
-            }
+            const moduloCoincide = q && module.toLowerCase().includes(q);
+            const filteredPerms = perms.filter((p) => {
+                if (soloSeleccionados && !seleccionados.has(Number(p.id))) return false;
+                if (!q || moduloCoincide) return true;
+                return p.name.toLowerCase().includes(q) || (p.description ?? '').toLowerCase().includes(q);
+            });
+            if (filteredPerms.length > 0) filtered[module] = filteredPerms;
         });
         return filtered;
-    }, [permissions, searchTerm]);
+    }, [permissions, searchTerm, soloSeleccionados, seleccionados]);
 
-    // Calcular estadísticas
     const stats = useMemo(() => {
         const total = Object.values(permissions).reduce((sum, perms) => sum + perms.length, 0);
         const selected = selectedPermissions.length;
         const percentage = total > 0 ? Math.round((selected / total) * 100) : 0;
-        return { total, selected, percentage };
-    }, [permissions, selectedPermissions]);
+        const modulos = Object.keys(permissions).length;
+        const modulosConAcceso = Object.values(permissions).filter((perms) => perms.some((p) => seleccionados.has(Number(p.id)))).length;
+        return { total, selected, percentage, modulos, modulosConAcceso };
+    }, [permissions, selectedPermissions, seleccionados]);
 
     const handlePermissionChange = (permissionId: number, checked: boolean) => {
-        if (checked) {
-            onChange([...selectedPermissions, permissionId]);
-        } else {
-            onChange(selectedPermissions.filter((id) => id !== permissionId));
-        }
+        if (checked) onChange([...selectedPermissions, permissionId]);
+        else onChange(selectedPermissions.filter((id) => id !== permissionId));
     };
 
+    /** Marca/desmarca todos los permisos visibles del módulo. */
     const handleSelectAll = (module: string) => {
-        const modulePerms = permissions[module];
-        const modulePermIds = modulePerms.map((p) => Number(p.id));
-        const allSelected = modulePermIds.every((id) => selectedPermissions.includes(id));
-
+        const ids = (filteredPermissions[module] ?? []).map((p) => Number(p.id)).filter((id) => !heredados.has(id));
+        const allSelected = ids.every((id) => seleccionados.has(id));
         if (allSelected) {
-            onChange(selectedPermissions.filter((id) => !modulePermIds.includes(id)));
+            onChange(selectedPermissions.filter((id) => !ids.includes(id)));
         } else {
-            const newSelected = [...selectedPermissions];
-            modulePermIds.forEach((id) => {
-                if (!newSelected.includes(id)) {
-                    newSelected.push(id);
-                }
-            });
-            onChange(newSelected);
+            onChange([...new Set([...selectedPermissions, ...ids])]);
         }
     };
 
     const toggleModule = (module: string) => {
-        const newExpanded = new Set(expandedModules);
-        if (newExpanded.has(module)) {
-            newExpanded.delete(module);
-        } else {
-            newExpanded.add(module);
-        }
-        setExpandedModules(newExpanded);
+        setCollapsed((prev) => {
+            const next = new Set(prev);
+            if (next.has(module)) next.delete(module);
+            else next.add(module);
+            return next;
+        });
     };
 
-    const getModuleStats = (module: string) => {
-        const modulePerms = permissions[module];
-        const selected = modulePerms.filter((p) => selectedPermissions.includes(Number(p.id))).length;
-        const total = modulePerms.length;
-        return { selected, total };
-    };
+    const modulosVisibles = Object.keys(filteredPermissions);
+    const todoColapsado = modulosVisibles.length > 0 && modulosVisibles.every((m) => collapsed.has(m));
 
     if (loading) {
         return (
-            <Card>
-                <CardContent className="py-8">
-                    <div className="text-center">Cargando permisos...</div>
-                </CardContent>
-            </Card>
+            <BentoCard title={title} icon={KeyRound}>
+                <div className="space-y-2">
+                    {[0, 1, 2].map((i) => (
+                        <div key={i} className="h-8 animate-pulse rounded-md bg-muted" />
+                    ))}
+                </div>
+            </BentoCard>
         );
     }
 
     return (
-        <div className="space-y-6">
-            {/* Header con búsqueda */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>Gestión Avanzada de Permisos</CardTitle>
-                    <CardDescription>
-                        Selecciona los permisos que deseas asignar a este rol
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {/* Barra de búsqueda */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-medium">Buscar permisos</label>
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                            <Input
-                                placeholder="Busca por nombre o descripción..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10"
-                                disabled={disabled}
-                            />
+        <BentoCard
+            title={title}
+            description={`${stats.modulos} módulos · ${stats.total} permisos${heredados.size ? ` · ${heredados.size} heredados de roles` : ''}`}
+            icon={KeyRound}
+            bodyClassName="p-0"
+            aside={
+                showStats && (
+                    <div className="flex items-center gap-2" title={`${stats.percentage}% del total`}>
+                        <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-muted sm:block" aria-hidden>
+                            <div className="h-full rounded-full bg-foreground/70 transition-all" style={{ width: `${stats.percentage}%` }} />
                         </div>
+                        <span className="font-mono text-xs tabular-nums">
+                            <span className="font-semibold">{stats.selected}</span>
+                            <span className="text-muted-foreground">/{stats.total}</span>
+                        </span>
                     </div>
-
-                    {/* Estadísticas */}
-                    {showStats && (
-                        <div className="grid grid-cols-3 gap-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
-                            <div className="text-center">
-                                <div className="text-2xl font-bold text-blue-600">
-                                    {stats.selected}
-                                </div>
-                                <div className="text-xs text-gray-600 dark:text-gray-400">
-                                    Seleccionados
-                                </div>
-                            </div>
-                            <div className="text-center">
-                                <div className="text-2xl font-bold text-gray-600">
-                                    {stats.total}
-                                </div>
-                                <div className="text-xs text-gray-600 dark:text-gray-400">
-                                    Total
-                                </div>
-                            </div>
-                            <div className="text-center">
-                                <div className="text-2xl font-bold text-green-600">
-                                    {stats.percentage}%
-                                </div>
-                                <div className="text-xs text-gray-600 dark:text-gray-400">
-                                    Cobertura
-                                </div>
-                            </div>
-                        </div>
+                )
+            }
+        >
+            {/* Barra de herramientas */}
+            <div className="flex flex-wrap items-center gap-2 border-b bg-muted/30 px-4 py-2">
+                <div className="relative min-w-48 flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        placeholder="Buscar módulo, permiso o descripción…"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="h-7 bg-background pl-7 text-xs"
+                        disabled={disabled}
+                        aria-label="Buscar permisos"
+                    />
+                    {searchTerm && (
+                        <button type="button" onClick={() => setSearchTerm('')} className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Limpiar búsqueda">
+                            <X className="size-3.5 [&_svg]:size-3" />
+                        </button>
                     )}
-
-                    {/* Advertencia si no hay búsqueda */}
-                    {searchTerm && Object.keys(filteredPermissions).length === 0 && (
-                        <div className="rounded-lg bg-yellow-50 p-4 text-sm text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200">
-                            <AlertCircle className="mb-2 inline h-4 w-4" />
-                            No se encontraron permisos que coincidan con "{searchTerm}"
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-
-            {/* Módulos de permisos */}
-            <div className="space-y-2">
-                {Object.entries(filteredPermissions).map(([module, modulePerms]) => {
-                    const { selected, total } = getModuleStats(module);
-                    const isExpanded = expandedModules.has(module);
-
-                    return (
-                        <Card key={module}>
-                            <CardHeader
-                                className="cursor-pointer py-3 hover:bg-gray-50 dark:hover:bg-gray-900"
-                                onClick={() => toggleModule(module)}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3 flex-1">
-                                        {isExpanded ? (
-                                            <ChevronUp className="h-4 w-4" />
-                                        ) : (
-                                            <ChevronDown className="h-4 w-4" />
-                                        )}
-                                        <CardTitle className="text-sm capitalize">
-                                            {module}
-                                        </CardTitle>
-                                    </div>
-                                    <Badge variant="outline">
-                                        {selected}/{total}
-                                    </Badge>
-                                </div>
-                            </CardHeader>
-
-                            {isExpanded && (
-                                <CardContent className="space-y-3 border-t pt-4">
-                                    {/* Botón Seleccionar todos del módulo */}
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => handleSelectAll(module)}
-                                        disabled={disabled}
-                                        className="w-full text-xs"
-                                    >
-                                        {selected === total ? 'Deseleccionar todos' : 'Seleccionar todos'}
-                                    </Button>
-
-                                    {/* Permisos del módulo */}
-                                    <div className="space-y-2 max-h-96 overflow-y-auto">
-                                        {modulePerms.map((permission) => {
-                                            const permId = Number(permission.id);
-                                            return (
-                                            <div
-                                                key={permission.id}
-                                                className="flex items-start space-x-3 rounded-lg p-2 hover:bg-gray-50 dark:hover:bg-gray-900"
-                                            >
-                                                <Checkbox
-                                                    id={`permission-${permission.id}`}
-                                                    checked={selectedPermissions.includes(permId)}
-                                                    onCheckedChange={(checked) =>
-                                                        handlePermissionChange(
-                                                            permId,
-                                                            checked as boolean
-                                                        )
-                                                    }
-                                                    disabled={disabled}
-                                                    className="mt-1"
-                                                />
-                                                <label
-                                                    htmlFor={`permission-${permission.id}`}
-                                                    className="flex-1 cursor-pointer"
-                                                >
-                                                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                                        {permission.name}
-                                                    </div>
-                                                    {permission.description && (
-                                                        <div className="text-xs text-gray-600 dark:text-gray-400">
-                                                            {permission.description}
-                                                        </div>
-                                                    )}
-                                                </label>
-                                                {selectedPermissions.includes(permId) && (
-                                                    <CheckCircle2 className="mt-1 h-4 w-4 text-green-600" />
-                                                )}
-                                            </div>
-                                            );
-                                        })}
-                                    </div>
-                                </CardContent>
-                            )}
-                        </Card>
-                    );
-                })}
+                </div>
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground select-none">
+                    <Checkbox checked={soloSeleccionados} onCheckedChange={(c) => setSoloSeleccionados(c === true)} className="size-3.5 [&_svg]:size-3" />
+                    Solo seleccionados
+                </label>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => setCollapsed(todoColapsado ? new Set() : new Set(modulosVisibles))}
+                >
+                    {todoColapsado ? 'Expandir todo' : 'Contraer todo'}
+                </Button>
+                {showStats && (
+                    <span className="text-xs text-muted-foreground">
+                        <span className="font-mono tabular-nums">{stats.modulosConAcceso}</span> módulos con acceso
+                    </span>
+                )}
             </div>
 
-            {/* Resumen final */}
-            {selectedPermissions.length > 0 && (
-                <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center gap-2 text-sm">
-                            <CheckCircle2 className="h-4 w-4 text-blue-600" />
-                            <span className="text-blue-900 dark:text-blue-100">
-                                {stats.selected} permisos seleccionados ({stats.percentage}% del total)
-                            </span>
-                        </div>
-                    </CardContent>
-                </Card>
+            {modulosVisibles.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                    {searchTerm ? `Ningún permiso coincide con "${searchTerm}".` : 'No hay permisos seleccionados.'}
+                </p>
+            ) : (
+                <div className="grid grid-cols-1 gap-2 p-3 md:grid-cols-2 xl:grid-cols-3">
+                    {Object.entries(filteredPermissions).map(([module, modulePerms]) => {
+                        const ids = modulePerms.map((p) => Number(p.id));
+                        const selected = ids.filter((id) => seleccionados.has(id) || heredados.has(id)).length;
+                        const total = ids.length;
+                        const estado: boolean | 'indeterminate' = selected === 0 ? false : selected === total ? true : 'indeterminate';
+                        const abierto = !collapsed.has(module);
+
+                        return (
+                            <div key={module} className={cn('self-start rounded-md border bg-card', selected > 0 && 'border-foreground/25')}>
+                                <div className="flex items-center gap-2 px-2.5 py-1.5">
+                                    <Checkbox
+                                        checked={estado}
+                                        onCheckedChange={() => handleSelectAll(module)}
+                                        disabled={disabled}
+                                        aria-label={`Seleccionar todos los permisos de ${module}`}
+                                        className="size-3.5 [&_svg]:size-3"
+                                    />
+                                    <button type="button" onClick={() => toggleModule(module)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left" aria-expanded={abierto}>
+                                        {abierto ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+                                        <span className="truncate font-mono text-xs font-medium">{module}</span>
+                                    </button>
+                                    <span className={cn('font-mono text-[11px] tabular-nums', selected ? 'text-foreground' : 'text-muted-foreground')}>
+                                        {selected}/{total}
+                                    </span>
+                                </div>
+
+                                {abierto && (
+                                    <ul className="max-h-64 overflow-y-auto border-t py-1">
+                                        {modulePerms.map((permission) => {
+                                            const permId = Number(permission.id);
+                                            const heredado = heredados.has(permId);
+                                            const marcado = heredado || seleccionados.has(permId);
+                                            return (
+                                                <li key={permission.id}>
+                                                    <label
+                                                        htmlFor={`permission-${permission.id}`}
+                                                        className={cn(
+                                                            'flex cursor-pointer items-start gap-2 px-2.5 py-1 hover:bg-muted/50',
+                                                            (disabled || heredado) && 'cursor-not-allowed',
+                                                            disabled && 'opacity-60',
+                                                        )}
+                                                        title={heredado ? `${permission.name} · heredado de un rol` : permission.name}
+                                                    >
+                                                        <Checkbox
+                                                            id={`permission-${permission.id}`}
+                                                            checked={marcado}
+                                                            onCheckedChange={(checked) => handlePermissionChange(permId, checked === true)}
+                                                            disabled={disabled || heredado}
+                                                            className="mt-0.5 size-3.5 [&_svg]:size-3"
+                                                        />
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className={cn('block truncate font-mono text-xs', marcado ? 'text-foreground' : 'text-muted-foreground')}>
+                                                                {accion(permission.name)}
+                                                                {heredado && <span className="ml-1.5 rounded border px-1 font-sans text-[10px] text-muted-foreground">rol</span>}
+                                                            </span>
+                                                            {permission.description && <span className="block truncate text-[11px] text-muted-foreground">{permission.description}</span>}
+                                                        </span>
+                                                    </label>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
             )}
-        </div>
+        </BentoCard>
     );
 }

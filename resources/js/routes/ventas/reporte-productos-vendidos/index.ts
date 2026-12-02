@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimir
- * @see app/Http/Controllers/ReporteVentasController.php:1070
+ * @see app/Http/Controllers/ReporteVentasController.php:989
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 export const imprimir = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ imprimir.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimir
- * @see app/Http/Controllers/ReporteVentasController.php:1070
+ * @see app/Http/Controllers/ReporteVentasController.php:989
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimir.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ imprimir.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimir
- * @see app/Http/Controllers/ReporteVentasController.php:1070
+ * @see app/Http/Controllers/ReporteVentasController.php:989
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimir.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ imprimir.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimir
- * @see app/Http/Controllers/ReporteVentasController.php:1070
+ * @see app/Http/Controllers/ReporteVentasController.php:989
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimir.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ imprimir.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimir
- * @see app/Http/Controllers/ReporteVentasController.php:1070
+ * @see app/Http/Controllers/ReporteVentasController.php:989
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
     const imprimirForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ imprimir.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimir
- * @see app/Http/Controllers/ReporteVentasController.php:1070
+ * @see app/Http/Controllers/ReporteVentasController.php:989
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
         imprimirForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ imprimir.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimir
- * @see app/Http/Controllers/ReporteVentasController.php:1070
+ * @see app/Http/Controllers/ReporteVentasController.php:989
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
         imprimirForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -157,7 +157,7 @@ buscarProductos.head = (options?: RouteQueryOptions): RouteDefinition<'head'> =>
     buscarProductos.form = buscarProductosForm
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirDirecto
- * @see app/Http/Controllers/ReporteVentasController.php:760
+ * @see app/Http/Controllers/ReporteVentasController.php:679
  * @route '/ventas/reporte-productos-vendidos/imprimir-directo'
  */
 export const imprimirDirecto = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ imprimirDirecto.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirDirecto
- * @see app/Http/Controllers/ReporteVentasController.php:760
+ * @see app/Http/Controllers/ReporteVentasController.php:679
  * @route '/ventas/reporte-productos-vendidos/imprimir-directo'
  */
 imprimirDirecto.url = (options?: RouteQueryOptions) => {
@@ -181,7 +181,7 @@ imprimirDirecto.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirDirecto
- * @see app/Http/Controllers/ReporteVentasController.php:760
+ * @see app/Http/Controllers/ReporteVentasController.php:679
  * @route '/ventas/reporte-productos-vendidos/imprimir-directo'
  */
 imprimirDirecto.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -191,7 +191,7 @@ imprimirDirecto.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
     /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirDirecto
- * @see app/Http/Controllers/ReporteVentasController.php:760
+ * @see app/Http/Controllers/ReporteVentasController.php:679
  * @route '/ventas/reporte-productos-vendidos/imprimir-directo'
  */
     const imprimirDirectoForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -201,7 +201,7 @@ imprimirDirecto.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
             /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirDirecto
- * @see app/Http/Controllers/ReporteVentasController.php:760
+ * @see app/Http/Controllers/ReporteVentasController.php:679
  * @route '/ventas/reporte-productos-vendidos/imprimir-directo'
  */
         imprimirDirectoForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

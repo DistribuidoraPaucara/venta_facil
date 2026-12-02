@@ -36,7 +36,10 @@ export interface User {
     id: number;
     name: string;
     email: string;
-    avatar?: string;
+    /** URL de la foto de perfil (propia → empleado → cliente); null = mostrar iniciales */
+    avatar?: string | null;
+    /** true si el usuario subió su propia foto */
+    tiene_foto_propia?: boolean;
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;

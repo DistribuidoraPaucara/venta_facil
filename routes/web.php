@@ -239,6 +239,14 @@ Route::middleware(['auth', 'verified', 'platform'])->group(function () {
         ->middleware('permission:ventas.index|ventas.manage')
         ->name('reportes.ventas-diario-cajas');
 
+    // Análisis de ventas: resumen por período, vendedores, categorías/marcas y formas de pago
+    Route::get('reportes/ventas/analisis', [\App\Http\Controllers\ReporteAnalisisVentasController::class, 'index'])
+        ->middleware('permission:ventas.index|ventas.manage')
+        ->name('reportes.ventas.analisis');
+    Route::get('reportes/ventas/analisis/pdf', [\App\Http\Controllers\ReporteAnalisisVentasController::class, 'pdf'])
+        ->middleware('permission:ventas.index|ventas.manage')
+        ->name('reportes.ventas.analisis.pdf');
+
     // ✅ Descargar reporte en Excel
     Route::get('reportes/ventas-diario-cajas/excel', [\App\Http\Controllers\ReporteDiarioVentasController::class, 'descargarExcel'])
         ->middleware('permission:ventas.index|ventas.manage')
@@ -294,7 +302,6 @@ Route::middleware(['auth', 'verified', 'platform'])->group(function () {
     Route::get('modulos-sidebar', [\App\Http\Controllers\ModuloSidebarController::class, 'index'])->name('modulos-sidebar.index');
     Route::get('modulos-sidebar/create', [\App\Http\Controllers\ModuloSidebarController::class, 'create'])->middleware('permission:admin.config')->name('modulos-sidebar.create');
     Route::post('modulos-sidebar', [\App\Http\Controllers\ModuloSidebarController::class, 'store'])->middleware('permission:admin.config')->name('modulos-sidebar.store');
-    Route::get('modulos-sidebar/{moduloSidebar}', [\App\Http\Controllers\ModuloSidebarController::class, 'show'])->name('modulos-sidebar.show');
     Route::get('modulos-sidebar/{moduloSidebar}/edit', [\App\Http\Controllers\ModuloSidebarController::class, 'edit'])->middleware('permission:admin.config')->name('modulos-sidebar.edit');
     Route::match(['PUT', 'PATCH'], 'modulos-sidebar/{moduloSidebar}', [\App\Http\Controllers\ModuloSidebarController::class, 'update'])->middleware('permission:admin.config')->name('modulos-sidebar.update');
     Route::delete('modulos-sidebar/{moduloSidebar}', [\App\Http\Controllers\ModuloSidebarController::class, 'destroy'])->middleware('permission:admin.config')->name('modulos-sidebar.destroy');

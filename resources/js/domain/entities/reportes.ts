@@ -277,6 +277,10 @@ export interface StockItem {
     categoria?: {
       nombre: string;
     };
+    /** Proveedor principal (copia) */
+    proveedor?: { id: number; nombre: string } | null;
+    /** Todos los proveedores del producto (N:N), con datos del vínculo */
+    proveedores?: Array<{ id: number; nombre: string; pivot?: { es_principal: boolean; activo: boolean } }>;
   };
   almacen: {
     id: number;
@@ -322,6 +326,10 @@ export interface StockPageProps {
     nombre: string;
   }>;
   categorias: Array<{
+    id: number;
+    nombre: string;
+  }>;
+  proveedores?: Array<{
     id: number;
     nombre: string;
   }>;

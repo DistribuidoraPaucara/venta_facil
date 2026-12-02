@@ -1,4 +1,4 @@
-// Presentation Layer: Modern Generic form fields component with responsive design
+// Presentation Layer: Generic form fields — Enterprise Minimal + Data-Dense
 import { Input } from '@/presentation/components/ui/input';
 import { Label } from '@/presentation/components/ui/label';
 import { useState, useEffect } from 'react';
@@ -6,7 +6,7 @@ import SearchSelect from '@/presentation/components/ui/search-select';
 import SearchMultiSelect from '@/presentation/components/ui/search-multi-select';
 import ColorPickerField from '@/presentation/components/fields/color-picker-field';
 import type { BaseFormData, FormField } from '@/domain/entities/generic';
-import { Info, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, ImageIcon, Trash2 } from 'lucide-react';
 
 interface GenericFormFieldsProps<F extends BaseFormData> {
   data: F;
@@ -16,6 +16,8 @@ interface GenericFormFieldsProps<F extends BaseFormData> {
   disabled?: boolean;
   loadOptions?: (fieldKey: string) => Promise<Array<{ value: string | number; label: string }>>;
   extraData?: Record<string, unknown>;
+  /** Oculta la nota "* Campos obligatorios" (cuando el contenedor ya la muestra) */
+  hideRequiredHint?: boolean;
 }
 
 export default function GenericFormFields<F extends BaseFormData>({
@@ -25,18 +27,11 @@ export default function GenericFormFields<F extends BaseFormData>({
   onChange,
   disabled = false,
   loadOptions,
-  extraData
+  extraData,
+  hideRequiredHint = false,
 }: GenericFormFieldsProps<F>) {
   const [dynamicOptions, setDynamicOptions] = useState<Record<string, Array<{ value: string | number; label: string }>>>({});
   const [showPassword, setShowPassword] = useState<Record<string, boolean>>({});
-
-  // 🔍 DEBUG: Mostrar extraData cuando se renderiza
-  console.log('🔍 GenericFormFields - extraData recibida:', {
-    has_localidades: !!extraData?.localidades,
-    has_categorias: !!extraData?.categorias,
-    localidades: extraData?.localidades,
-    categorias: extraData?.categorias,
-  });
 
   // Cargar opciones dinámicas cuando sea necesario
   useEffect(() => {
@@ -111,17 +106,17 @@ export default function GenericFormFields<F extends BaseFormData>({
       if (!field.prefix && !field.suffix) return input;
 
       return (
-        <div className="flex items-center rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+        <div className="flex h-9 items-center rounded-md border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
           {field.prefix && (
-            <span className="pl-3 pr-2 text-sm text-muted-foreground font-medium">
+            <span className="border-r pr-2 pl-3 text-xs text-muted-foreground">
               {field.prefix}
             </span>
           )}
-          <div className="flex-1 [&>input]:border-0 [&>input]:focus-visible:ring-0 [&>input]:focus-visible:ring-offset-0">
+          <div className="flex-1 [&_input]:border-0 [&_input]:shadow-none [&_input]:focus-visible:ring-0 [&_input]:focus-visible:ring-offset-0">
             {input}
           </div>
           {field.suffix && (
-            <span className="pr-3 pl-2 text-sm text-muted-foreground font-medium">
+            <span className="border-l pr-3 pl-2 text-xs text-muted-foreground">
               {field.suffix}
             </span>
           )}
@@ -139,8 +134,8 @@ export default function GenericFormFields<F extends BaseFormData>({
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(field.key, e.target.value)}
             placeholder={placeholderValue}
             disabled={fieldDisabled}
-            rows={4}
-            className={`flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200 ${error ? 'border-2 border-red-500 focus-visible:ring-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/30' : ''}`}
+            rows={3}
+            className={`flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${error ? 'border-red-500 focus-visible:ring-red-500/30 dark:border-red-500' : ''}`}
           />
         );
       }
@@ -155,7 +150,7 @@ export default function GenericFormFields<F extends BaseFormData>({
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(field.key, e.target.value === '' ? null : parseFloat(e.target.value))}
             placeholder={placeholderValue}
             disabled={fieldDisabled}
-            className={`transition-all duration-200 ${error ? 'border-2 border-red-500 focus-visible:ring-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/30' : ''}`}
+            className={`${error ? 'border-red-500 focus-visible:ring-red-500/30 dark:border-red-500' : ''}`}
             min={field.validation?.min}
             max={field.validation?.max}
             step="any"
@@ -166,19 +161,20 @@ export default function GenericFormFields<F extends BaseFormData>({
 
       case 'boolean':
         return (
-          <div className="flex items-center space-x-3 py-2">
+          <label
+            htmlFor={String(field.key)}
+            className="flex h-9 cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+          >
             <input
               type="checkbox"
               id={String(field.key)}
               checked={Boolean(value)}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(field.key, e.target.checked)}
               disabled={fieldDisabled}
-              className="h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary focus:ring-offset-2 transition-all cursor-pointer disabled:cursor-not-allowed"
+              className="h-4 w-4 shrink-0 cursor-pointer rounded border-input accent-primary disabled:cursor-not-allowed"
             />
-            <Label htmlFor={String(field.key)} className="text-sm font-medium cursor-pointer">
-              {field.label}
-            </Label>
-          </div>
+            <span className="font-medium">{field.label}</span>
+          </label>
         );
 
       case 'date':
@@ -189,7 +185,7 @@ export default function GenericFormFields<F extends BaseFormData>({
             value={value ? String(value) : ''}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(field.key, e.target.value)}
             disabled={fieldDisabled}
-            className={`transition-all duration-200 ${error ? 'border-2 border-red-500 focus-visible:ring-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/30' : ''}`}
+            className={`${error ? 'border-red-500 focus-visible:ring-red-500/30 dark:border-red-500' : ''}`}
           />
         );
 
@@ -241,7 +237,6 @@ export default function GenericFormFields<F extends BaseFormData>({
 
         // ✅ Use SearchSelect for dynamic options loaded via loadOptions
         if (hasDynamicOptions && options.length > 0) {
-          console.log(`🔍 Renderizando SearchSelect para ${fieldKey} con opciones dinámicas:`, options);
           return (
             <SearchSelect
               id={fieldKey}
@@ -283,7 +278,7 @@ export default function GenericFormFields<F extends BaseFormData>({
               }
             }}
             disabled={fieldDisabled}
-            className={`flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200 ${error ? 'border-2 border-red-500 focus-visible:ring-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/30' : ''}`}
+            className={`flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${error ? 'border-red-500 focus-visible:ring-red-500/30 dark:border-red-500' : ''}`}
           >
             <option value="">Seleccionar...</option>
             {options.map((option) => (
@@ -345,60 +340,52 @@ export default function GenericFormFields<F extends BaseFormData>({
           }
 
           return (
-            <div className="rounded-lg border-2 border-dashed border-gray-300 dark:border-neutral-700 p-6 bg-gray-50/60 dark:bg-neutral-900/40 transition-all duration-200 hover:border-primary/50">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <label htmlFor={fieldKey} className="flex-1 w-full">
-                  <input
-                    id={fieldKey}
-                    type="file"
-                    accept={acceptAttribute}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(field.key, e.target.files && e.target.files[0] ? e.target.files[0] : null)}
-                    disabled={fieldDisabled}
-                    className={`block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${error ? 'border-red-500' : ''}`}
-                  />
-                </label>
-                {(fileValue || previewSrc) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // Quitar archivo nuevo o imagen ya guardada.
-                      // Si había una guardada, se marca `<campo>_eliminar` para que el backend la borre.
-                      onChange(field.key, null);
-                      if (previewValue) {
-                        onChange(`${fieldKey}_preview` as keyof F, null);
-                        onChange(`${fieldKey}_eliminar` as keyof F, true);
-                      }
-                    }}
-                    disabled={fieldDisabled}
-                    className="text-sm px-4 py-2 rounded-lg border border-gray-300 dark:border-neutral-700 hover:bg-red-50 hover:border-red-300 hover:text-red-600 dark:hover:bg-red-950/20 transition-all duration-200 whitespace-nowrap"
-                  >
-                    Quitar archivo
-                  </button>
+            <div className={`flex items-center gap-3 rounded-md border border-dashed bg-muted/20 p-2 ${error ? 'border-red-500' : ''}`}>
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
+                {previewSrc ? (
+                  <img src={previewSrc} alt="Vista previa" className="h-full w-full object-contain" />
+                ) : (
+                  <ImageIcon className="h-4 w-4 text-muted-foreground" />
                 )}
               </div>
-
-              {previewSrc && (
-                <div className="mt-4 flex items-center gap-4 p-3 bg-white dark:bg-neutral-800 rounded-lg border border-gray-200 dark:border-neutral-700">
-                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md ring-2 ring-gray-200 dark:ring-neutral-700 bg-white dark:bg-neutral-800">
-                    <img src={previewSrc} alt="Vista previa" className="h-full w-full object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                      {fileValue instanceof File ? fileValue.name : 'Archivo actual'}
-                    </p>
-                    {fileValue instanceof File && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {(fileValue.size / 1024).toFixed(2)} KB
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {!previewSrc && (
-                <p className="mt-3 text-xs text-center text-muted-foreground">
-                  📁 {fieldKey.includes('fav') ? 'Formatos: ICO, PNG, SVG • Tamaño máx: 2MB' : 'Formatos: JPG, PNG, GIF • Tamaño máx: 5MB'}
+              <div className="min-w-0 flex-1 space-y-1">
+                <input
+                  id={fieldKey}
+                  type="file"
+                  accept={acceptAttribute}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(field.key, e.target.files && e.target.files[0] ? e.target.files[0] : null)}
+                  disabled={fieldDisabled}
+                  className="block w-full cursor-pointer text-xs text-muted-foreground file:mr-2 file:h-7 file:cursor-pointer file:rounded-md file:border file:bg-background file:px-2.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                />
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {fileValue instanceof File
+                    ? `${fileValue.name} · ${(fileValue.size / 1024).toFixed(0)} KB`
+                    : previewSrc
+                      ? 'Archivo actual'
+                      : fieldKey.includes('fav')
+                        ? 'ICO, PNG o SVG · máx. 2 MB'
+                        : 'JPG, PNG o GIF · máx. 5 MB'}
                 </p>
+              </div>
+              {(fileValue || previewSrc) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Quitar archivo nuevo o imagen ya guardada.
+                    // Si había una guardada, se marca `<campo>_eliminar` para que el backend la borre.
+                    onChange(field.key, null);
+                    if (previewValue) {
+                      onChange(`${fieldKey}_preview` as keyof F, null);
+                      onChange(`${fieldKey}_eliminar` as keyof F, true);
+                    }
+                  }}
+                  disabled={fieldDisabled}
+                  className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                  title="Quitar archivo"
+                  aria-label="Quitar archivo"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               )}
             </div>
           );
@@ -421,7 +408,7 @@ export default function GenericFormFields<F extends BaseFormData>({
               disabled={fieldDisabled}
               required={isRequired}
               autoComplete="new-password"
-              className={`pr-10 transition-all duration-200 ${error ? 'border-2 border-red-500 focus-visible:ring-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/30' : ''}`}
+              className={`pr-10 ${error ? 'border-red-500 focus-visible:ring-red-500/30 dark:border-red-500' : ''}`}
               minLength={field.validation?.minLength}
               maxLength={field.validation?.maxLength}
             />
@@ -473,7 +460,7 @@ export default function GenericFormFields<F extends BaseFormData>({
             data-form-type="other"
             data-lpignore="true"
             required={isRequired}
-            className={`flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200 ${error ? 'border-2 border-red-500 focus-visible:ring-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/30' : ''}`}
+            className={`flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${error ? 'border-red-500 focus-visible:ring-red-500/30 dark:border-red-500' : ''}`}
             minLength={field.validation?.minLength}
             maxLength={field.validation?.maxLength}
           />
@@ -492,7 +479,7 @@ export default function GenericFormFields<F extends BaseFormData>({
             placeholder={placeholderValue}
             disabled={fieldDisabled}
             required={isRequired}
-            className={`transition-all duration-200 ${error ? 'border-2 border-red-500 focus-visible:ring-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/30' : ''}`}
+            className={`${error ? 'border-red-500 focus-visible:ring-red-500/30 dark:border-red-500' : ''}`}
             minLength={field.validation?.minLength}
             maxLength={field.validation?.maxLength}
           />
@@ -502,120 +489,89 @@ export default function GenericFormFields<F extends BaseFormData>({
     }
   };
 
+  // Columnas por colSpan (clases estáticas para que Tailwind las genere)
+  const COL_SPAN: Record<number, string> = {
+    1: '',
+    2: 'sm:col-span-2',
+    3: 'sm:col-span-2 lg:col-span-3',
+  };
+
   // 🆕 Renderizar un campo completo con label, descripción y error
-  const renderFieldBlock = (field: FormField<F>, isFullWidth: boolean = false) => {
+  const renderFieldBlock = (field: FormField<F>) => {
     if (!isFieldVisible(field)) return null;
 
     const error = errors[field.key];
-    const colSpanClass = field.colSpan
-      ? `col-span-${field.colSpan}`
-      : 'col-span-1';
 
     // Evaluar descripción si es función, sino usar como string
     const descriptionValue = typeof field.description === 'function'
       ? field.description(data)
       : field.description;
 
-    // Evaluar required si es función, sino usar como booleano
-    const isRequired = typeof field.required === 'function'
-      ? field.required(data)
-      : field.required;
+    const isRequired = isFieldRequired(field);
 
     return (
-      <div
-        className={`${!isFullWidth ? colSpanClass : 'w-full'} space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300`}
-      >
+      <div className="grid gap-1.5">
         {(!field.render && field.type !== 'boolean') && (
-          <div className="flex items-center justify-between">
-            <Label
-              htmlFor={String(field.key)}
-              className="text-sm font-medium flex items-center gap-2"
-            >
-              {field.icon && <span className={field.icon}></span>}
-              {field.label}
-              {isRequired && <span className="text-red-500">*</span>}
-            </Label>
-            {descriptionValue && (
-              <div className="group relative">
-                <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                <div className="absolute right-0 top-6 z-10 hidden group-hover:block w-64 p-2 text-xs bg-gray-900 dark:bg-neutral-100 text-white dark:text-gray-900 rounded-lg shadow-lg">
-                  {descriptionValue}
-                </div>
-              </div>
-            )}
-          </div>
+          <Label htmlFor={String(field.key)} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            {field.icon && <span className={field.icon}></span>}
+            {field.label}
+            {isRequired && <span className="text-red-600 dark:text-red-400">*</span>}
+          </Label>
         )}
 
         {renderField(field)}
 
-        {error && (
-          <p className="text-sm text-red-600 dark:text-red-400 animate-in fade-in slide-in-from-top-1 duration-200 flex items-center gap-1">
-            <span className="text-base">⚠️</span>
+        {error ? (
+          <p className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400" role="alert">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             {error}
           </p>
+        ) : (
+          descriptionValue && !field.render && <p className="text-[11px] text-muted-foreground">{descriptionValue}</p>
         )}
-
-        {/* {!error && descriptionValue && field.type !== 'boolean' && (
-          <p className="text-xs text-muted-foreground">
-            {descriptionValue}
-          </p>
-        )} */}
       </div>
     );
   };
 
   // 🆕 Agrupar campos por sección (solo campos visibles)
   const groupedFields = fields.reduce((acc, field) => {
-    // Solo agrupar campos que sean visibles
     if (!isFieldVisible(field)) return acc;
-
     const section = field.section || 'default';
     if (!acc[section]) acc[section] = [];
     acc[section].push(field);
     return acc;
   }, {} as Record<string, FormField<F>[]>);
 
-  // 🆕 Renderizar secciones
   const sections = Object.keys(groupedFields);
   const hasMultipleSections = sections.length > 1;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {sections.map((sectionKey) => {
         const sectionFields = groupedFields[sectionKey];
-
-        // 🆕 Separar campos normales de campos de ancho completo
         const normalFields = sectionFields.filter(field => !field.fullWidth);
         const fullWidthFields = sectionFields.filter(field => field.fullWidth);
 
         return (
-          <div key={sectionKey} className="space-y-6">
+          <div key={sectionKey} className="space-y-3">
             {hasMultipleSections && sectionKey !== 'default' && (
-              <div className="border-b border-gray-200 dark:border-neutral-800 pb-2">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  {sectionKey}
-                </h3>
-              </div>
+              <h3 className="border-b pb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{sectionKey}</h3>
             )}
 
-            {/* Campos normales en grid */}
             {normalFields.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                 {normalFields.map((field) => (
-                  <div key={String(field.key)}>
-                    {renderFieldBlock(field, false)}
+                  <div key={String(field.key)} className={COL_SPAN[field.colSpan ?? 1] ?? ''}>
+                    {renderFieldBlock(field)}
                   </div>
                 ))}
               </div>
             )}
 
-            {/* Campos de ancho completo */}
             {fullWidthFields.length > 0 && (
-              <div className="space-y-6">
+              <div className="space-y-3">
                 {fullWidthFields.map((field) => (
-                  <div key={String(field.key)}>
-                    {renderFieldBlock(field, true)}
-                  </div>
+                  <div key={String(field.key)}>{renderFieldBlock(field)}</div>
                 ))}
               </div>
             )}
@@ -623,11 +579,11 @@ export default function GenericFormFields<F extends BaseFormData>({
         );
       })}
 
-      <div className="pt-4 border-t border-gray-100 dark:border-neutral-800">
-        <p className="text-xs text-muted-foreground flex items-center gap-1">
-          <span className="text-red-500">*</span> Campos obligatorios
+      {!hideRequiredHint && (
+        <p className="border-t pt-3 text-[11px] text-muted-foreground">
+          <span className="text-red-600 dark:text-red-400">*</span> Campos obligatorios
         </p>
-      </div>
+      )}
     </div>
   );
 }

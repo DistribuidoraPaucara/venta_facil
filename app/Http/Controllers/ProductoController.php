@@ -2664,8 +2664,8 @@ class ProductoController extends Controller
             ? $request->integer('almacen_id')
             : config('inventario.almacen_principal_id', 1);
 
-        // Precargar el almacén para evitar N+1 queries
-        $almacenPrincipal = Almacen::find($almacenId);
+        // Precargar el almacén para evitar N+1 queries (solo almacenes de la empresa)
+        $almacenPrincipal = Almacen::porEmpresa()->find($almacenId);
 
         $producto->load([
             'categoria:id,nombre',
@@ -4964,7 +4964,7 @@ class ProductoController extends Controller
 
                 if (! $almacenPrincipalId) {
                     // Fallback 1: buscar almacén llamado "Almacén Principal"
-                    $almacenPrincipal = Almacen::whereRaw('LOWER(nombre) = ?', ['almacén principal'])
+                    $almacenPrincipal = Almacen::porEmpresa()->whereRaw('LOWER(nombre) = ?', ['almacén principal'])
                         ->where('activo', true)
                         ->first();
 
@@ -4972,7 +4972,7 @@ class ProductoController extends Controller
                         $almacenPrincipalId = $almacenPrincipal->id;
                     } else {
                         // Fallback 2: obtener el primer almacén activo ordenado por ID
-                        $almacenFallback = Almacen::where('activo', true)
+                        $almacenFallback = Almacen::porEmpresa()->where('activo', true)
                             ->orderBy('id')
                             ->first();
                         $almacenPrincipalId = $almacenFallback?->id;
@@ -5010,7 +5010,7 @@ class ProductoController extends Controller
                     return $this->normalizarTexto($p->nombre);
                 });
 
-                $cacheAlmacenes = Almacen::where('activo', true)->get()->keyBy(function ($a) {
+                $cacheAlmacenes = Almacen::porEmpresa()->where('activo', true)->get()->keyBy(function ($a) {
                     return strtolower(trim($a->nombre));
                 });
 
@@ -5478,7 +5478,7 @@ class ProductoController extends Controller
         }
 
         if (! empty($datosFila['almacen_nombre'])) {
-            $almacen = Almacen::where('nombre', $datosFila['almacen_nombre'])->first();
+            $almacen = Almacen::porEmpresa()->where('nombre', $datosFila['almacen_nombre'])->first();
             return $almacen?->id;
         }
 
@@ -5774,7 +5774,7 @@ class ProductoController extends Controller
 
         // Intentar buscar por ID si es numérico
         if (is_numeric($valor)) {
-            $almacen = Almacen::where('id', (int) $valor)
+            $almacen = Almacen::porEmpresa()->where('id', (int) $valor)
                 ->where('activo', true)
                 ->first();
             if ($almacen) {
@@ -5783,7 +5783,7 @@ class ProductoController extends Controller
         }
 
         // Buscar por nombre (case-insensitive)
-        $almacen = Almacen::whereRaw('LOWER(nombre) = ?', [$valorNormalizado])
+        $almacen = Almacen::porEmpresa()->whereRaw('LOWER(nombre) = ?', [$valorNormalizado])
             ->where('activo', true)
             ->first();
 
@@ -6631,7 +6631,7 @@ class ProductoController extends Controller
     public function obtenerAlmacenesDisponibles(Request $request): JsonResponse
     {
         try {
-            $almacenes = Almacen::query()
+            $almacenes = Almacen::porEmpresa()
                 ->whereHas('stockLimites.producto', function ($query) {
                     $query->where('activo', true);
                 })

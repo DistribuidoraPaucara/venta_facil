@@ -157,7 +157,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     create.form = createForm
 /**
 * @see \App\Http\Controllers\EmpresaController::store
- * @see app/Http/Controllers/EmpresaController.php:142
+ * @see app/Http/Controllers/EmpresaController.php:148
  * @route '/empresas'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\EmpresaController::store
- * @see app/Http/Controllers/EmpresaController.php:142
+ * @see app/Http/Controllers/EmpresaController.php:148
  * @route '/empresas'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -181,7 +181,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\EmpresaController::store
- * @see app/Http/Controllers/EmpresaController.php:142
+ * @see app/Http/Controllers/EmpresaController.php:148
  * @route '/empresas'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -191,7 +191,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\EmpresaController::store
- * @see app/Http/Controllers/EmpresaController.php:142
+ * @see app/Http/Controllers/EmpresaController.php:148
  * @route '/empresas'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -201,7 +201,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\EmpresaController::store
- * @see app/Http/Controllers/EmpresaController.php:142
+ * @see app/Http/Controllers/EmpresaController.php:148
  * @route '/empresas'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -309,7 +309,7 @@ show.head = (args: { empresa: string | number } | [empresa: string | number ] | 
     show.form = showForm
 /**
 * @see \App\Http\Controllers\EmpresaController::edit
- * @see app/Http/Controllers/EmpresaController.php:124
+ * @see app/Http/Controllers/EmpresaController.php:130
  * @route '/empresas/{empresa}/edit'
  */
 export const edit = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -324,7 +324,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\EmpresaController::edit
- * @see app/Http/Controllers/EmpresaController.php:124
+ * @see app/Http/Controllers/EmpresaController.php:130
  * @route '/empresas/{empresa}/edit'
  */
 edit.url = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -352,7 +352,7 @@ edit.url = (args: { empresa: string | number } | [empresa: string | number ] | s
 
 /**
 * @see \App\Http\Controllers\EmpresaController::edit
- * @see app/Http/Controllers/EmpresaController.php:124
+ * @see app/Http/Controllers/EmpresaController.php:130
  * @route '/empresas/{empresa}/edit'
  */
 edit.get = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -361,7 +361,7 @@ edit.get = (args: { empresa: string | number } | [empresa: string | number ] | s
 })
 /**
 * @see \App\Http\Controllers\EmpresaController::edit
- * @see app/Http/Controllers/EmpresaController.php:124
+ * @see app/Http/Controllers/EmpresaController.php:130
  * @route '/empresas/{empresa}/edit'
  */
 edit.head = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -371,7 +371,7 @@ edit.head = (args: { empresa: string | number } | [empresa: string | number ] | 
 
     /**
 * @see \App\Http\Controllers\EmpresaController::edit
- * @see app/Http/Controllers/EmpresaController.php:124
+ * @see app/Http/Controllers/EmpresaController.php:130
  * @route '/empresas/{empresa}/edit'
  */
     const editForm = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -381,7 +381,7 @@ edit.head = (args: { empresa: string | number } | [empresa: string | number ] | 
 
             /**
 * @see \App\Http\Controllers\EmpresaController::edit
- * @see app/Http/Controllers/EmpresaController.php:124
+ * @see app/Http/Controllers/EmpresaController.php:130
  * @route '/empresas/{empresa}/edit'
  */
         editForm.get = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -390,7 +390,7 @@ edit.head = (args: { empresa: string | number } | [empresa: string | number ] | 
         })
             /**
 * @see \App\Http\Controllers\EmpresaController::edit
- * @see app/Http/Controllers/EmpresaController.php:124
+ * @see app/Http/Controllers/EmpresaController.php:130
  * @route '/empresas/{empresa}/edit'
  */
         editForm.head = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -406,7 +406,7 @@ edit.head = (args: { empresa: string | number } | [empresa: string | number ] | 
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\EmpresaController::update
- * @see app/Http/Controllers/EmpresaController.php:172
+ * @see app/Http/Controllers/EmpresaController.php:178
  * @route '/empresas/{empresa}'
  */
 export const update = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -421,7 +421,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\EmpresaController::update
- * @see app/Http/Controllers/EmpresaController.php:172
+ * @see app/Http/Controllers/EmpresaController.php:178
  * @route '/empresas/{empresa}'
  */
 update.url = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -449,7 +449,7 @@ update.url = (args: { empresa: string | number } | [empresa: string | number ] |
 
 /**
 * @see \App\Http\Controllers\EmpresaController::update
- * @see app/Http/Controllers/EmpresaController.php:172
+ * @see app/Http/Controllers/EmpresaController.php:178
  * @route '/empresas/{empresa}'
  */
 update.put = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -458,7 +458,7 @@ update.put = (args: { empresa: string | number } | [empresa: string | number ] |
 })
 /**
 * @see \App\Http\Controllers\EmpresaController::update
- * @see app/Http/Controllers/EmpresaController.php:172
+ * @see app/Http/Controllers/EmpresaController.php:178
  * @route '/empresas/{empresa}'
  */
 update.patch = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -468,7 +468,7 @@ update.patch = (args: { empresa: string | number } | [empresa: string | number ]
 
     /**
 * @see \App\Http\Controllers\EmpresaController::update
- * @see app/Http/Controllers/EmpresaController.php:172
+ * @see app/Http/Controllers/EmpresaController.php:178
  * @route '/empresas/{empresa}'
  */
     const updateForm = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -483,7 +483,7 @@ update.patch = (args: { empresa: string | number } | [empresa: string | number ]
 
             /**
 * @see \App\Http\Controllers\EmpresaController::update
- * @see app/Http/Controllers/EmpresaController.php:172
+ * @see app/Http/Controllers/EmpresaController.php:178
  * @route '/empresas/{empresa}'
  */
         updateForm.put = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -497,7 +497,7 @@ update.patch = (args: { empresa: string | number } | [empresa: string | number ]
         })
             /**
 * @see \App\Http\Controllers\EmpresaController::update
- * @see app/Http/Controllers/EmpresaController.php:172
+ * @see app/Http/Controllers/EmpresaController.php:178
  * @route '/empresas/{empresa}'
  */
         updateForm.patch = (args: { empresa: string | number } | [empresa: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\ReporteController::impresionReportes
- * @see app/Http/Controllers/ReporteController.php:185
+ * @see app/Http/Controllers/ReporteController.php:251
  * @route '/reportes/impresion'
  */
 export const impresionReportes = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ impresionReportes.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteController::impresionReportes
- * @see app/Http/Controllers/ReporteController.php:185
+ * @see app/Http/Controllers/ReporteController.php:251
  * @route '/reportes/impresion'
  */
 impresionReportes.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ impresionReportes.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteController::impresionReportes
- * @see app/Http/Controllers/ReporteController.php:185
+ * @see app/Http/Controllers/ReporteController.php:251
  * @route '/reportes/impresion'
  */
 impresionReportes.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ impresionReportes.get = (options?: RouteQueryOptions): RouteDefinition<'get'> =>
 })
 /**
 * @see \App\Http\Controllers\ReporteController::impresionReportes
- * @see app/Http/Controllers/ReporteController.php:185
+ * @see app/Http/Controllers/ReporteController.php:251
  * @route '/reportes/impresion'
  */
 impresionReportes.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ impresionReportes.head = (options?: RouteQueryOptions): RouteDefinition<'head'> 
 
     /**
 * @see \App\Http\Controllers\ReporteController::impresionReportes
- * @see app/Http/Controllers/ReporteController.php:185
+ * @see app/Http/Controllers/ReporteController.php:251
  * @route '/reportes/impresion'
  */
     const impresionReportesForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ impresionReportes.head = (options?: RouteQueryOptions): RouteDefinition<'head'> 
 
             /**
 * @see \App\Http\Controllers\ReporteController::impresionReportes
- * @see app/Http/Controllers/ReporteController.php:185
+ * @see app/Http/Controllers/ReporteController.php:251
  * @route '/reportes/impresion'
  */
         impresionReportesForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ impresionReportes.head = (options?: RouteQueryOptions): RouteDefinition<'head'> 
         })
             /**
 * @see \App\Http\Controllers\ReporteController::impresionReportes
- * @see app/Http/Controllers/ReporteController.php:185
+ * @see app/Http/Controllers/ReporteController.php:251
  * @route '/reportes/impresion'
  */
         impresionReportesForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

@@ -106,7 +106,8 @@ class HandleInertiaRequests extends Middleware
             ] : null,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
-                'user' => $user,
+                // avatar: URL de la foto (propia -> empleado -> cliente) que usan sidebar, header y perfil
+                'user' => $user ? [...$user->toArray(), 'avatar' => $user->avatarUrl(), 'tiene_foto_propia' => (bool) $user->foto_perfil] : null,
                 'roles' => $user ? $user->getRoleNames() : [],
                 // Optimización: Solo cargar permisos cuando sea necesario
                 'permissions' => $user ? $this->getEssentialPermissions($user) : [],

@@ -63,8 +63,8 @@ export default function ClientesForm({ cliente, localidades, categorias }: Clien
       { title: 'Clientes', href: clientesService.indexUrl() },
       { title: isEditing ? 'Editar' : 'Nuevo', href: '#' }
     ]}>
-      <div className="space-y-6">
-        {/* Header del cliente siendo editado */}
+      <div>
+        {/* Resumen del cliente (solo al editar) */}
         <ClienteFormHeader cliente={cliente} isEditing={isEditing} />
 
         {/* Formulario */}
