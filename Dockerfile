@@ -1,6 +1,6 @@
 # =====================================================================
-# Etapa 1: dependencias PHP (Composer)
-# Solo se copia /app/vendor a la imagen final; composer no viaja.
+# Etapa 1: código + dependencias PHP (Composer)
+# Prepara /app tal como debe quedar en la imagen final; composer no viaja.
 # =====================================================================
 FROM composer:2 AS vendor
 WORKDIR /app
@@ -11,6 +11,22 @@ RUN composer install --no-dev --prefer-dist --no-scripts --no-autoloader \
 
 COPY . .
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
+
+# Separa el código en tres partes para copiarlas a la imagen final sin capas duplicadas:
+#   /app          → código (dueño root, solo lectura para php-fpm)
+#   /out/writable → storage y caches (se copian con dueño www-data)
+#   /out/seed     → imágenes del repo (storage/app/public), que el arranque copia
+#                   al volumen en cada deploy sin pisar las existentes
+# Además se quita resources/js y resources/css: ya están compilados en public/build.
+RUN mkdir -p /out/seed /out/writable/bootstrap /out/writable/public/bootstrap \
+ && mkdir -p storage/app/public public/bootstrap/cache bootstrap/cache \
+ && cp -a storage/app/public /out/seed/public \
+ && find storage/app/public -mindepth 1 -delete \
+ && chmod -R u=rwX,g=rwX,o= storage bootstrap/cache public/bootstrap/cache \
+ && mv storage /out/writable/storage \
+ && mv bootstrap/cache /out/writable/bootstrap/cache \
+ && mv public/bootstrap/cache /out/writable/public/bootstrap/cache \
+ && rm -rf resources/js resources/css docker
 
 # =====================================================================
 # Etapa 2: assets frontend (Vite)
@@ -40,21 +56,20 @@ ENV NODE_ENV=production
 RUN npm run build
 
 # =====================================================================
-# Etapa 3: runtime (PHP-FPM + Nginx + Supervisor)
+# Etapa 3: runtime (PHP-FPM + Nginx, arrancados por docker/entrypoint.sh)
 # =====================================================================
 FROM php:8.2-fpm-alpine
 
-# Extensiones PHP: el instalador elimina las libs -dev al terminar
+# Extensiones PHP: el instalador elimina las libs -dev al terminar.
+# apk upgrade: parches de seguridad de Alpine publicados después de la imagen base.
+# tini: PID 1 liviano que reenvía señales y limpia procesos huérfanos.
+# Sin supervisor (requería Python) ni ImageMagick/Ghostscript: la conversión
+# PDF→imagen usa el servicio externo (PDF_IMAGE_SERVICE_*) y, si no responde,
+# el código devuelve el PDF.
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
-# apk upgrade: aplica parches de seguridad de Alpine publicados después de la imagen base
 RUN install-php-extensions gd zip pdo_pgsql mbstring \
  && apk upgrade --no-cache \
- && apk add --no-cache \
-    nginx \
-    supervisor \
-    imagemagick \
-    ghostscript \
-    ghostscript-fonts
+ && apk add --no-cache nginx tini
 
 # Configuración PHP para producción
 RUN { \
@@ -67,50 +82,24 @@ RUN { \
 
 WORKDIR /app
 
-# Código de la app (incluye storage/app/public; ver .dockerignore)
-COPY . /app/
-COPY --from=vendor /app/vendor /app/vendor
+COPY --from=vendor /app /app
+COPY --from=vendor --chown=www-data:www-data /out/writable /app
+COPY --from=vendor /out/seed /opt/storage-seed
 COPY --from=assets /app/public/build /app/public/build
+COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-# Create the storage link in the image so runtime can keep the root filesystem read-only.
-RUN if [ -L public/storage ]; then rm -f public/storage; elif [ -e public/storage ]; then echo "public/storage exists and is not a symlink" >&2; exit 1; fi \
- && ln -s /app/storage/app/public public/storage
-
-# Inicialización de Laravel
-RUN echo "🏗️  [BUILD] Inicializando Laravel..." && \
-    php artisan package:discover --ansi && \
-    php artisan optimize && \
-    echo "✅ [BUILD] Laravel inicializado"
-
-# Directorios de almacenamiento y permisos
-RUN echo "📁 [BUILD] Creando directorios de almacenamiento..." && \
-    mkdir -p \
-      storage/app/private \
-      storage/app/public/clientes/fotos_lugar \
-      storage/app/public/productos \
-      storage/app/public/empresas \
-      storage/app/public/entregas \
-      storage/app/public/visitas \
-      storage/app/public/proveedores \
-      storage/app/public/fotos_lugar \
-      storage/app/backups/images \
-      storage/logs \
-      storage/framework/cache \
-      storage/framework/sessions \
-      storage/framework/views \
-      public/bootstrap/cache \
-      /run/nginx \
-      /var/log/supervisor && \
-    chown -R www-data:www-data storage bootstrap/cache public/bootstrap/cache && \
-    chmod -R u=rwX,g=rwX,o= storage bootstrap/cache public/bootstrap/cache && \
-    echo "✅ [BUILD] Directorios y permisos listos"
-
-# nginx.conf no se copia: supervisord arranca nginx con -c /app/nginx.conf (viene con el código)
-COPY supervisord.conf /etc/supervisord.conf
+# public/storage → storage/app/public (enlace en la imagen; el volumen se monta en el destino).
+# optimize: caches de rutas, eventos y vistas (la de configuración se rehace al arrancar).
+RUN if [ -L public/storage ]; then rm -f public/storage; elif [ -e public/storage ]; then echo "public/storage existe y no es un enlace" >&2; exit 1; fi \
+ && ln -s /app/storage/app/public public/storage \
+ && php artisan package:discover --ansi \
+ && php artisan optimize \
+ && mkdir -p /run/nginx
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
 
 EXPOSE 8080
 
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["/usr/local/bin/entrypoint.sh"]
