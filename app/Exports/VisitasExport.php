@@ -3,10 +3,10 @@
 namespace App\Exports;
 
 use App\Models\VisitaPreventistaCliente;
-use Maatwebsite\Excel\Concerns\FromQuery;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithStyles;
+use App\Exports\Concerns\FromQuery;
+use App\Exports\Concerns\WithHeadings;
+use App\Exports\Concerns\WithMapping;
+use App\Exports\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Carbon\Carbon;
 

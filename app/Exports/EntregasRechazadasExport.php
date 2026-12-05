@@ -4,11 +4,11 @@ namespace App\Exports;
 
 use App\Models\Envio;
 use Illuminate\Support\Collection;
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithColumnWidths;
+use App\Exports\Concerns\FromCollection;
+use App\Exports\Concerns\WithHeadings;
+use App\Exports\Concerns\WithMapping;
+use App\Exports\Concerns\WithStyles;
+use App\Exports\Concerns\WithColumnWidths;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**

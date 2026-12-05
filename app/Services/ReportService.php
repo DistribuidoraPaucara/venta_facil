@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Exports\EntregasRechazadasExport;
 use Illuminate\Support\Collection;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\Excel;
 use PDF;
 
 /**
