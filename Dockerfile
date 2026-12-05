@@ -23,6 +23,19 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY . .
+
+# Variables VITE_*: Vite las incrusta en el JavaScript al compilar, así que deben
+# existir en el build (el .env no entra en la imagen). Railway pasa automáticamente
+# las variables del servicio a los ARG declarados; en local las pasa
+# docker-compose.local.yml (build.args). Son públicas por diseño (quedan en el JS).
+ARG VITE_APP_NAME
+ARG VITE_GOOGLE_MAPS_API_KEY
+ARG VITE_WEBSOCKET_URL
+ARG VITE_API_URL
+ARG VITE_LOGO_SVG
+ARG VITE_LOGO_PNG
+ARG VITE_LOGO_ALT
+
 ENV NODE_ENV=production
 RUN npm run build
 

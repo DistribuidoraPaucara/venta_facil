@@ -3,6 +3,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # Las VITE_* se incrustan en el JS al compilar: se toman del .env del proyecto
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_WEBSOCKET_URL: ${VITE_WEBSOCKET_URL:-}
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_LOGO_SVG: ${VITE_LOGO_SVG:-}
+        VITE_LOGO_PNG: ${VITE_LOGO_PNG:-}
+        VITE_LOGO_ALT: ${VITE_LOGO_ALT:-}
     env_file:
       - .env
     environment:
