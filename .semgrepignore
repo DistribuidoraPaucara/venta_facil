@@ -1,0 +1,12 @@
+# Carpetas que Semgrep no debe escanear (dependencias, compilados y código generado)
+vendor/
+node_modules/
+public/build/
+storage/
+bootstrap/cache/
+resources/js/actions/
+resources/js/routes/
+resources/js/wayfinder/
+tests/
+testsprite_tests/
+*.min.js
