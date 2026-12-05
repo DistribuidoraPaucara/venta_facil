@@ -1,3 +1,6 @@
+# check=skip=SecretsUsedInArgOrEnv
+# (Las VITE_* no son secretos: Vite las incrusta en el JavaScript público. Ver etapa 2.)
+
 # =====================================================================
 # Etapa 1: código + dependencias PHP (Composer)
 # Prepara /app tal como debe quedar en la imagen final; composer no viaja.

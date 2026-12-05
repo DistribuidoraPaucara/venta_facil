@@ -14,9 +14,14 @@ log() { echo "[entrypoint] $*"; }
 
 # --- 0) Permisos -------------------------------------------------------------
 # root es dueño; el grupo www-data (php-fpm y nginx) puede leer y escribir.
-# Va primero: con cap_drop ALL (docker-compose.local.yml) root no puede leer
-# carpetas de www-data hasta ser su dueño. chown antes que chmod por lo mismo.
+# Va primero: con cap_drop ALL (docker-compose.local.yml) root no tiene
+# DAC_OVERRIDE y no puede entrar en carpetas de www-data hasta ser su dueño
+# (p. ej. un volumen recién creado, o carpetas que crea php-fpm al subir fotos).
+# "chown -R" de busybox lee cada carpeta ANTES de cambiarle el dueño, así que
+# primero se cambian las carpetas de arriba hacia abajo: find recorre en
+# preorden y ejecuta chown en cada carpeta antes de entrar en ella.
 mkdir -p storage bootstrap/cache
+find storage bootstrap/cache -type d -exec chown root:www-data {} \;
 chown -R root:www-data storage bootstrap/cache
 chmod -R u=rwX,g=rwX,o= storage bootstrap/cache
 
