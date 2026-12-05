@@ -678,9 +678,18 @@ class ReporteVentasController extends Controller
      */
     public function imprimirDirecto(Request $request)
     {
+        // El nombre de impresora va a un comando de shell: solo letras, números,
+        // espacio, punto, guion y guion bajo (evita inyección de comandos).
+        // Fuera del try para que un nombre inválido responda 422 y no 500.
+        $request->validate([
+            'impresora' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9 ._-]+$/'],
+        ], [
+            'impresora.regex' => 'El nombre de la impresora solo puede tener letras, números, espacios, puntos, guiones y guiones bajos.',
+        ]);
+
         try {
             $user = auth()->user();
-            $nombreImpresora = $request->input('impresora', 'default');
+            $nombreImpresora = $request->input('impresora') ?: 'default';
 
             // Validar fechas
             $fechaDesde = $request->filled('fecha_desde') ? $request->date('fecha_desde') : now()->subMonth();
@@ -880,14 +889,20 @@ class ReporteVentasController extends Controller
             @mkdir(dirname($rutaPDF), 0755, true);
             $pdf->save($rutaPDF);
 
-            // Enviar a impresora según el SO
+            // Enviar a impresora según el SO.
+            // escapeshellarg en cada argumento: además de la validación, nada de lo
+            // que llegue en la petición puede romper las comillas del comando.
             $comando = '';
             if (PHP_OS_FAMILY === 'Linux') {
                 // Linux: usar comando 'lp'
-                $comando = "lp -d '{$nombreImpresora}' '{$rutaPDF}' 2>&1";
+                $comando = sprintf('lp -d %s %s 2>&1', escapeshellarg($nombreImpresora), escapeshellarg($rutaPDF));
             } elseif (PHP_OS_FAMILY === 'Windows') {
                 // Windows: usar comando 'print'
-                $comando = "print /D:\\\\localhost\\{$nombreImpresora} \"{$rutaPDF}\" 2>&1";
+                $comando = sprintf(
+                    'print %s %s 2>&1',
+                    escapeshellarg('/D:\\\\localhost\\' . $nombreImpresora),
+                    escapeshellarg($rutaPDF)
+                );
             }
 
             if ($comando) {
