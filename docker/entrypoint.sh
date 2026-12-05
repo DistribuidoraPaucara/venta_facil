@@ -2,7 +2,7 @@
 # Arranque del contenedor (reemplaza a supervisord, que necesitaba Python).
 #
 # 1. Copia al volumen las imágenes del repositorio (storage/app/public) que falten.
-# 2. Crea carpetas, cachea la configuración y ajusta permisos.
+# 2. Crea carpetas, regenera las cachés de Laravel y ajusta permisos.
 # 3. Ejecuta php-fpm y nginx. Si cualquiera de los dos termina, el contenedor
 #    termina para que Docker/Railway lo reinicie (antes supervisord lo ocultaba).
 #
@@ -69,10 +69,14 @@ if [ -z "${APP_KEY:-}" ] && ! grep -q '^APP_KEY=base64:' .env 2>/dev/null; then
     log "ADVERTENCIA: APP_KEY no está definida; Laravel no podrá cifrar sesiones ni cookies"
 fi
 
-# Se cachea con las variables reales del entorno (en el build no existen).
-if ! php artisan config:cache; then
-    log "ADVERTENCIA: falló config:cache; se continúa sin caché de configuración"
-    php artisan config:clear || true
+# Cachés de Laravel (paquetes, configuración, eventos, rutas, vistas): se rehacen
+# en cada arranque con el código de ESTA imagen y las variables reales del entorno.
+# Así un bootstrap/cache que sobreviva de una versión anterior (p. ej. un volumen)
+# no puede apuntar a paquetes o rutas que ya no existen.
+rm -f bootstrap/cache/*.php
+if ! { php artisan package:discover && php artisan optimize; }; then
+    log "ADVERTENCIA: falló la generación de cachés; se continúa sin ellas"
+    php artisan optimize:clear || true
 fi
 
 # --- 4) Permisos de lo que artisan pudo crear como root (logs, caches) --------

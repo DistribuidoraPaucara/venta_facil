@@ -21,9 +21,11 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - venta_facil_storage:/app/storage
-      - venta_facil_bootstrap_cache:/app/bootstrap/cache
     tmpfs:
       - /tmp
+      # Cachés de Laravel: el entrypoint las regenera en cada arranque (no persistir:
+      # un volumen guardaría las de una versión vieja de la imagen)
+      - /app/bootstrap/cache
       - /run
       - /var/lib/nginx
       - /var/log/nginx
@@ -49,4 +51,3 @@ services:
 
 volumes:
   venta_facil_storage:
-  venta_facil_bootstrap_cache:
