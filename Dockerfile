@@ -35,7 +35,7 @@ RUN mkdir -p /out/seed /out/writable/bootstrap /out/writable/public/bootstrap \
 # Etapa 2: assets frontend (Vite)
 # Solo se copia /app/public/build; node_modules y Node no viajan.
 # =====================================================================
-FROM node:22-alpine AS assets
+FROM node:25-alpine AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./
