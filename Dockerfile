@@ -61,7 +61,7 @@ RUN npm run build
 # =====================================================================
 # Etapa 3: runtime (PHP-FPM + Nginx, arrancados por docker/entrypoint.sh)
 # =====================================================================
-FROM php:8.2-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # Extensiones PHP: el instalador elimina las libs -dev al terminar.
 # apk upgrade: parches de seguridad de Alpine publicados después de la imagen base.

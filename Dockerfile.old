@@ -1,5 +1,5 @@
 # Use PHP 8.2 FPM Alpine with Supervisor
-FROM php:8.2-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # Install system dependencies including supervisor
 RUN apk add --no-cache \
