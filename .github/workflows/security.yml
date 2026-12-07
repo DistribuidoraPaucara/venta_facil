@@ -152,6 +152,13 @@ jobs:
             --metrics=off --quiet \
             --sarif --output semgrep.sarif
 
+          # Semgrep incluye en el SARIF los hallazgos marcados con "nosemgrep"
+          # (como suppressions: inSource), pero GitHub los muestra igual como
+          # alertas. Se quitan antes de subir el archivo.
+          jq '.runs[].results |= map(select((.suppressions // []) | length == 0))' \
+            semgrep.sarif > semgrep.filtrado.sarif
+          mv semgrep.filtrado.sarif semgrep.sarif
+
           echo "## Semgrep" >> "$GITHUB_STEP_SUMMARY"
           echo "Hallazgos: **$(jq '[.runs[].results[]] | length' semgrep.sarif)** (detalle en Security → Code scanning)" >> "$GITHUB_STEP_SUMMARY"
 
