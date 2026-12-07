@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Traits\SimpleCrudController;
 use App\Models\TipoOperacionCaja;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Response;
 
 /**
@@ -53,13 +55,44 @@ class TipoOperacionCajaController extends Controller
      */
     protected function getValidationRules(): array
     {
+        $id = request()->route('tipo_operacion_caja');
+
         return [
-            'codigo' => ['required', 'string', 'max:50'],
+            'codigo' => ['required', 'string', 'max:50', Rule::unique('tipo_operacion_caja', 'codigo')->ignore($id)],
             'nombre' => ['required', 'string', 'max:255'],
             'descripcion' => ['nullable', 'string'],
-            'direccion' => ['nullable', 'string', 'max:50'],
+            'direccion' => ['nullable', Rule::in(self::DIRECCIONES)],
             'activo' => ['boolean'],
         ];
+    }
+
+    private const DIRECCIONES = ['ENTRADA', 'SALIDA', 'AJUSTE', 'ESPECIAL'];
+
+    public function edit($id): Response
+    {
+        $item = TipoOperacionCaja::withCount('movimientos')->findOrFail($id);
+
+        return inertia($this->getViewPath() . '/form', [
+            $this->getSingularResourceName() => $item,
+        ]);
+    }
+
+    /**
+     * El sistema busca varios tipos por código (VENTA, APERTURA, VUELTO…): si el tipo ya tiene
+     * movimientos, el código no se puede cambiar.
+     */
+    public function update(Request $request, $id): RedirectResponse
+    {
+        $item = TipoOperacionCaja::withCount('movimientos')->findOrFail($id);
+        $data = $request->validate($this->getValidationRules());
+
+        if ($item->movimientos_count > 0 && $data['codigo'] !== $item->codigo) {
+            return back()->withErrors(['codigo' => 'No se puede cambiar el código: este tipo ya tiene movimientos de caja.']);
+        }
+
+        $item->update($data);
+
+        return $this->redirectToIndexWithSuccess('actualizada');
     }
 
     /**
@@ -67,42 +100,25 @@ class TipoOperacionCajaController extends Controller
      */
     public function index(Request $request): Response
     {
-        $modelClass = $this->getModel();
         $q = trim((string) ($request->input('search') ?? $request->input('q') ?? ''));
+        // ENTRADA | SALIDA | AJUSTE | ESPECIAL | SIN (sin dirección asignada)
         $direccion = trim((string) ($request->input('direccion') ?? ''));
 
-        \Log::info('TipoOperacionCaja Index - Parametros recibidos', [
-            'search' => $q,
-            'direccion' => $direccion,
-            'search_empty' => empty($q),
-            'direccion_empty' => empty($direccion),
-        ]);
+        $query = TipoOperacionCaja::query()
+            ->withCount('movimientos')
+            ->when($q !== '', fn ($query) => $query->searchByName($q))
+            ->when($direccion === 'SIN', fn ($query) => $query->where(fn ($w) => $w->whereNull('direccion')->orWhere('direccion', '')))
+            ->when($direccion !== '' && $direccion !== 'SIN', fn ($query) => $query->where('direccion', $direccion));
 
-        $query = $modelClass::query();
-
-        if (!empty($q)) {
-            \Log::info('Aplicando búsqueda', ['search' => $q]);
-            // Usar scope searchByName
-            \Log::info('Usando scope searchByName');
-            $query = $query->searchByName($q);
-        }
-
-        if (!empty($direccion)) {
-            \Log::info('Aplicando filtro dirección', ['direccion' => $direccion]);
-            $query = $query->where('direccion', $direccion);
-        }
-
-        $paginated = $query->orderBy('id', 'desc')
-            ->paginate(10)
+        $paginated = $query->orderBy('direccion')->orderBy('nombre')
+            ->paginate(25)
             ->withQueryString();
 
-        \Log::info('TipoOperacionCaja Index - Datos obtenidos', [
-            'total' => $paginated->total(),
-            'count' => $paginated->count(),
-            'items_count' => count($paginated->items()),
-            'first_item' => $paginated->items()[0] ?? null,
-            'query_string' => $query->toSql(),
-        ]);
+        // Cantidad por dirección (sin filtros) para el selector de dirección
+        $porDireccion = TipoOperacionCaja::query()
+            ->selectRaw("COALESCE(NULLIF(direccion, ''), 'SIN') as dir, count(*) as total")
+            ->groupBy('dir')
+            ->pluck('total', 'dir');
 
         return inertia($this->getViewPath() . '/index', [
             $this->getResourceName() => $paginated->items(),
@@ -111,9 +127,12 @@ class TipoOperacionCajaController extends Controller
                 'count' => $paginated->count(),
                 'per_page' => $paginated->perPage(),
                 'current_page' => $paginated->currentPage(),
+                'from' => $paginated->firstItem(),
+                'to' => $paginated->lastItem(),
                 'links' => $paginated->linkCollection()->toArray(),
             ],
-            'filters' => ['q' => $q],
+            'conteo_direccion' => $porDireccion,
+            'filters' => ['q' => $q, 'direccion' => $direccion],
         ]);
     }
 }

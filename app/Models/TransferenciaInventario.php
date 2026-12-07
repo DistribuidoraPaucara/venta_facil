@@ -113,6 +113,9 @@ class TransferenciaInventario extends Model
         }
 
         DB::transaction(function () {
+            // Bloquear y volver a leer: dos clics o dos usuarios a la vez no deben descontar el stock dos veces
+            $this->bloquearEnEstado([self::ESTADO_BORRADOR], 'Solo se pueden enviar transferencias en borrador');
+
             // Crear movimientos de salida en el almacén origen
             foreach ($this->detalles as $detalle) {
                 // Registros del MISMO lote del detalle en el origen (sin lote = los sin número), los que vencen antes
@@ -170,6 +173,8 @@ class TransferenciaInventario extends Model
         }
 
         DB::transaction(function () {
+            $this->bloquearEnEstado([self::ESTADO_ENVIADO], 'Solo se pueden recibir transferencias enviadas');
+
             // Crear movimientos de entrada en el almacén destino
             foreach ($this->detalles as $detalle) {
                 // En destino: el registro del mismo lote y vencimiento (o uno nuevo en el sector del producto).
@@ -206,6 +211,19 @@ class TransferenciaInventario extends Model
     }
 
     /**
+     * Bloquea la fila (FOR UPDATE) y comprueba el estado con el valor actual de la base, no con el que se cargó antes.
+     */
+    private function bloquearEnEstado(array $estados, string $mensaje): void
+    {
+        $actual = static::whereKey($this->getKey())->lockForUpdate()->value('estado');
+        if (! in_array($actual, $estados, true)) {
+            throw new \Exception($mensaje);
+        }
+        $this->estado = $actual;
+        $this->unsetRelation('detalles');
+    }
+
+    /**
      * Registros de stock del producto del detalle en el almacén, del mismo lote (sin lote = sin número).
      */
     private function registrosDelLote(DetalleTransferenciaInventario $detalle, int $almacenId)
@@ -229,6 +247,8 @@ class TransferenciaInventario extends Model
         }
 
         DB::transaction(function () use ($motivo) {
+            $this->bloquearEnEstado([self::ESTADO_BORRADOR, self::ESTADO_ENVIADO], 'Solo se pueden cancelar transferencias en borrador o enviadas');
+
             // Si ya fue enviada, restaurar stock en el almacén origen
             if ($this->estado === self::ESTADO_ENVIADO) {
                 foreach ($this->detalles as $detalle) {

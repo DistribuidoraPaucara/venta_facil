@@ -1,517 +1,442 @@
 /**
- * Page: Cajas/ReportesDiarios
+ * Page: Cajas/ReportesDiarios — historial de cierres de caja.
+ * Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui.tsx).
  *
- * Página de histórico de cierres diarios generales
- * Responsabilidades:
- * ✅ Mostrar listado de todos los cierres diarios realizados
- * ✅ Filtros por fecha, usuario, discrepancias
- * ✅ Ver detalles completos de cada cierre
- * ✅ Descargar PDF del resumen
- * ✅ Estadísticas históricas
+ * - Filtros: búsqueda (folio, N° de apertura o usuario), rango de fechas, usuario y solo con diferencia.
+ * - Los totales de arriba respetan los filtros (los calcula el servidor sobre el mismo resultado).
+ * - Por cierre: ver detalle, imprimir y descargar PDF.
  */
 
-import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import {
-  Search,
-  Eye,
-  Download,
-  Calendar,
-  Users,
-  TrendingDown,
-  AlertCircle,
-  Printer,
-  MoreVertical,
-} from 'lucide-react';
-import { Button } from '@/presentation/components/ui/button';
-import { Card } from '@/presentation/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/presentation/components/ui/table';
-import { Badge } from '@/presentation/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/presentation/components/ui/dropdown-menu';
-import { Pagination } from '@/presentation/components/ui/pagination';
+import { formatCurrency } from '@/lib/cajas.utils';
+import { cn } from '@/lib/utils';
+import { PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
+import EstadoCierreBadge from '@/presentation/components/cajas/EstadoCierreBadge';
 import { OutputSelectionModal } from '@/presentation/components/impresion/OutputSelectionModal';
+import { Button } from '@/presentation/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/presentation/components/ui/dropdown-menu';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, router } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    ArrowUpRight,
+    Banknote,
+    CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
+    Download,
+    Eye,
+    Loader2,
+    MessageSquare,
+    MoreVertical,
+    Printer,
+    Scale,
+    Search,
+    Sigma,
+    X,
+} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 
 interface CierreDiarioGeneral {
-  id: number;
-  apertura_caja_id: number;
-  usuario_id: number;
-  fecha_ejecucion: string;
-  fecha_apertura: string | null;
-  fecha_cierre: string | null;
-  total_cajas_procesadas: number;
-  total_cajas_cerradas: number;
-  total_cajas_con_discrepancia: number;
-  total_monto_esperado: number;
-  total_monto_real: number;
-  total_diferencias: number;
-  observaciones?: string | null;
-  usuario: {
     id: number;
-    name: string;
-  };
+    apertura_caja_id: number;
+    usuario_id: number;
+    fecha_ejecucion: string;
+    fecha_apertura: string | null;
+    fecha_cierre: string | null;
+    total_monto_esperado: number;
+    total_monto_real: number;
+    total_diferencias: number;
+    observaciones?: string | null;
+    estado?: 'PENDIENTE' | 'CONSOLIDADA' | 'RECHAZADA' | 'CORREGIDA' | null;
+    usuario: { id: number; name: string };
+    caja?: { id: number; nombre: string };
 }
 
 interface Usuario {
-  id: number;
-  name: string;
+    id: number;
+    name: string;
 }
 
 interface Filtros {
-  busqueda?: string;
-  desde?: string;
-  hasta?: string;
-  usuario_id?: string;
-  solo_discrepancias?: boolean;
-}
-
-interface PaginationLink {
-  url: string | null;
-  label: string;
-  active: boolean;
+    busqueda?: string | null;
+    desde?: string | null;
+    hasta?: string | null;
+    usuario_id?: string | null;
+    solo_discrepancias?: boolean;
 }
 
 interface Props {
-  cierres: {
-    data: CierreDiarioGeneral[];
-    links: PaginationLink[];
-    total: number;
-    per_page: number;
-    current_page: number;
-    last_page: number;
-  };
-  estadisticas: {
-    total_cierres: number;
-    total_cajas_cerradas: number;
-    total_monto_procesado: number;
-    cierres_con_discrepancias: number;
-  };
-  usuarios: Usuario[];
-  filtros: Filtros;
+    puedeVerTodos?: boolean; // Admin: cierres de todos; cajero: solo los suyos (lo aplica el servidor)
+    cierres: {
+        data: CierreDiarioGeneral[];
+        total: number;
+        per_page: number;
+        current_page: number;
+        last_page: number;
+        from: number | null;
+        to: number | null;
+        prev_page_url: string | null;
+        next_page_url: string | null;
+    };
+    estadisticas: {
+        total_cierres: number;
+        cierres_con_discrepancias: number;
+        total_monto_esperado: number;
+        total_monto_procesado: number;
+        total_sobrante: number;
+        total_faltante: number;
+        total_neto: number;
+    };
+    usuarios: Usuario[];
+    filtros: Filtros;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-  {
-    title: 'Admin',
-    href: '/admin/dashboard',
-  },
-  {
-    title: 'Cajas',
-    href: '/cajas',
-  },
-  {
-    title: 'Reportes Diarios',
-    href: '/cajas/admin/reportes-diarios',
-  },
+    { title: 'Cajas', href: '/cajas' },
+    { title: 'Reportes diarios', href: '/cajas/admin/reportes-diarios' },
 ];
 
-export default function ReportesDiarios({
-  cierres,
-  estadisticas,
-  usuarios,
-  filtros,
-}: Props) {
-  const [busqueda, setBusqueda] = useState(filtros.busqueda || '');
-  const [desde, setDesde] = useState(filtros.desde || '');
-  const [hasta, setHasta] = useState(filtros.hasta || '');
-  const [usuarioId, setUsuarioId] = useState(filtros.usuario_id || '');
-  const [soloDiscrepancias, setSoloDiscrepancias] = useState(filtros.solo_discrepancias || false);
-  const [modalImpresionAbierto, setModalImpresionAbierto] = useState(false);
-  const [cierreSeleccionado, setCierreSeleccionado] = useState<CierreDiarioGeneral | null>(null);
+const fechaHora = (iso: string | null) => (iso ? format(parseISO(iso), 'dd/MM/yy HH:mm', { locale: es }) : '—');
 
-  const aplicarFiltros = () => {
-    const params = new URLSearchParams();
-    if (busqueda.trim()) params.append('busqueda', busqueda.trim());
-    if (desde) params.append('desde', desde);
-    if (hasta) params.append('hasta', hasta);
-    if (usuarioId) params.append('usuario_id', usuarioId);
-    if (soloDiscrepancias) params.append('solo_discrepancias', '1');
-
-    router.get(`/cajas/admin/reportes-diarios?${params.toString()}`);
-  };
-
-  const limpiarFiltros = () => {
-    setBusqueda('');
-    setDesde('');
-    setHasta('');
-    setUsuarioId('');
-    setSoloDiscrepancias(false);
-    router.get('/cajas/admin/reportes-diarios');
-  };
-
-  const handlePageChange = (url: string) => {
-    if (url) {
-      // Mantener los filtros actuales al cambiar de página
-      const params = new URLSearchParams();
-      if (busqueda.trim()) params.append('busqueda', busqueda.trim());
-      if (desde) params.append('desde', desde);
-      if (hasta) params.append('hasta', hasta);
-      if (usuarioId) params.append('usuario_id', usuarioId);
-      if (soloDiscrepancias) params.append('solo_discrepancias', '1');
-
-      const separator = url.includes('?') ? '&' : '?';
-      router.get(`${url}${separator}${params.toString()}`);
+/** Diferencia de un cierre: cuadra / sobrante / faltante, siempre con icono y signo */
+function Diferencia({ valor }: { valor: number }) {
+    if (Math.abs(valor) < 0.005) {
+        return (
+            <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="h-3 w-3" /> Cuadra
+            </span>
+        );
     }
-  };
+    const sobrante = valor > 0;
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums',
+                sobrante ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400',
+            )}
+            title={sobrante ? 'Sobrante' : 'Faltante'}
+        >
+            {sobrante ? <ArrowUpRight className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+            {sobrante ? '+' : '−'}
+            {formatCurrency(Math.abs(valor))}
+            <span className="font-sans font-normal">{sobrante ? 'sobrante' : 'faltante'}</span>
+        </span>
+    );
+}
 
-  // ✅ NUEVO: Verificar si hay filtros activos
-  const hayFiltrosActivos =
-    busqueda.trim() !== '' ||
-    desde !== '' ||
-    hasta !== '' ||
-    usuarioId !== '' ||
-    soloDiscrepancias;
+export default function ReportesDiarios({ puedeVerTodos = false, cierres, estadisticas, usuarios, filtros }: Props) {
+    const [busqueda, setBusqueda] = useState(filtros.busqueda || '');
+    const [cargando, setCargando] = useState(false);
+    const [cierreSeleccionado, setCierreSeleccionado] = useState<CierreDiarioGeneral | null>(null);
 
-  return (
-    <AppLayout breadcrumbs={breadcrumbs}>
-      <Head title="Reportes Diarios de Cajas" />
+    const actuales: Filtros = {
+        busqueda: filtros.busqueda || '',
+        desde: filtros.desde || '',
+        hasta: filtros.hasta || '',
+        usuario_id: filtros.usuario_id ? String(filtros.usuario_id) : '',
+        solo_discrepancias: Boolean(filtros.solo_discrepancias),
+    };
 
-      <div className="py-1">
-        <div className="space-y-3 p-3">
-          {/* Header */}
-          <div className="flex justify-between items-start">
-            <div>
-              <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                Reportes de Cierres Diarios
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Histórico de todos los cierres diarios generales realizados
-              </p>
-            </div>
-          </div>
+    // Cada cambio de filtro consulta al servidor (los totales dependen de él)
+    const filtrar = (cambios: Partial<Filtros>) => {
+        const f = { ...actuales, ...cambios };
+        const params: Record<string, string> = {};
+        if (f.busqueda?.trim()) params.busqueda = f.busqueda.trim();
+        if (f.desde) params.desde = f.desde;
+        if (f.hasta) params.hasta = f.hasta;
+        if (f.usuario_id) params.usuario_id = f.usuario_id;
+        if (f.solo_discrepancias) params.solo_discrepancias = '1';
+        router.get('/cajas/admin/reportes-diarios', params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onStart: () => setCargando(true),
+            onFinish: () => setCargando(false),
+        });
+    };
 
-          {/* Estadísticas */}
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
-            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Total Cierres
-                  </p>
-                  <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
-                    {estadisticas.total_cierres}
-                  </p>
-                </div>
-                <Calendar className="h-6 w-6 text-blue-500 dark:text-blue-400" />
-              </div>
-            </Card>
+    const buscar = (e: FormEvent) => {
+        e.preventDefault();
+        filtrar({ busqueda });
+    };
 
-            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Cajas Cerradas
-                  </p>
-                  <p className="text-xl font-semibold tabular-nums text-green-600 dark:text-green-400 mt-0.5">
-                    {estadisticas.total_cajas_cerradas}
-                  </p>
-                </div>
-                <Users className="h-6 w-6 text-green-500 dark:text-green-400" />
-              </div>
-            </Card>
+    const hayFiltros = Boolean(actuales.busqueda || actuales.desde || actuales.hasta || (puedeVerTodos && actuales.usuario_id) || actuales.solo_discrepancias);
+    const limpiar = () => {
+        setBusqueda('');
+        filtrar({ busqueda: '', desde: '', hasta: '', usuario_id: '', solo_discrepancias: false });
+    };
 
-            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Monto Procesado
-                  </p>
-                  <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
-                    Bs. {Number(estadisticas.total_monto_procesado).toFixed(2)}
-                  </p>
-                </div>
-                {/* <TrendingDown className="h-6 w-6 text-purple-500 dark:text-purple-400" /> */}
-              </div>
-            </Card>
+    const irA = (url: string | null) => url && router.get(url, {}, { preserveState: true, preserveScroll: true, onStart: () => setCargando(true), onFinish: () => setCargando(false) });
 
-            <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Con Discrepancias
-                  </p>
-                  <p className="text-xl font-semibold tabular-nums text-red-600 dark:text-red-400 mt-0.5">
-                    {estadisticas.cierres_con_discrepancias}
-                  </p>
-                </div>
-                <AlertCircle className="h-6 w-6 text-red-500 dark:text-red-400" />
-              </div>
-            </Card>
-          </div>
+    const usuarioFiltrado = usuarios.find((u) => String(u.id) === actuales.usuario_id);
+    const inputDenso =
+        'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+    const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
+    const e = estadisticas;
 
-          {/* Filtros */}
-          <div className="rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Filtros</h3>
-              {/* Otros filtros */}
-              <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                {/* Búsqueda general */}
-                <div className="flex flex-col h-full">
-                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Buscar (ID)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ej: 123 o #456 o Juan"
-                    value={busqueda}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                    onKeyPress={(e) => {
-                      if (e.key === 'Enter') {
-                        aplicarFiltros();
-                      }
-                    }}
-                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Reportes Diarios de Cajas" />
 
-                <div className="flex flex-col h-full">
-                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Desde
-                  </label>
-                  <input
-                    type="date"
-                    value={desde}
-                    onChange={(e) => setDesde(e.target.value)}
-                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader
+                    title="Historial de cierres de caja"
+                    description={!puedeVerTodos ? 'Tus cierres de caja' : usuarioFiltrado ? `Cierres de ${usuarioFiltrado.name}` : 'Cierres de todas las cajas de la empresa'}
+                    actions={
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href="/cajas">
+                                <ArrowLeft className="h-4 w-4" /> Volver a mi caja
+                            </Link>
+                        </Button>
+                    }
+                />
 
-                <div className="flex flex-col h-full">
-                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Hasta
-                  </label>
-                  <input
-                    type="date"
-                    value={hasta}
-                    onChange={(e) => setHasta(e.target.value)}
-                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-
-                <div className="flex flex-col h-full">
-                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Usuario
-                  </label>
-                  <select
-                    value={usuarioId}
-                    onChange={(e) => setUsuarioId(e.target.value)}
-                    className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    <option value="">Todos</option>
-                    {usuarios.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-col h-full justify-end">
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={soloDiscrepancias}
-                      onChange={(e) => setSoloDiscrepancias(e.target.checked)}
-                      className="rounded border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:accent-blue-500"
+                {/* Totales del resultado filtrado */}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Cierres"
+                        icon={Sigma}
+                        accent="violet"
+                        value={e.total_cierres}
+                        hint={
+                            e.cierres_con_discrepancias > 0 ? (
+                                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                                    <AlertTriangle className="h-3 w-3" /> {e.cierres_con_discrepancias} con diferencia
+                                </span>
+                            ) : (
+                                'Todos cuadran'
+                            )
+                        }
                     />
-                    <span className="text-slate-700 dark:text-slate-300">Solo cierres con discrepancias</span>
-                  </label>
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Contado"
+                        icon={Banknote}
+                        accent="emerald"
+                        value={formatCurrency(e.total_monto_procesado)}
+                        hint={<span className="font-mono tabular-nums">Esperado {formatCurrency(e.total_monto_esperado)}</span>}
+                    />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Sobrantes / Faltantes"
+                        icon={Scale}
+                        accent={e.total_faltante > 0 ? 'red' : 'cyan'}
+                        value={
+                            <span className="flex items-baseline gap-2 text-xl">
+                                <span className="text-amber-600 dark:text-amber-400">+{formatCurrency(e.total_sobrante)}</span>
+                                <span className="text-red-600 dark:text-red-400">−{formatCurrency(e.total_faltante)}</span>
+                            </span>
+                        }
+                        hint="Suma de las diferencias de cada cierre"
+                    />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Neto del período"
+                        icon={Scale}
+                        accent={e.total_neto < -0.005 ? 'red' : e.total_neto > 0.005 ? 'orange' : 'emerald'}
+                        value={`${e.total_neto > 0.005 ? '+' : e.total_neto < -0.005 ? '−' : ''}${formatCurrency(Math.abs(e.total_neto))}`}
+                        hint={e.total_neto < -0.005 ? 'Faltó dinero' : e.total_neto > 0.005 ? 'Sobró dinero' : 'Sin diferencia'}
+                    />
                 </div>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                  <Button
-                    onClick={aplicarFiltros}
-                    className="h-8 flex-1 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 dark:text-white"
-                  >
-                    <Search className="mr-2 h-4 w-4" />
-                    Buscar
-                  </Button>
-                  <Button
-                    onClick={limpiarFiltros}
-                    disabled={!hayFiltrosActivos}
-                    variant="outline"
-                    className={`h-8 flex-1 ${
-                      hayFiltrosActivos
-                        ? 'dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700 text-slate-700 border-slate-300 hover:bg-slate-50'
-                        : 'opacity-50 cursor-not-allowed dark:border-slate-700 dark:text-slate-500 text-slate-400 border-slate-200'
-                    }`}
-                  >
-                    Limpiar
-                  </Button>
+
+                <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                    {/* Filtros */}
+                    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+                        <form onSubmit={buscar} className="relative min-w-[14rem] flex-1">
+                            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="search"
+                                value={busqueda}
+                                onChange={(ev) => setBusqueda(ev.target.value)}
+                                placeholder={puedeVerTodos ? 'Folio, N° de apertura o usuario · Enter para buscar' : 'Folio o N° de apertura · Enter para buscar'}
+                                className={cn(inputDenso, 'w-full pl-8')}
+                                aria-label="Buscar cierres"
+                            />
+                        </form>
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            Desde
+                            <input type="date" value={actuales.desde || ''} onChange={(ev) => filtrar({ desde: ev.target.value })} className={inputDenso} />
+                        </label>
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            Hasta
+                            <input type="date" value={actuales.hasta || ''} onChange={(ev) => filtrar({ hasta: ev.target.value })} className={inputDenso} />
+                        </label>
+                        {puedeVerTodos && (
+                            <select value={actuales.usuario_id || ''} onChange={(ev) => filtrar({ usuario_id: ev.target.value })} className={inputDenso} aria-label="Usuario">
+                                <option value="">Todos los usuarios</option>
+                                {usuarios.map((u) => (
+                                    <option key={u.id} value={u.id}>
+                                        {u.name}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                        <button
+                            type="button"
+                            aria-pressed={actuales.solo_discrepancias}
+                            onClick={() => filtrar({ solo_discrepancias: !actuales.solo_discrepancias })}
+                            className={cn(
+                                'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
+                                actuales.solo_discrepancias
+                                    ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                            )}
+                        >
+                            <AlertTriangle className="h-3.5 w-3.5" /> Solo con diferencia
+                        </button>
+                        {hayFiltros && (
+                            <button
+                                type="button"
+                                onClick={limpiar}
+                                className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                                <X className="h-3.5 w-3.5" /> Limpiar
+                            </button>
+                        )}
+                        {cargando && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Cargando" />}
+                    </div>
+
+                    {/* Tabla */}
+                    <div className={cn('overflow-x-auto transition-opacity', cargando && 'opacity-60')}>
+                        <table className="min-w-full border-collapse text-[13px]">
+                            <thead className="border-b bg-muted/40">
+                                <tr>
+                                    <th className={th}>Folio</th>
+                                    <th className={th}>{puedeVerTodos ? 'Usuario / Caja' : 'Caja'}</th>
+                                    <th className={th}>Apertura</th>
+                                    <th className={th}>Cierre</th>
+                                    <th className={cn(th, 'text-right')}>Esperado</th>
+                                    <th className={cn(th, 'text-right')}>Contado</th>
+                                    <th className={th}>Diferencia</th>
+                                    <th className={th}>Estado</th>
+                                    <th className="w-10" />
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {cierres.data.length > 0 ? (
+                                    cierres.data.map((cierre) => (
+                                        <tr
+                                            key={cierre.id}
+                                            className="cursor-pointer transition-colors hover:bg-muted/40"
+                                            onClick={() => router.visit(`/cajas/admin/reportes-diarios/${cierre.id}`)}
+                                        >
+                                            <td className="px-3 py-1.5 whitespace-nowrap">
+                                                <span className="font-mono text-xs font-medium">#{cierre.id}</span>
+                                                <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">Apert. #{cierre.apertura_caja_id}</span>
+                                                {cierre.observaciones && (
+                                                    <span title={cierre.observaciones} aria-label={`Observaciones: ${cierre.observaciones}`}>
+                                                        <MessageSquare className="ml-1.5 inline h-3 w-3 text-muted-foreground" />
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap">
+                                                {puedeVerTodos && <span className="mr-1.5 font-medium">{cierre.usuario.name}</span>}
+                                                {cierre.caja?.nombre && <span className={cn(puedeVerTodos ? 'text-xs text-muted-foreground' : 'font-medium')}>{cierre.caja.nombre}</span>}
+                                            </td>
+                                            <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap tabular-nums">{fechaHora(cierre.fecha_apertura)}</td>
+                                            <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                                                {fechaHora(cierre.fecha_cierre)}
+                                            </td>
+                                            <td className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                                                {formatCurrency(Number(cierre.total_monto_esperado))}
+                                            </td>
+                                            <td className="px-3 py-1.5 text-right font-mono text-xs font-semibold whitespace-nowrap tabular-nums">
+                                                {formatCurrency(Number(cierre.total_monto_real))}
+                                            </td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap">
+                                                <Diferencia valor={Number(cierre.total_diferencias)} />
+                                            </td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap">
+                                                {cierre.estado ? <EstadoCierreBadge estado={cierre.estado} size="sm" /> : <span className="text-muted-foreground">—</span>}
+                                            </td>
+                                            <td className="px-2 py-1 text-right" onClick={(ev) => ev.stopPropagation()}>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Acciones">
+                                                            <MoreVertical className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => router.visit(`/cajas/admin/reportes-diarios/${cierre.id}`)}>
+                                                            <Eye className="h-4 w-4" /> Ver detalle
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => setCierreSeleccionado(cierre)}>
+                                                            <Printer className="h-4 w-4" /> Imprimir
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            onClick={() => {
+                                                                window.location.href = `/cajas/admin/reportes-diarios/${cierre.id}/descargar?formato=A4`;
+                                                            }}
+                                                        >
+                                                            <Download className="h-4 w-4" /> Descargar PDF
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan={9} className="px-4 py-10 text-center">
+                                            <p className="text-sm text-muted-foreground">No hay cierres con estos filtros</p>
+                                            {hayFiltros && (
+                                                <button type="button" onClick={limpiar} className="mt-2 text-xs font-medium underline underline-offset-2">
+                                                    Limpiar filtros
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Paginación */}
+                    {cierres.total > 0 && (
+                        <div className="flex items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+                            <span>
+                                <span className="font-mono tabular-nums">
+                                    {cierres.from}–{cierres.to}
+                                </span>{' '}
+                                de <span className="font-mono font-medium text-foreground tabular-nums">{cierres.total}</span>
+                            </span>
+                            {cierres.last_page > 1 && (
+                                <div className="flex items-center gap-1">
+                                    <Button variant="outline" size="icon" className="h-7 w-7" disabled={!cierres.prev_page_url} onClick={() => irA(cierres.prev_page_url)} aria-label="Página anterior">
+                                        <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    <span className="px-2 font-mono tabular-nums">
+                                        {cierres.current_page} / {cierres.last_page}
+                                    </span>
+                                    <Button variant="outline" size="icon" className="h-7 w-7" disabled={!cierres.next_page_url} onClick={() => irA(cierres.next_page_url)} aria-label="Página siguiente">
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
-              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                Busca en ID del cierre, ID de apertura o nombre de usuario
-              </p>
             </div>
-          </div>
 
-          {/* Tabla de cierres */}
-          <div className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
-              <TableHeader>
-                <TableRow className="dark:border-slate-700 dark:bg-slate-900">
-                  <TableHead className="dark:text-slate-300 font-semibold">Folio</TableHead>
-                  <TableHead className="dark:text-slate-300 font-semibold">Apertura ID</TableHead>
-                  {/* <TableHead className="dark:text-slate-300 font-semibold">Fecha/Hora</TableHead> */}
-                  <TableHead className="dark:text-slate-300 font-semibold">Apertura</TableHead>
-                  <TableHead className="dark:text-slate-300 font-semibold">Cierre</TableHead>
-                  <TableHead className="dark:text-slate-300 font-semibold">Ejecutado por</TableHead>
-                  <TableHead className="dark:text-slate-300 text-right font-semibold">Esperado</TableHead>
-                  <TableHead className="dark:text-slate-300 text-right font-semibold">Real (contado)</TableHead>
-                  <TableHead className="dark:text-slate-300 text-right font-semibold">Diferencia</TableHead>
-                  <TableHead className="text-right dark:text-slate-300 font-semibold">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {cierres.data.length > 0 ? (
-                  cierres.data.map((cierre) => (
-                    <TableRow key={cierre.id} className="dark:border-slate-700 dark:hover:bg-slate-700 transition-colors">
-                      <TableCell className="dark:text-slate-300 font-mono text-xs">
-                        #{cierre.id}
-                        {cierre.observaciones && (
-                          <span className="ml-1 cursor-help" title={cierre.observaciones} aria-label={`Observaciones: ${cierre.observaciones}`}>
-                            💬
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="dark:text-slate-300 font-mono text-xs">
-                        <Badge variant="secondary" className="h-5 px-1.5 text-[11px] dark:bg-slate-700 dark:text-slate-300">
-                          #{cierre.apertura_caja_id}
-                        </Badge>
-                      </TableCell>
-                      {/* <TableCell className="dark:text-slate-300">
-                        {format(parseISO(cierre.fecha_ejecucion), 'dd/MM/yyyy HH:mm', { locale: es })}
-                      </TableCell> */}
-                      <TableCell className="dark:text-slate-300">
-                        {cierre.fecha_apertura
-                          ? format(parseISO(cierre.fecha_apertura), 'dd/MM/yyyy HH:mm:ss', { locale: es })
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="dark:text-slate-300">
-                        {cierre.fecha_cierre
-                          ? format(parseISO(cierre.fecha_cierre), 'dd/MM/yyyy HH:mm:ss', { locale: es })
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="dark:text-slate-300">{cierre.usuario.name}</TableCell>
-                      <TableCell className="text-right text-slate-600 dark:text-slate-400">
-                        Bs. {Number(cierre.total_monto_esperado).toFixed(2)}
-                      </TableCell>
-                      <TableCell className="text-right dark:text-slate-300 font-semibold">
-                        Bs. {Number(cierre.total_monto_real).toFixed(2)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {Math.abs(Number(cierre.total_diferencias)) < 0.01 ? (
-                          <span className="font-semibold text-green-600 dark:text-green-400">✓ Cuadra</span>
-                        ) : Number(cierre.total_diferencias) > 0 ? (
-                          <span className="font-semibold text-blue-600 dark:text-blue-400" title="Sobrante">
-                            +Bs. {Number(cierre.total_diferencias).toFixed(2)}
-                            <span className="block text-xs font-normal">Sobrante</span>
-                          </span>
-                        ) : (
-                          <span className="font-semibold text-red-600 dark:text-red-400" title="Faltante">
-                            −Bs. {Math.abs(Number(cierre.total_diferencias)).toFixed(2)}
-                            <span className="block text-xs font-normal">Faltante</span>
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              aria-label="Acciones"
-                              className="dark:hover:bg-slate-600 dark:text-slate-300 dark:hover:text-white transition-colors"
-                            >
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => router.visit(`/cajas/admin/reportes-diarios/${cierre.id}`)}
-                            >
-                              <Eye className="h-4 w-4" />
-                              Ver detalle
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setCierreSeleccionado(cierre);
-                                setModalImpresionAbierto(true);
-                              }}
-                            >
-                              <Printer className="h-4 w-4" />
-                              Imprimir
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                window.location.href = `/cajas/admin/reportes-diarios/${cierre.id}/descargar?formato=A4`;
-                              }}
-                            >
-                              <Download className="h-4 w-4" />
-                              Descargar PDF
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow className="dark:border-slate-700">
-                    <TableCell colSpan={9} className="text-center py-6 text-slate-500 dark:text-slate-400">
-                      No se encontraron cierres diarios
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-
-            {/* Paginación */}
-            <div className="border-t border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900">
-              <Pagination
-                links={cierres.links}
-                onPageChange={handlePageChange}
-                currentPage={cierres.current_page}
-                totalPages={cierres.last_page}
-                totalItems={cierres.total}
-                itemsPerPage={cierres.per_page}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Modal de impresión */}
-      {cierreSeleccionado && (
-        <OutputSelectionModal
-          isOpen={modalImpresionAbierto}
-          onClose={() => {
-            setModalImpresionAbierto(false);
-            setCierreSeleccionado(null);
-          }}
-          documentoId={cierreSeleccionado.apertura_caja_id}
-          tipoDocumento="caja"
-          printType="cierre"
-          documentoInfo={{
-            numero: `Cierre #${cierreSeleccionado.id}`,
-            fecha: format(parseISO(cierreSeleccionado.fecha_ejecucion), 'dd/MM/yyyy HH:mm', { locale: es }),
-          }}
-        />
-      )}
-    </AppLayout>
-  );
+            {/* Modal de impresión */}
+            {cierreSeleccionado && (
+                <OutputSelectionModal
+                    isOpen
+                    onClose={() => setCierreSeleccionado(null)}
+                    documentoId={cierreSeleccionado.apertura_caja_id}
+                    tipoDocumento="caja"
+                    printType="cierre"
+                    documentoInfo={{
+                        numero: `Cierre #${cierreSeleccionado.id}`,
+                        fecha: format(parseISO(cierreSeleccionado.fecha_ejecucion), 'dd/MM/yyyy HH:mm', { locale: es }),
+                    }}
+                />
+            )}
+        </AppLayout>
+    );
 }

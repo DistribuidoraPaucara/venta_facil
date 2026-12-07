@@ -944,6 +944,8 @@ class Producto extends Model
 
         return $query->whereHas('stock', function ($q) use ($fechaLimite) {
             $q->whereNotNull('fecha_vencimiento')
+                // Después de hoy: lo ya vencido lo cuenta scopeVencidos, no "por vencer"
+                ->where('fecha_vencimiento', '>', now()->toDateString())
                 ->where('fecha_vencimiento', '<=', $fechaLimite)
                 ->where('cantidad', '>', 0);
         });

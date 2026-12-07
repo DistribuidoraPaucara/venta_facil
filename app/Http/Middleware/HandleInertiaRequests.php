@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Middleware;
 use App\Models\AperturaCaja;
 use App\Models\ConfiguracionSitio;
+use App\Services\SaldoCajaService;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -149,6 +150,7 @@ class HandleInertiaRequests extends Middleware
                 'numero_caja' => null,
                 'monto_actual' => null,
                 'apertura_id' => null,
+                'saldo' => null,
             ];
         }
 
@@ -166,6 +168,8 @@ class HandleInertiaRequests extends Middleware
             'numero_caja' => $cajaAbierta?->caja?->nombre,
             'monto_actual' => $cajaAbierta?->monto_apertura,
             'apertura_id' => $cajaAbierta?->id,
+            // "💵 Efectivo a contar en caja" (mismo cálculo que la pantalla de Caja), para el navbar
+            'saldo' => $cajaAbierta ? app(SaldoCajaService::class)->obtener($cajaAbierta) : null,
         ];
     }
 }

@@ -900,7 +900,7 @@ class CompraController extends Controller
 
     public function update(UpdateCompraRequest $request, $id)
     {
-        $compra = Compra::findOrFail($id);
+        $compra = Compra::whereIn('almacen_id', $this->almacenesEmpresa())->findOrFail($id);
         $data   = $request->validated();
 
         // Para recalcular producto_proveedor si la edición cambia el proveedor o quita líneas
@@ -956,6 +956,12 @@ class CompraController extends Controller
 
             // ✅ FIX 2026-03-19: Permitir mantener el estado actual (usuario solo edita datos)
             // Si el estado NO cambia, permitir la edición sin validar transiciones
+            // Anular una compra con stock ya ingresado tiene su propio flujo (revierte stock y cuenta por pagar)
+            if ($estadoNuevo != $estadoAnterior && $estadoNuevo == $estadoAnulado?->id
+                && in_array($estadoAnterior, array_filter([$estadoAprobado?->id, $estadoFacturado?->id]))) {
+                throw new \Exception('Para anular una compra aprobada usa el botón "Anular" en el detalle de la compra: así se revierte el stock y la cuenta por pagar.');
+            }
+
             if ($estadoNuevo != $estadoAnterior) {
                 // Mapeo de transiciones de estado permitidas (solo aplica si hay cambio de estado)
                 $transicionesPermitidas = [
@@ -1014,15 +1020,11 @@ class CompraController extends Controller
                 );
             }
 
-            // ✅ NUEVO 2026-03-25: Si está en APROBADO o FACTURADO y se van a modificar detalles, revertir inventario
-            // Esto permite cambiar lote/fecha_vencimiento generando nuevos movimientos (Opción A)
-            if (isset($data['detalles']) && in_array($estadoAnterior, [$estadoAprobado?->id, $estadoRecibido?->id])) {
-                Log::info('CompraController::update() - Revirtiendo inventario antes de actualizar detalles', [
-                    'compra_id' => $compra->id,
-                    'compra_numero' => $compra->numero,
-                    'estado_actual' => $estadoActual,
-                ]);
-                $this->revertirInventarioDetalles($compra);
+            // Compra APROBADA: su stock ya entró. Antes se revertía toda la entrada al guardar y no se volvía a
+            // registrar (el stock se perdía). Ahora no se toca el stock: se permite editar cabecera, pago y precios,
+            // pero no productos, cantidades ni lotes (eso se corrige anulando, o en "Asignar lotes").
+            if (isset($data['detalles']) && $estadoAnterior == $estadoAprobado?->id) {
+                $this->validarDetallesSinCambioDeStock($compra, $data['detalles']);
             }
 
             // Desglose de pago: se sincroniza solo si el request lo trae (null = no tocar los pagos actuales)
@@ -1187,7 +1189,8 @@ class CompraController extends Controller
             // registraba stock, costo ni cuenta por pagar)
             $cambioAAprobado = in_array($estadoAnterior, array_filter([$estadoBorrador?->id, $estadoPendiente?->id])) &&
             $compra->estado_documento_id == $estadoAprobado?->id;
-            $cambioARecibido = $estadoAnterior != $estadoRecibido?->id &&
+            // Solo registra stock si llega a FACTURADO sin haber pasado por APROBADO (si no, se duplicaba la entrada)
+            $cambioARecibido = in_array($estadoAnterior, array_filter([$estadoBorrador?->id, $estadoPendiente?->id])) &&
             $compra->estado_documento_id == $estadoRecibido?->id;
 
             Log::info('CompraController::update() - Detectados cambios de estado', [
@@ -1296,63 +1299,6 @@ class CompraController extends Controller
                 Log::info("Inventario registrado (FACTURADO)", [
                     'compra_numero'       => $compra->numero,
                     'movimientos_creados' => count($movimientosStock),
-                ]);
-            }
-
-            // ✅ SÉPTIMO (NUEVO 2026-03-25): Si ya está APROBADO y cambió detalle (sin cambio de estado)
-            // FIX 2026-03-25: En lugar de registrar entrada nuevamente (duplica stock),
-            // actualizar el stock_productos existente con el nuevo lote/fecha_vencimiento
-            $yaEstabaAprobado = $estadoAnterior == $estadoAprobado?->id &&
-                                $compra->estado_documento_id == $estadoAprobado?->id &&
-                                $detallesChanged;
-
-            if ($yaEstabaAprobado && $compra->detalles()->exists()) {
-                Log::info('CompraController::update() - APROBADO: Actualizando lote/fecha_vencimiento en stock existente', [
-                    'compra_numero'  => $compra->numero,
-                    'detalles_count' => $compra->detalles->count(),
-                ]);
-
-                foreach ($compra->detalles as $detalle) {
-                    try {
-                        // Buscar el stock_producto de esta compra
-                        $stockProducto = \App\Models\StockProducto::where('producto_id', $detalle->producto_id)
-                            ->where('almacen_id', $data['almacen_id'] ?? $compra->almacen_id)
-                            ->orderByDesc('id')
-                            ->first();
-
-                        if ($stockProducto) {
-                            // Actualizar solo lote y fecha_vencimiento, NO crear nuevo stock
-                            $stockProducto->update([
-                                'lote' => $detalle->lote,
-                                'fecha_vencimiento' => $detalle->fecha_vencimiento,
-                            ]);
-
-                            Log::info('Stock actualizado con nuevo lote/fecha_vencimiento', [
-                                'stock_id'           => $stockProducto->id,
-                                'detalle_id'         => $detalle->id,
-                                'producto_id'        => $detalle->producto_id,
-                                'lote_nuevo'         => $detalle->lote,
-                                'fecha_vencimiento'  => $detalle->fecha_vencimiento,
-                            ]);
-                        } else {
-                            // Si no existe stock (caso extraño), registrar movimiento normal
-                            Log::warning('Stock no encontrado, registrando movimiento de entrada', [
-                                'producto_id' => $detalle->producto_id,
-                                'almacen_id'  => $data['almacen_id'] ?? $compra->almacen_id,
-                            ]);
-                            $this->registrarEntradaInventario($detalle, $compra, $data['almacen_id'] ?? $compra->almacen_id);
-                        }
-                    } catch (\Exception $e) {
-                        Log::error('Error al actualizar stock con lote/fecha_vencimiento', [
-                            'detalle_id' => $detalle->id,
-                            'error'      => $e->getMessage(),
-                        ]);
-                    }
-                }
-
-                Log::info('CompraController::update() - Stock actualizado para cambios en APROBADO', [
-                    'compra_id'      => $compra->id,
-                    'compra_numero'  => $compra->numero,
                 ]);
             }
 
@@ -1574,6 +1520,34 @@ class CompraController extends Controller
      * ✅ REFACTORIZADO (2026-03-27): Revertir inventario de detalles antes de modificarlos
      * Ahora usa CompraDistribucionService para generar movimientos AGRUPADOS
      */
+    /**
+     * En una compra APROBADA el stock ya entró: no se pueden agregar/quitar líneas ni cambiar producto,
+     * cantidad, lote o vencimiento (se lanza excepción con un mensaje para el usuario).
+     */
+    private function validarDetallesSinCambioDeStock(Compra $compra, array $detallesNuevos): void
+    {
+        $actuales = $compra->detalles()->get()->keyBy('id');
+        $fecha    = fn ($f) => $f ? substr((string) $f, 0, 10) : '';
+        $mensaje  = 'La compra ya está aprobada y su stock ya entró al almacén: no se pueden cambiar productos, '
+            . 'cantidades ni lotes. Para eso anula la compra y registra otra (los lotes se corrigen en "Asignar lotes").';
+
+        $ids = array_filter(array_map(fn ($d) => $d['id'] ?? null, $detallesNuevos));
+        if (count($detallesNuevos) !== $actuales->count() || count($ids) !== count($detallesNuevos)
+            || collect($ids)->map(fn ($i) => (int) $i)->sort()->values()->all() !== $actuales->keys()->map(fn ($i) => (int) $i)->sort()->values()->all()) {
+            throw new \Exception($mensaje);
+        }
+
+        foreach ($detallesNuevos as $nuevo) {
+            $actual = $actuales[(int) $nuevo['id']];
+            if ((int) $actual->producto_id !== (int) $nuevo['producto_id']
+                || abs((float) $actual->cantidad - (float) $nuevo['cantidad']) > 0.00001
+                || (string) ($actual->lote ?? '') !== (string) ($nuevo['lote'] ?? '')
+                || $fecha($actual->fecha_vencimiento) !== $fecha($nuevo['fecha_vencimiento'] ?? null)) {
+                throw new \Exception($mensaje);
+            }
+        }
+    }
+
     private function revertirInventarioDetalles(Compra $compra): void
     {
         try {

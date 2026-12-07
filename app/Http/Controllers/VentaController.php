@@ -2115,6 +2115,8 @@ class VentaController extends Controller
             $pdf = $esFarmacia
                 ? $this->impresionService->imprimirVentaFarmacia($venta, $formato, $tipoReporte)
                 : $this->impresionService->imprimirVenta($venta, $formato, $tipoReporte);
+            // Solo incrusta los caracteres usados de las fuentes (DejaVu): PDF mucho más liviano
+            $pdf->setOption('enable_font_subsetting', true);
 
             $nombreArchivo = "venta_{$venta->numero}_{$formato}.pdf";
 

@@ -1,87 +1,133 @@
-@extends('impresion.layouts.base-ticket')
-@section('titulo', 'Proforma #' . $documento->id)
+@php
+    /*
+     * Proforma · Ticket 80 mm compacto (mismo estilo que el ticket de venta).
+     * Lo usan ProformaController::imprimir y descargarImagen (PDF → imagen).
+     */
+    $p        = $documento;
+    $simbolo  = $p->moneda->simbolo ?? 'Bs';
+    $monedaPlural = ['Bs' => 'Bolivianos', '$' => 'Dólares', 'Rs' => 'Reales'][$simbolo] ?? 'Bolivianos';
+    $bs       = fn ($n) => number_format((float) $n, 2, ',', '.');
+    $cant     = fn ($n) => rtrim(rtrim(number_format((float) $n, 3, ',', '.'), '0'), ',');
 
-@section('contenido')
+    $estadoCodigo = strtoupper($p->estadoLogistica->codigo ?? '');
+    $vencida      = $estadoCodigo === 'VENCIDA'
+        || ($p->fecha_vencimiento && $p->fecha_vencimiento->endOfDay()->isPast() && ! in_array($estadoCodigo, ['CONVERTIDA', 'RECHAZADA'], true));
+    // Solo se marcan los estados que cambian el valor del documento
+    $marca = $estadoCodigo === 'RECHAZADA' ? 'RECHAZADA' : ($vencida ? 'VENCIDA' : null);
 
-<div class="separador"></div>
-{{-- Encabezado --}}
-<div style="text-align: center; margin-bottom: 10px; font-size: 13px;">
-    <h3 style="margin: 5px 0;">PROFORMA <br/> {{ $documento->numero }}</h3>
-    <p>Folio: {{ $documento->id }}</p>
-    <p style="margin: 3px 0;">{{ $documento->created_at->format('d/m/Y H:i') }}</p>
-</div>
+    $preventista = $p->preventista ?? $p->usuarioCreador;
+    $direccion   = $p->direccionConfirmada ?? $p->direccionSolicitada;
 
-<div class="separador"></div>
+    $descuento = (float) ($p->descuento ?? 0);
+    $impuesto  = (float) ($p->impuesto ?? 0);
+    $total     = (float) $p->total;
+    $subtotal  = (float) ($p->subtotal ?: $total + $descuento - $impuesto);
 
-{{-- CLIENTE --}}
-<div style="margin-bottom: 8px; font-size: 13px;">
-    <p style="margin: 2px 0;"><strong>{{ $documento->cliente?->nombre ?? 'CLIENTE' }}</strong></p>
-    @if($documento->cliente?->nit_ci)
-        <p style="margin: 2px 0;">NIT/CI: {{ $documento->cliente->nit_ci }}</p>
-    @endif
-    @if($documento->cliente?->localidad)
-        <p style="margin: 2px 0;"><strong>Localidad: </strong> {{ $documento->cliente->localidad->nombre }}</p>
-    @endif
-</div>
+    $entero   = (int) floor($total);
+    $centavos = (int) round(($total - $entero) * 100);
+    $enLetras = \App\Helpers\FormatHelper::numeroALetras($entero) . ' ' . str_pad($centavos, 2, '0', STR_PAD_LEFT) . '/100 ' . $monedaPlural;
 
-{{-- PREVENTISTA --}}
-@if($documento->usuarioCreador)
-<div style="margin-bottom: 8px; font-size: 13px;">
-    <p style="margin: 2px 0;"><strong>Preventista:</strong> {{ $documento->usuarioCreador->name }}</p>
-</div>
-@endif
+    $politicas = ['CONTRA_ENTREGA' => 'Contra entrega', 'ANTICIPADO_100' => 'Anticipado 100%', 'MEDIO_MEDIO' => '50% / 50%', 'CREDITO' => 'Crédito'];
+    $politica  = $politicas[$p->politica_pago] ?? null;
 
-<hr style="margin: 10px 0; border: none; border-top: 1px solid #333;">
+    // Entrega: lo confirmado manda sobre lo solicitado
+    $fechaEntrega = $p->fecha_entrega_confirmada ?? $p->fecha_entrega_solicitada;
+    $horaIni      = $p->fecha_entrega_confirmada ? $p->hora_entrega_confirmada : $p->hora_entrega_solicitada;
+    $horaFin      = $p->fecha_entrega_confirmada ? $p->hora_entrega_confirmada_fin : $p->hora_entrega_solicitada_fin;
+    $hora         = fn ($h) => $h ? substr((string) $h, 0, 5) : null;
 
-{{-- PRODUCTOS/ITEMS --}}
-@include('impresion.ventas.partials._items', ['formato' => 'ticket-80'])
+    $impresoPor = is_object($usuario ?? null) ? ($usuario->name ?? null) : (is_string($usuario ?? null) ? $usuario : null);
+@endphp
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>PROFORMA N° {{ $p->id }}</title>
+    @include('impresion.partials.ticket-compacto-estilos')
+</head>
+<body>
+    @include('impresion.partials.ticket-compacto-empresa')
 
-{{-- TOTALES --}}
-<div style="margin: 10px 0; border-top: 2px solid #333; border-bottom: 1px solid #333; font-size: 13px; text-align: right;">
-    @php
-        $subtotal = $documento->subtotal ?? 0;
-        $descuento = $documento->descuento ?? 0;
-        $impuesto = $documento->impuesto ?? 0;
-        $total = $documento->total ?? 0;
-    @endphp
-    @if($subtotal > 0)
-    <div style="display: flex; justify-content: space-between; padding: 3px 0;">
-        <span>Subtotal:</span>
-        <span>{{ number_format($subtotal, 2) }}</span>
-    </div>
-    @endif
-    @if($descuento > 0)
-    <div style="display: flex; justify-content: space-between; padding: 3px 0;">
-        <span>Descuento:</span>
-        <span>-{{ number_format($descuento, 2) }}</span>
-    </div>
-    @endif
-    <div style="display: flex; justify-content: space-between; padding: 5px 0; font-weight: bold; border-top: 1px solid #333; margin-top: 3px;">
-        <span>TOTAL:</span>
-        <span>{{ number_format($total, 2) }}</span>
-    </div>
-</div>
+    <table class="titulo"><tr><td>PROFORMA</td></tr></table>
+    <div class="folio">N° <span class="b">{{ str_pad($p->id, 6, '0', STR_PAD_LEFT) }}</span> · {{ ($p->created_at ?? $p->fecha)->format('d/m/Y H:i') }}</div>
 
-{{-- INFORMACIÓN IMPORTANTE --}}
-<div style="margin-top: 10px; font-size: 13px;">
-    <p style="margin: 3px 0;">
-        <strong>Válida hasta:</strong>
-        {{ $documento->fecha_vencimiento->format('d/m/Y') }}
-        @if($documento->fecha_vencimiento < now())
-            <span style="color: red; font-weight: bold;">⚠️ VENCIDA</span>
+    @if($marca)
+        <div class="anulada">{{ $marca }}</div>
+        @if($marca === 'RECHAZADA' && $p->observaciones_rechazo)
+            <div class="small c">Motivo: {{ $p->observaciones_rechazo }}</div>
         @endif
-    </p>
-
-    @if($documento->fecha_entrega_solicitada)
-    <p style="margin: 3px 0; margin-top: 5px; font-size: 13px;">
-        <strong>Entrega solicitada:</strong>
-        {{ $documento->fecha_entrega_solicitada->format('d/m/Y') }}
-        @if($documento->hora_entrega_solicitada)
-            {{ $documento->hora_entrega_solicitada }}
-        @endif
-    </p>
     @endif
-</div>
 
-<div class="separador"></div>
-@endsection
+    {{-- ── Cliente ── --}}
+    <table class="kv">
+        <tr>
+            <td>Cliente</td>
+            <td class="b">{{ mb_strtoupper(($p->cliente?->razon_social ?: $p->cliente?->nombre) ?? 'CLIENTE') }}@if($p->cliente?->nit)<span style="font-weight: normal;"> · NIT/CI {{ $p->cliente->nit }}</span>@endif</td>
+        </tr>
+        @if($direccion && ($direccion->direccion || $direccion->observaciones))
+            <tr><td>Dir.</td><td>{{ $direccion->direccion ?: $direccion->observaciones }}</td></tr>
+        @endif
+        @if($preventista)
+            <tr><td>Prev.</td><td>{{ $preventista->name }}</td></tr>
+        @endif
+    </table>
+
+    {{-- ── Detalle: una línea por producto ── --}}
+    <table class="items">
+        <tr class="th"><td>Producto</td><td class="r" style="font-family: inherit;">Cant x P.U.</td><td class="r" style="font-family: inherit;">Importe</td></tr>
+        @foreach($p->detalles as $d)
+            <tr class="linea">
+                <td>{{ $d->producto->nombre }}@if((float) ($d->descuento ?? 0) > 0)<span class="small muted"> (desc. {{ $bs($d->descuento) }})</span>@endif</td>
+                <td class="r" style="padding-left: 3pt;">{{ $cant($d->cantidad) }}x{{ $bs($d->precio_unitario) }}</td>
+                <td class="r b" style="padding-left: 3pt;">{{ $bs($d->subtotal) }}</td>
+            </tr>
+            @if($d->producto->es_combo && $d->producto->comboItems?->count())
+                <tr class="combo"><td colspan="3">› {{ $d->producto->comboItems->map(fn ($i) => $cant($d->cantidad * $i->cantidad) . ' ' . $i->producto->nombre)->implode(' · ') }}</td></tr>
+            @endif
+        @endforeach
+    </table>
+
+    {{-- ── Totales ── --}}
+    <table class="totales" style="margin-top: 1.5pt;">
+        @if($descuento > 0 || $impuesto > 0)
+            <tr><td>Subtotal</td><td class="r">{{ $bs($subtotal) }}</td></tr>
+        @endif
+        @if($descuento > 0)
+            <tr><td>Descuento</td><td class="r">&minus;{{ $bs($descuento) }}</td></tr>
+        @endif
+        @if($impuesto > 0)
+            <tr><td>Impuesto</td><td class="r">{{ $bs($impuesto) }}</td></tr>
+        @endif
+        <tr class="total"><td>TOTAL</td><td class="r">{{ $simbolo }} {{ $bs($total) }}</td></tr>
+    </table>
+    <div class="son"><span class="b">Son:</span> {{ $enLetras }}</div>
+
+    {{-- ── Condiciones ── --}}
+    <table class="kv" style="margin-top: 2pt;">
+        @if($p->fecha_vencimiento)
+            <tr><td>Válida</td><td class="b">hasta {{ $p->fecha_vencimiento->format('d/m/Y') }}</td></tr>
+        @endif
+        @if($politica)
+            <tr><td>Pago</td><td>{{ $politica }}</td></tr>
+        @endif
+        @if($fechaEntrega)
+            <tr>
+                <td>Entrega</td>
+                <td>
+                    {{ $fechaEntrega->format('d/m/Y') }}@if($hora($horaIni)) {{ $hora($horaIni) }}@if($hora($horaFin))–{{ $hora($horaFin) }}@endif @endif
+                    @if($p->tipo_entrega === 'PICKUP') · retira en tienda @endif
+                </td>
+            </tr>
+        @endif
+    </table>
+
+    @if($p->observaciones)
+        <div class="caja"><span class="b">Obs.:</span> {{ $p->observaciones }}</div>
+    @endif
+
+    <div class="pie">
+        @if($p->fecha_vencimiento)<span class="b">Precios válidos hasta el {{ $p->fecha_vencimiento->format('d/m/Y') }}</span>@else<span class="b">Proforma</span>@endif
+        @if($impresoPor)<br>Impreso {{ now()->format('d/m/Y H:i') }} · {{ \Illuminate\Support\Str::limit($impresoPor, 22) }}@endif
+    </div>
+</body>
+</html>

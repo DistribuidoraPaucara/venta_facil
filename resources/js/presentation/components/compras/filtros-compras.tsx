@@ -1,9 +1,13 @@
+/**
+ * Filtros del listado de compras: búsqueda rápida + filtros avanzados plegables + chips de filtros activos.
+ * Estilo Enterprise Minimal + Bento + Data-Dense (inputs h-8, labels xs; ver components/bento/bento-ui).
+ */
 import { useState } from 'react';
+import { Field } from '@/presentation/components/bento/bento-ui';
 import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
-import { Label } from '@/presentation/components/ui/label';
+import { Checkbox } from '@/presentation/components/ui/checkbox';
 import SearchSelect from '@/presentation/components/ui/search-select';
-import { Calendar, Filter, RotateCcw, Search, X } from 'lucide-react';
+import { Filter, Loader2, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Importar tipos del domain
@@ -20,6 +24,9 @@ interface Props {
     datosParaFiltros?: DatosParaFiltrosCompras;
     className?: string;
 }
+
+const inputDenso =
+    'h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
 
 export default function FiltrosCompras({ filtros, datosParaFiltros, className }: Props) {
     // Valores por defecto para evitar errores de undefined
@@ -144,11 +151,6 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
         label: e.nombre
     }));
 
-    const opcionesMonedas = datosSeguras.monedas.map(m => ({
-        value: m.id,
-        label: `${m.codigo} (${m.simbolo})`
-    }));
-
     const opcionesTiposPago = datosSeguras.tipos_pago.map(t => ({
         value: t.id,
         label: `${t.nombre} (${t.codigo})`
@@ -165,57 +167,77 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
         return new Date(anio, mes - 1, dia).toLocaleDateString('es-ES');
     };
 
+    // Filtros activos como chips neutros (etiqueta tenue + valor)
+    const chips = [
+        filtrosSeguras.id && { k: 'ID', v: String(filtrosSeguras.id) },
+        filtrosSeguras.q && { k: 'Búsqueda', v: filtrosSeguras.q },
+        filtrosSeguras.proveedor_id && {
+            k: 'Proveedor',
+            v: datosSeguras.proveedores.find(p => p.id === Number(filtrosSeguras.proveedor_id))?.nombre || 'Desconocido',
+        },
+        filtrosSeguras.estado_documento_id && {
+            k: 'Estado',
+            v: datosSeguras.estados.find(e => e.id === Number(filtrosSeguras.estado_documento_id))?.nombre || 'Desconocido',
+        },
+        filtrosSeguras.tipo_pago_id && {
+            k: 'Pago',
+            v: datosSeguras.tipos_pago.find(t => t.id === Number(filtrosSeguras.tipo_pago_id))?.nombre || 'Desconocido',
+        },
+        filtrosSeguras.almacen_id && {
+            k: 'Almacén',
+            v: datosSeguras.almacenes?.find(a => a.id === Number(filtrosSeguras.almacen_id))?.nombre || 'Desconocido',
+        },
+        filtrosSeguras.fecha_desde && { k: 'Desde', v: fechaCorta(filtrosSeguras.fecha_desde) },
+        filtrosSeguras.fecha_hasta && { k: 'Hasta', v: fechaCorta(filtrosSeguras.fecha_hasta) },
+        filtrosSeguras.producto && { k: 'Producto', v: filtrosSeguras.producto },
+        filtrosSeguras.sin_proveedor && { k: 'Solo', v: 'sin proveedor' },
+    ].filter(Boolean) as { k: string; v: string }[];
+
     // Validar que los filtros existan
     if (!filtros) {
         return (
-            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
-                <div className="text-center text-gray-500 dark:text-gray-400">
-                    Cargando filtros...
-                </div>
+            <div className="flex items-center justify-center gap-2 rounded-lg border bg-card p-3 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando filtros…
             </div>
         );
     }
 
     return (
-        <div className={cn('bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-2 space-y-2', className)}>
+        <div className={cn('space-y-2 rounded-lg border bg-card p-2.5 shadow-xs', className)}>
             {/* Búsqueda rápida */}
-            <form onSubmit={busquedaRapida} className="flex gap-3 flex-wrap">
-                <div className="flex-1 min-w-[200px]">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                        <Input
-                            type="text"
-                            placeholder="Buscar por ID, número, factura, proveedor..."
-                            title="Escribe un número para buscar por ID, o texto para búsqueda general"
-                            value={busquedaCombinada}
-                            onChange={e => setBusquedaCombinada(e.target.value)}
-                            className="pl-10"
-                        />
-                    </div>
+            <form onSubmit={busquedaRapida} className="flex flex-wrap gap-2">
+                <div className="relative min-w-[200px] flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                        type="search"
+                        placeholder="Buscar por ID, número, factura o proveedor · Enter busca"
+                        title="Escribe un número para buscar por ID, o texto para búsqueda general"
+                        aria-label="Buscar compras"
+                        value={busquedaCombinada}
+                        onChange={e => setBusquedaCombinada(e.target.value)}
+                        className={cn(inputDenso, 'pl-8')}
+                    />
                 </div>
-                <Button type="submit" variant="outline" size="sm">
-                    <Search className="h-4 w-4" />
+                <Button type="submit" variant="outline" size="sm" className="h-8 w-8 p-0" title="Buscar" aria-label="Buscar">
+                    <Search className="h-3.5 w-3.5" />
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => setMostrarFiltrosAvanzados(!mostrarFiltrosAvanzados)}
-                    className={cn(
-                        mostrarFiltrosAvanzados && 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700'
-                    )}
+                    aria-expanded={mostrarFiltrosAvanzados}
+                    className={cn('h-8 gap-1.5', mostrarFiltrosAvanzados && 'border-blue-500/40 bg-blue-500/10 text-blue-700 hover:bg-blue-500/15 dark:text-blue-300')}
                 >
-                    <Filter className="h-4 w-4 mr-1" />
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
                     Filtros
+                    {chips.length > 0 && (
+                        <span className="rounded bg-blue-600 px-1 font-mono text-[10px] leading-4 text-white">{chips.length}</span>
+                    )}
                 </Button>
                 {hayFiltrosActivos && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={limpiarFiltros}
-                    >
-                        <RotateCcw className="h-4 w-4 mr-1" />
+                    <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5" onClick={limpiarFiltros}>
+                        <RotateCcw className="h-3.5 w-3.5" />
                         Limpiar
                     </Button>
                 )}
@@ -223,13 +245,9 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
 
             {/* Filtros avanzados */}
             {mostrarFiltrosAvanzados && (
-                <div className="border-t pt-4 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {/* Proveedor */}
-                        <div>
-                            <Label htmlFor="proveedor_id" className="text-sm font-medium">
-                                Proveedor
-                            </Label>
+                <div className="space-y-3 border-t pt-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <Field label="Proveedor" htmlFor="proveedor_id">
                             <SearchSelect
                                 id="proveedor_id"
                                 placeholder="Todos los proveedores"
@@ -237,15 +255,12 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
                                 options={opcionesProveedores}
                                 onChange={value => setValoresLocales(prev => ({ ...prev, proveedor_id: String(value) }))}
                                 allowClear
+                                size="sm"
                                 emptyText="No hay proveedores disponibles"
                             />
-                        </div>
+                        </Field>
 
-                        {/* Estado */}
-                        <div>
-                            <Label htmlFor="estado_documento_id" className="text-sm font-medium">
-                                Estado
-                            </Label>
+                        <Field label="Estado" htmlFor="estado_documento_id">
                             <SearchSelect
                                 id="estado_documento_id"
                                 placeholder="Todos los estados"
@@ -253,15 +268,12 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
                                 options={opcionesEstados}
                                 onChange={value => setValoresLocales(prev => ({ ...prev, estado_documento_id: String(value) }))}
                                 allowClear
+                                size="sm"
                                 emptyText="No hay estados disponibles"
                             />
-                        </div>
+                        </Field>
 
-                        {/* Tipo de Pago */}
-                        <div>
-                            <Label htmlFor="tipo_pago_id" className="text-sm font-medium">
-                                Tipo de Pago
-                            </Label>
+                        <Field label="Tipo de pago" htmlFor="tipo_pago_id">
                             <SearchSelect
                                 id="tipo_pago_id"
                                 placeholder="Todos los tipos"
@@ -269,15 +281,12 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
                                 options={opcionesTiposPago}
                                 onChange={value => setValoresLocales(prev => ({ ...prev, tipo_pago_id: String(value) }))}
                                 allowClear
+                                size="sm"
                                 emptyText="No hay tipos de pago disponibles"
                             />
-                        </div>
+                        </Field>
 
-                        {/* Almacén de destino */}
-                        <div>
-                            <Label htmlFor="almacen_id" className="text-sm font-medium">
-                                Almacén
-                            </Label>
+                        <Field label="Almacén" htmlFor="almacen_id">
                             <SearchSelect
                                 id="almacen_id"
                                 placeholder="Todos los almacenes"
@@ -285,18 +294,14 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
                                 options={opcionesAlmacenes}
                                 onChange={value => setValoresLocales(prev => ({ ...prev, almacen_id: String(value) }))}
                                 allowClear
+                                size="sm"
                                 emptyText="No hay almacenes disponibles"
                             />
-                        </div>
-                    </div>
+                        </Field>
 
-                    <div className="flex flex-wrap gap-4">                       
                         {/* Compras que incluyen un producto */}
-                        <div className="w-full min-w-0 md:flex-1">
-                            <Label htmlFor="producto" className="text-sm font-medium">
-                                Producto
-                            </Label>
-                            <Input
+                        <Field label="Producto" htmlFor="producto" className="sm:col-span-2">
+                            <input
                                 id="producto"
                                 type="text"
                                 placeholder="Nombre, SKU, código de barras o ID"
@@ -308,129 +313,66 @@ export default function FiltrosCompras({ filtros, datosParaFiltros, className }:
                                         aplicarFiltros();
                                     }
                                 }}
+                                className={inputDenso}
                             />
-                        </div>
+                        </Field>
 
+                        {/* Rango de fechas de compra */}
+                        <Field label="Fecha desde" htmlFor="fecha_desde">
+                            <input
+                                id="fecha_desde"
+                                type="date"
+                                value={valoresLocales.fecha_desde}
+                                onChange={e => setValoresLocales(prev => ({ ...prev, fecha_desde: e.target.value }))}
+                                className={inputDenso}
+                            />
+                        </Field>
+
+                        <Field label="Fecha hasta" htmlFor="fecha_hasta">
+                            <input
+                                id="fecha_hasta"
+                                type="date"
+                                value={valoresLocales.fecha_hasta}
+                                onChange={e => setValoresLocales(prev => ({ ...prev, fecha_hasta: e.target.value }))}
+                                className={inputDenso}
+                            />
+                        </Field>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                         {/* Borradores todavía sin proveedor */}
-                        <div className="flex shrink-0 items-end">
-                            <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm">
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(valoresLocales.sin_proveedor)}
-                                    onChange={e => setValoresLocales(prev => ({ ...prev, sin_proveedor: e.target.checked ? '1' : '' }))}
-                                    className="h-4 w-4"
-                                />
-                                Solo compras sin proveedor
-                            </label>
+                        <label htmlFor="sin_proveedor" className="flex cursor-pointer items-center gap-2 text-sm">
+                            <Checkbox
+                                id="sin_proveedor"
+                                checked={Boolean(valoresLocales.sin_proveedor)}
+                                onCheckedChange={v => setValoresLocales(prev => ({ ...prev, sin_proveedor: v === true ? '1' : '' }))}
+                            />
+                            Solo compras sin proveedor
+                        </label>
+                        <div className="flex gap-2">
+                            <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5" onClick={() => setMostrarFiltrosAvanzados(false)}>
+                                <X className="h-3.5 w-3.5" />
+                                Cerrar
+                            </Button>
+                            <Button type="button" size="sm" className="h-8 gap-1.5" onClick={aplicarFiltros}>
+                                <Filter className="h-3.5 w-3.5" />
+                                Aplicar filtros
+                            </Button>
                         </div>
-                    </div>
-
-                    {/* Rango de fechas */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <Label htmlFor="fecha_desde" className="text-sm font-medium">
-                                Fecha desde
-                            </Label>
-                            <div className="relative">
-                                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                                <Input
-                                    id="fecha_desde"
-                                    type="date"
-                                    value={valoresLocales.fecha_desde}
-                                    onChange={e => setValoresLocales(prev => ({ ...prev, fecha_desde: e.target.value }))}
-                                    className="pl-10"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <Label htmlFor="fecha_hasta" className="text-sm font-medium">
-                                Fecha hasta
-                            </Label>
-                            <div className="relative">
-                                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                                <Input
-                                    id="fecha_hasta"
-                                    type="date"
-                                    value={valoresLocales.fecha_hasta}
-                                    onChange={e => setValoresLocales(prev => ({ ...prev, fecha_hasta: e.target.value }))}
-                                    className="pl-10"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Botones de acción */}
-                    <div className="flex justify-end gap-3 pt-2 border-t">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setMostrarFiltrosAvanzados(false)}
-                        >
-                            <X className="h-4 w-4 mr-1" />
-                            Cerrar
-                        </Button>
-                        <Button
-                            type="button"
-                            onClick={aplicarFiltros}
-                            size="sm"
-                        >
-                            Aplicar Filtros
-                        </Button>
                     </div>
                 </div>
             )}
 
-            {/* Indicadores de filtros activos */}
-            {hayFiltrosActivos && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t">
-                    <span className="text-xs text-gray-500 dark:text-gray-400">Filtros activos:</span>
-                    {filtrosSeguras.id && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                            ID: {filtrosSeguras.id}
+            {/* Filtros activos */}
+            {hayFiltrosActivos && chips.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 border-t pt-2">
+                    <span className="text-[11px] text-muted-foreground">Filtrando por</span>
+                    {chips.map(c => (
+                        <span key={c.k} className="inline-flex max-w-64 items-center gap-1 truncate rounded-md border border-blue-500/30 bg-blue-500/10 px-1.5 py-0.5 text-[11px]">
+                            <span className="text-blue-700/80 dark:text-blue-300/80">{c.k}:</span>
+                            <span className="truncate font-medium text-blue-800 dark:text-blue-200">{c.v}</span>
                         </span>
-                    )}
-                    {filtrosSeguras.q && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                            Búsqueda: {filtrosSeguras.q}
-                        </span>
-                    )}
-                    {filtrosSeguras.proveedor_id && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-                            Proveedor: {datosSeguras.proveedores.find(p => p.id === Number(filtrosSeguras.proveedor_id))?.nombre || 'Desconocido'}
-                        </span>
-                    )}
-                    {filtrosSeguras.estado_documento_id && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-                            Estado: {datosSeguras.estados.find(e => e.id === Number(filtrosSeguras.estado_documento_id))?.nombre || 'Desconocido'}
-                        </span>
-                    )}
-                    {filtrosSeguras.fecha_desde && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
-                            Desde: {fechaCorta(filtrosSeguras.fecha_desde)}
-                        </span>
-                    )}
-                    {filtrosSeguras.fecha_hasta && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
-                            Hasta: {fechaCorta(filtrosSeguras.fecha_hasta)}
-                        </span>
-                    )}
-                    {filtrosSeguras.almacen_id && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200">
-                            Almacén: {datosSeguras.almacenes?.find(a => a.id === Number(filtrosSeguras.almacen_id))?.nombre || 'Desconocido'}
-                        </span>
-                    )}
-                    {filtrosSeguras.producto && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                            Producto: {filtrosSeguras.producto}
-                        </span>
-                    )}
-                    {filtrosSeguras.sin_proveedor && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-                            Sin proveedor
-                        </span>
-                    )}
+                    ))}
                 </div>
             )}
         </div>

@@ -1,259 +1,363 @@
-import AppLayout from '@/layouts/app-layout';
-import { Head, usePage } from '@inertiajs/react';
+/**
+ * Productos con stock bajo: lotes (por almacén) con cantidad en o por debajo del mínimo del producto.
+ * Mismo criterio que el indicador "Stock bajo" del dashboard (InventarioController::consultaStockBajo).
+ * Filtros en el servidor (búsqueda y almacén); el estado y el orden por urgencia se calculan aquí.
+ * Estilo Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui).
+ */
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PageProps as InertiaPageProps } from '@inertiajs/core';
+import { useState, type FormEvent } from 'react';
+import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, ExternalLink, Loader2, Minus, PackageX, Search, ShoppingCart, X, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/application/hooks/use-auth';
+import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
+import { PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
+import { Button } from '@/presentation/components/ui/button';
 
-// ✅ Interfaz específica para productos con stock bajo
 interface ProductoStockBajo {
     id: number;
     producto: {
         id: number;
         nombre: string;
-        categoria: {
-            nombre: string;
-        };
+        sku?: string | null;
+        marca?: string | null;
+        unidad?: string | null;
+        categoria: { nombre: string };
     };
-    almacen: {
-        id: number;
-        nombre: string;
-    };
+    almacen: { id: number; nombre: string };
+    lote?: string | null;
     stock_minimo: number;
     stock_actual: number;
-    fecha_vencimiento?: string;
+    fecha_vencimiento?: string | null;
 }
 
 interface PageProps extends InertiaPageProps {
     productos: ProductoStockBajo[];
+    almacenes?: Array<{ id: number; nombre: string }>;
+    filters?: { q?: string; almacen_id?: number | null };
 }
 
+type Estado = 'muy_bajo' | 'bajo' | 'en_minimo';
+
+// Según el % del mínimo que queda. El color solo marca el estado, siempre con icono + texto
+const ESTADOS: Record<Estado, { etiqueta: string; descripcion: string; icono: LucideIcon; chip: string; texto: string; barra: string }> = {
+    muy_bajo: {
+        etiqueta: 'Muy bajo',
+        descripcion: 'Menos de la mitad del mínimo',
+        icono: PackageX,
+        chip: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300',
+        texto: 'text-red-600 dark:text-red-400',
+        barra: 'bg-red-500',
+    },
+    bajo: {
+        etiqueta: 'Bajo',
+        descripcion: 'Debajo del mínimo',
+        icono: AlertTriangle,
+        chip: 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-300',
+        texto: 'text-orange-600 dark:text-orange-400',
+        barra: 'bg-orange-500',
+    },
+    en_minimo: {
+        etiqueta: 'En el mínimo',
+        descripcion: 'Justo en el mínimo',
+        icono: AlertCircle,
+        chip: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
+        texto: 'text-amber-600 dark:text-amber-400',
+        barra: 'bg-amber-400',
+    },
+};
+
+const proporcion = (p: ProductoStockBajo) => (p.stock_minimo > 0 ? Number(p.stock_actual) / Number(p.stock_minimo) : 1);
+
+const estadoDe = (p: ProductoStockBajo): Estado => {
+    const r = proporcion(p);
+    if (r < 0.5) return 'muy_bajo';
+    if (r < 1) return 'bajo';
+    return 'en_minimo';
+};
+
+const cant = (n: number | string | null | undefined) => {
+    const v = Number(n ?? 0);
+    return Number.isInteger(v) ? v.toLocaleString('es-BO') : v.toLocaleString('es-BO', { maximumFractionDigits: 2 });
+};
+
 const breadcrumbs = [
-    {
-        title: 'Inventario',
-        href: '/inventario',
-    },
-    {
-        title: 'Stock Bajo',
-        href: '/inventario/stock-bajo',
-    },
+    { title: 'Inventario', href: '/inventario/dashboard' },
+    { title: 'Stock bajo', href: '/inventario/stock-bajo' },
 ];
+
+const inputDenso =
+    'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
 
 export default function StockBajo() {
     const { props } = usePage<PageProps>();
-    const { productos: productosRaw } = props;
-    const productos = Array.isArray(productosRaw) ? productosRaw : [];
+    const productos = Array.isArray(props.productos) ? props.productos : [];
+    const almacenes = props.almacenes ?? [];
+    const filtros = { q: props.filters?.q ?? '', almacen_id: props.filters?.almacen_id ? String(props.filters.almacen_id) : '' };
     const { can } = useAuth();
+
+    const [busqueda, setBusqueda] = useState(filtros.q);
+    const [filtroEstado, setFiltroEstado] = useState<'todos' | Estado>('todos');
+    const [cargando, setCargando] = useState(false);
 
     if (!can('inventario.stock-bajo')) {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
-                <Head title="Acceso Denegado" />
-                <div className="text-center py-12">
-                    <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-                        No tienes permisos para acceder a esta página
-                    </h3>
-                </div>
+                <Head title="Acceso denegado" />
+                <div className="p-6 text-center text-sm text-muted-foreground">No tienes permisos para acceder a esta página.</div>
             </AppLayout>
         );
     }
 
+    // Búsqueda y almacén se filtran en el servidor
+    const filtrar = (cambios: Partial<typeof filtros>) => {
+        const f = { ...filtros, ...cambios };
+        const params: Record<string, string> = {};
+        if (f.q) params.q = f.q;
+        if (f.almacen_id) params.almacen_id = f.almacen_id;
+        router.get('/inventario/stock-bajo', params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onStart: () => setCargando(true),
+            onFinish: () => setCargando(false),
+        });
+    };
+
+    const buscar = (e: FormEvent) => {
+        e.preventDefault();
+        filtrar({ q: busqueda.trim() });
+    };
+
+    const hayFiltros = Boolean(filtros.q || filtros.almacen_id || filtroEstado !== 'todos');
+    const limpiar = () => {
+        setBusqueda('');
+        setFiltroEstado('todos');
+        if (filtros.q || filtros.almacen_id) filtrar({ q: '', almacen_id: '' });
+    };
+
+    const conteo = productos.reduce(
+        (acc, p) => ({ ...acc, [estadoDe(p)]: acc[estadoDe(p)] + 1 }),
+        { muy_bajo: 0, bajo: 0, en_minimo: 0 } as Record<Estado, number>,
+    );
+    const faltanteTotal = productos.reduce((s, p) => s + Math.max(0, Number(p.stock_minimo) - Number(p.stock_actual)), 0);
+
+    // Más urgente primero: menor proporción del mínimo; a igual proporción, el que más falta
+    const visibles = productos
+        .filter((p) => filtroEstado === 'todos' || estadoDe(p) === filtroEstado)
+        .sort((a, b) => proporcion(a) - proporcion(b) || b.stock_minimo - b.stock_actual - (a.stock_minimo - a.stock_actual));
+
+    const pestanas: { valor: 'todos' | Estado; etiqueta: string; conteo: number }[] = [
+        { valor: 'todos', etiqueta: 'Todos', conteo: productos.length },
+        { valor: 'muy_bajo', etiqueta: 'Muy bajo', conteo: conteo.muy_bajo },
+        { valor: 'bajo', etiqueta: 'Bajo', conteo: conteo.bajo },
+        { valor: 'en_minimo', etiqueta: 'En el mínimo', conteo: conteo.en_minimo },
+    ];
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Productos con Stock Bajo" />
+            <Head title="Stock bajo" />
 
-            <div className="flex flex-col gap-6 p-4">
-                {/* Header */}
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
-                            Productos con Stock Bajo
-                        </h2>
-                        <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
-                            Productos que han alcanzado o están por debajo de su stock mínimo
-                        </p>
-                    </div>
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader
+                    title="Stock bajo"
+                    description="Lotes con cantidad en o por debajo del stock mínimo del producto"
+                    actions={
+                        <>
+                            <Button variant="ghost" size="sm" asChild>
+                                <Link href="/inventario/dashboard">
+                                    <ArrowLeft className="h-4 w-4" /> Stock de productos
+                                </Link>
+                            </Button>
+                            {can('inventario.reposiciones.index') && (
+                                <Button size="sm" asChild>
+                                    <Link href="/inventario/productos-compra">
+                                        <ShoppingCart className="h-4 w-4" /> Productos a comprar
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
+
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatTile className="md:col-span-1" label="Muy bajo" icon={ESTADOS.muy_bajo.icono} accent="red" value={conteo.muy_bajo} hint={ESTADOS.muy_bajo.descripcion} />
+                    <StatTile className="md:col-span-1" label="Bajo" icon={ESTADOS.bajo.icono} accent="orange" value={conteo.bajo} hint={ESTADOS.bajo.descripcion} />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="En el mínimo"
+                        icon={ESTADOS.en_minimo.icono}
+                        value={<span className={conteo.en_minimo ? ESTADOS.en_minimo.texto : undefined}>{conteo.en_minimo}</span>}
+                        hint={ESTADOS.en_minimo.descripcion}
+                    />
+                    <StatTile className="md:col-span-1" label="Faltan para el mínimo" icon={Minus} accent="blue" value={cant(faltanteTotal)} hint="Unidades, sumando todos los lotes" />
                 </div>
 
-                {/* Alert */}
-                {productos.length > 0 && (
-                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                        <div className="flex items-start">
-                            <svg className="w-5 h-5 text-red-400 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                            </svg>
-                            <div>
-                                <h3 className="text-sm font-medium text-red-800 dark:text-red-200">
-                                    ¡Atención! {productos.length} producto{productos.length !== 1 ? 's' : ''} con stock bajo
-                                </h3>
-                                <p className="mt-1 text-sm text-red-700 dark:text-red-300">
-                                    Es recomendable realizar pedidos para estos productos lo antes posible.
-                                </p>
-                            </div>
+                <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                    {/* Filtros */}
+                    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+                        <form onSubmit={buscar} className="relative min-w-[14rem] flex-1">
+                            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="search"
+                                value={busqueda}
+                                onChange={(e) => {
+                                    setBusqueda(e.target.value);
+                                    if (e.target.value === '' && filtros.q) filtrar({ q: '' });
+                                }}
+                                placeholder="Nombre, SKU o ID · Enter para buscar"
+                                className={cn(inputDenso, 'w-full pl-8')}
+                                aria-label="Buscar producto"
+                            />
+                        </form>
+                        <select value={filtros.almacen_id} onChange={(e) => filtrar({ almacen_id: e.target.value })} className={cn(inputDenso, 'max-w-[12rem]')} aria-label="Almacén">
+                            <option value="">Todos los almacenes</option>
+                            {almacenes.map((a) => (
+                                <option key={a.id} value={String(a.id)}>
+                                    {a.nombre}
+                                </option>
+                            ))}
+                        </select>
+                        <div className="inline-flex rounded-md border bg-muted/40 p-0.5" role="tablist" aria-label="Filtrar por estado">
+                            {pestanas.map((p) => {
+                                const activa = filtroEstado === p.valor;
+                                const Icono = p.valor !== 'todos' ? ESTADOS[p.valor].icono : null;
+                                return (
+                                    <button
+                                        key={p.valor}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activa}
+                                        onClick={() => setFiltroEstado(p.valor)}
+                                        className={cn(
+                                            'inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors',
+                                            activa ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                                        )}
+                                    >
+                                        {Icono && p.valor !== 'todos' && <Icono className={cn('h-3.5 w-3.5', ESTADOS[p.valor].texto)} />}
+                                        {p.etiqueta}
+                                        <span className="font-mono tabular-nums text-muted-foreground">{p.conteo}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
+                        {hayFiltros && (
+                            <button
+                                type="button"
+                                onClick={limpiar}
+                                className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                                <X className="h-3.5 w-3.5" /> Limpiar
+                            </button>
+                        )}
+                        {cargando && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Cargando" />}
                     </div>
-                )}
 
-                {/* Tabla de productos */}
-                <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg overflow-hidden">
-                    {productos.length === 0 ? (
-                        <div className="p-12 text-center">
-                            <svg className="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                                ¡Excelente!
-                            </h3>
-                            <p className="text-gray-500 dark:text-gray-400">
-                                No hay productos con stock bajo en este momento.
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead className="bg-gray-50 dark:bg-gray-700">
+                    {/* Tabla */}
+                    <div className={cn('overflow-x-auto transition-opacity', cargando && 'opacity-60')}>
+                        <table className="min-w-full border-collapse text-[13px]">
+                            <thead className="border-b bg-muted/40">
+                                <tr>
+                                    <th className={th}>Producto</th>
+                                    <th className={th}>Almacén · Lote</th>
+                                    <th className={cn(th, 'text-right')}>Stock</th>
+                                    <th className={cn(th, 'text-right')}>Mínimo</th>
+                                    <th className={th} title="Stock actual respecto del mínimo">
+                                        Nivel
+                                    </th>
+                                    <th className={cn(th, 'text-right')}>Faltan</th>
+                                    <th className={th}>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {visibles.length === 0 && (
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                            Producto
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                            Categoría
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                            Almacén
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                            Stock Actual
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                            Stock Mínimo
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                            Diferencia
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                            Estado
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                    {productos.map((stockProducto) => {
-                                        const diferencia = stockProducto.stock_actual - stockProducto.stock_minimo;
-                                        const porcentaje = ((stockProducto.stock_actual / stockProducto.stock_minimo) * 100);
-
-                                        return (
-                                            <tr key={stockProducto.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                                        {stockProducto.producto.nombre}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                                                        {stockProducto.producto.categoria.nombre}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                                                        {stockProducto.almacen.nombre}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                                                        {stockProducto.stock_actual}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                                                        {stockProducto.stock_minimo}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className={`text-sm font-medium ${diferencia < 0
-                                                        ? 'text-red-600 dark:text-red-400'
-                                                        : 'text-orange-600 dark:text-orange-400'
-                                                        }`}>
-                                                        {diferencia > 0 ? '+' : ''}{diferencia}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${stockProducto.stock_actual === 0
-                                                        ? 'text-red-800 bg-red-100 dark:bg-red-900 dark:text-red-200'
-                                                        : diferencia < 0
-                                                            ? 'text-red-800 bg-red-100 dark:bg-red-900 dark:text-red-200'
-                                                            : porcentaje <= 50
-                                                                ? 'text-orange-800 bg-orange-100 dark:bg-orange-900 dark:text-orange-200'
-                                                                : 'text-yellow-800 bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-200'
-                                                        }`}>
-                                                        {stockProducto.stock_actual === 0
-                                                            ? 'Sin Stock'
-                                                            : diferencia < 0
-                                                                ? 'Crítico'
-                                                                : porcentaje <= 50
-                                                                    ? 'Muy Bajo'
-                                                                    : 'Bajo'
-                                                        }
+                                        <td colSpan={7} className="px-3 py-14 text-center">
+                                            {productos.length === 0 && !filtros.q && !filtros.almacen_id ? (
+                                                <div className="flex flex-col items-center gap-2">
+                                                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                                        <CheckCircle2 className="h-5 w-5" />
                                                     </span>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
+                                                    <p className="text-sm font-medium">Ningún producto está en o bajo su mínimo</p>
+                                                </div>
+                                            ) : (
+                                                <span className="text-sm text-muted-foreground">Ningún producto coincide con los filtros</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                )}
+                                {visibles.map((p) => {
+                                    const estado = estadoDe(p);
+                                    const est = ESTADOS[estado];
+                                    const IconoEstado = est.icono;
+                                    const nivel = Math.min(100, Math.round(proporcion(p) * 100));
+                                    const faltan = Math.max(0, Number(p.stock_minimo) - Number(p.stock_actual));
+                                    const sinLote = !p.lote || /^sin lote$/i.test(p.lote.trim());
+
+                                    return (
+                                        <tr key={p.id} className="align-top transition-colors hover:bg-muted/40">
+                                            <td className="min-w-[16rem] px-3 py-2">
+                                                <a
+                                                    href={`/productos/${p.producto.id}/edit`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="group inline-flex items-center gap-1 font-medium hover:underline"
+                                                    title="Editar producto en otra pestaña"
+                                                >
+                                                    {p.producto.nombre}
+                                                    <ExternalLink className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100" />
+                                                </a>
+                                                <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">
+                                                    <span className="font-mono">#{p.producto.id}</span>
+                                                    {p.producto.sku && <span className="font-mono">{p.producto.sku}</span>}
+                                                    {p.producto.marca && <span>· {p.producto.marca}</span>}
+                                                    {p.producto.categoria?.nombre && p.producto.categoria.nombre !== 'Sin categoría' && <span>· {p.producto.categoria.nombre}</span>}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2 whitespace-nowrap">
+                                                <div className="text-xs">{p.almacen.nombre}</div>
+                                                <div className="text-[11px] text-muted-foreground">
+                                                    {sinLote ? 'Sin lote' : <span className="font-mono">Lote {p.lote}</span>}
+                                                    {p.fecha_vencimiento && <span className="font-mono"> · vence {p.fecha_vencimiento}</span>}
+                                                </div>
+                                            </td>
+                                            <td className={cn('px-3 py-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap', estado !== 'en_minimo' && est.texto)}>
+                                                {cant(p.stock_actual)}
+                                                {p.producto.unidad && <div className="font-sans text-[10px] font-normal text-muted-foreground">{p.producto.unidad}</div>}
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap text-muted-foreground">{cant(p.stock_minimo)}</td>
+                                            <td className="px-3 py-2">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted" aria-hidden>
+                                                        <div className={cn('h-full', est.barra)} style={{ width: `${nivel}%` }} />
+                                                    </div>
+                                                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{nivel}%</span>
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                                                {faltan > 0 ? cant(faltan) : <span className="text-muted-foreground">—</span>}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', est.chip)}>
+                                                    <IconoEstado className="h-3 w-3" /> {est.etiqueta}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {productos.length > 0 && (
+                        <div className="flex items-center justify-between border-t px-3 py-2 text-xs text-muted-foreground">
+                            <span>
+                                <span className="font-mono tabular-nums">{visibles.length}</span> de <span className="font-mono tabular-nums">{productos.length}</span> lotes · más urgente primero
+                            </span>
                         </div>
                     )}
                 </div>
-
-                {/* Estadísticas resumidas */}
-                {productos.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg p-6">
-                            <div className="flex items-center">
-                                <div className="p-2 bg-red-100 dark:bg-red-900 rounded-lg">
-                                    <svg className="w-6 h-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </div>
-                                <div className="ml-4">
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Sin Stock</p>
-                                    <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                                        {productos.filter(p => p.stock_actual === 0).length}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg p-6">
-                            <div className="flex items-center">
-                                <div className="p-2 bg-orange-100 dark:bg-orange-900 rounded-lg">
-                                    <svg className="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                                    </svg>
-                                </div>
-                                <div className="ml-4">
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Crítico</p>
-                                    <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                                        {productos.filter(p => p.stock_actual > 0 && (p.stock_actual - p.stock_minimo) < 0).length}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg p-6">
-                            <div className="flex items-center">
-                                <div className="p-2 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
-                                    <svg className="w-6 h-6 text-yellow-600 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                                    </svg>
-                                </div>
-                                <div className="ml-4">
-                                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Bajo</p>
-                                    <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                                        {productos.filter(p => (p.stock_actual - p.stock_minimo) >= 0 && ((p.stock_actual / p.stock_minimo) * 100) <= 100).length}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
             </div>
         </AppLayout>
     );

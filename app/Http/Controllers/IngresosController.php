@@ -2,46 +2,41 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ListadoDocumentoCaja;
 use App\Models\Ingreso;
 use App\Models\TipoOperacionCaja;
 use App\Models\TipoPago;
 use App\Models\User;
 use App\Services\ImpresionService;
+use App\Services\SaldoCajaService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
 
 class IngresosController extends Controller
 {
+    use ListadoDocumentoCaja;
+
     /**
      * Listado de ingresos con filtros
      */
     public function index(Request $request)
     {
-        $query = Ingreso::with(['tipoOperacion', 'estadoDocumento', 'usuario']);
+        $filtrada = $this->aplicarFiltrosListado(Ingreso::query(), $request);
 
-        if ($request->filled('numero')) {
-            $numero = $request->input('numero');
-            $query->where(function ($q) use ($numero) {
-                $q->where('numero', 'ilike', "%{$numero}%")
-                    ->orWhere('id', (int) $numero);
-            });
-        }
-
-        if ($request->filled('tipo_operacion_id')) {
-            $query->where('tipo_operacion_caja_id', $request->input('tipo_operacion_id'));
-        }
-
-        if ($request->filled('usuario_id')) {
-            $query->where('usuario_id', $request->input('usuario_id'));
-        }
-
-        $ingresos = $query->orderBy('fecha', 'desc')->orderBy('id', 'desc')->paginate(15);
+        $ingresos = (clone $filtrada)
+            ->with(['tipoOperacion', 'estadoDocumento', 'usuario'])
+            ->orderBy('fecha', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(15)
+            ->withQueryString();
 
         return Inertia::render('Ingresos/Index', [
             'ingresos' => $ingresos,
-            'tipos_operacion' => TipoOperacionCaja::where('activo', true)->where('direccion', 'ENTRADA')->get(),
-            'usuarios' => User::where('activo', true)->get(),
+            'resumen' => $this->resumenListado($filtrada),
+            'filtros' => $request->only($this->filtrosListado),
+            'tipos_operacion' => TipoOperacionCaja::where('activo', true)->where('direccion', 'ENTRADA')->orderBy('nombre')->get(['id', 'nombre']),
+            'usuarios' => User::where('activo', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -53,6 +48,7 @@ class IngresosController extends Controller
         return Inertia::render('Ingresos/Create', [
             'tipos_operacion' => TipoOperacionCaja::where('activo', true)->where('direccion', 'ENTRADA')->get(),
             'tipos_pago' => TipoPago::where('activo', true)->get(),
+            'saldo_caja' => app(SaldoCajaService::class)->obtenerDeCajaAbierta(),
         ]);
     }
 

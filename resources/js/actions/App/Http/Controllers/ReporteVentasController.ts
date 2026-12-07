@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/api/ventas/reporte-productos-vendidos/imprimir'
  */
 const imprimirReporte83074dc5da3eda88ea7c09de46c24157 = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ imprimirReporte83074dc5da3eda88ea7c09de46c24157.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/api/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimirReporte83074dc5da3eda88ea7c09de46c24157.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ imprimirReporte83074dc5da3eda88ea7c09de46c24157.url = (options?: RouteQueryOptio
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/api/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimirReporte83074dc5da3eda88ea7c09de46c24157.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ imprimirReporte83074dc5da3eda88ea7c09de46c24157.get = (options?: RouteQueryOptio
 })
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/api/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimirReporte83074dc5da3eda88ea7c09de46c24157.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ imprimirReporte83074dc5da3eda88ea7c09de46c24157.head = (options?: RouteQueryOpti
 
     /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/api/ventas/reporte-productos-vendidos/imprimir'
  */
     const imprimirReporte83074dc5da3eda88ea7c09de46c24157Form = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ imprimirReporte83074dc5da3eda88ea7c09de46c24157.head = (options?: RouteQueryOpti
 
             /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/api/ventas/reporte-productos-vendidos/imprimir'
  */
         imprimirReporte83074dc5da3eda88ea7c09de46c24157Form.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ imprimirReporte83074dc5da3eda88ea7c09de46c24157.head = (options?: RouteQueryOpti
         })
             /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/api/ventas/reporte-productos-vendidos/imprimir'
  */
         imprimirReporte83074dc5da3eda88ea7c09de46c24157Form.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ imprimirReporte83074dc5da3eda88ea7c09de46c24157.head = (options?: RouteQueryOpti
     imprimirReporte83074dc5da3eda88ea7c09de46c24157.form = imprimirReporte83074dc5da3eda88ea7c09de46c24157Form
     /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 const imprimirReporteb57bbd8dd4744d741ae4ffee39d10319 = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.url = (options?: RouteQueryOptio
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -112,7 +112,7 @@ imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.get = (options?: RouteQueryOptio
 })
 /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
 imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -122,7 +122,7 @@ imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.head = (options?: RouteQueryOpti
 
     /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
     const imprimirReporteb57bbd8dd4744d741ae4ffee39d10319Form = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -132,7 +132,7 @@ imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.head = (options?: RouteQueryOpti
 
             /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
         imprimirReporteb57bbd8dd4744d741ae4ffee39d10319Form.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -141,7 +141,7 @@ imprimirReporteb57bbd8dd4744d741ae4ffee39d10319.head = (options?: RouteQueryOpti
         })
             /**
 * @see \App\Http\Controllers\ReporteVentasController::imprimirReporte
- * @see app/Http/Controllers/ReporteVentasController.php:989
+ * @see app/Http/Controllers/ReporteVentasController.php:1034
  * @route '/ventas/reporte-productos-vendidos/imprimir'
  */
         imprimirReporteb57bbd8dd4744d741ae4ffee39d10319Form.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -163,7 +163,7 @@ export const imprimirReporte = {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::obtenerImpresoras
- * @see app/Http/Controllers/ReporteVentasController.php:933
+ * @see app/Http/Controllers/ReporteVentasController.php:978
  * @route '/api/ventas/impresoras/disponibles'
  */
 export const obtenerImpresoras = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -178,7 +178,7 @@ obtenerImpresoras.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::obtenerImpresoras
- * @see app/Http/Controllers/ReporteVentasController.php:933
+ * @see app/Http/Controllers/ReporteVentasController.php:978
  * @route '/api/ventas/impresoras/disponibles'
  */
 obtenerImpresoras.url = (options?: RouteQueryOptions) => {
@@ -187,7 +187,7 @@ obtenerImpresoras.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteVentasController::obtenerImpresoras
- * @see app/Http/Controllers/ReporteVentasController.php:933
+ * @see app/Http/Controllers/ReporteVentasController.php:978
  * @route '/api/ventas/impresoras/disponibles'
  */
 obtenerImpresoras.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -196,7 +196,7 @@ obtenerImpresoras.get = (options?: RouteQueryOptions): RouteDefinition<'get'> =>
 })
 /**
 * @see \App\Http\Controllers\ReporteVentasController::obtenerImpresoras
- * @see app/Http/Controllers/ReporteVentasController.php:933
+ * @see app/Http/Controllers/ReporteVentasController.php:978
  * @route '/api/ventas/impresoras/disponibles'
  */
 obtenerImpresoras.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -206,7 +206,7 @@ obtenerImpresoras.head = (options?: RouteQueryOptions): RouteDefinition<'head'> 
 
     /**
 * @see \App\Http\Controllers\ReporteVentasController::obtenerImpresoras
- * @see app/Http/Controllers/ReporteVentasController.php:933
+ * @see app/Http/Controllers/ReporteVentasController.php:978
  * @route '/api/ventas/impresoras/disponibles'
  */
     const obtenerImpresorasForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -216,7 +216,7 @@ obtenerImpresoras.head = (options?: RouteQueryOptions): RouteDefinition<'head'> 
 
             /**
 * @see \App\Http\Controllers\ReporteVentasController::obtenerImpresoras
- * @see app/Http/Controllers/ReporteVentasController.php:933
+ * @see app/Http/Controllers/ReporteVentasController.php:978
  * @route '/api/ventas/impresoras/disponibles'
  */
         obtenerImpresorasForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -225,7 +225,7 @@ obtenerImpresoras.head = (options?: RouteQueryOptions): RouteDefinition<'head'> 
         })
             /**
 * @see \App\Http\Controllers\ReporteVentasController::obtenerImpresoras
- * @see app/Http/Controllers/ReporteVentasController.php:933
+ * @see app/Http/Controllers/ReporteVentasController.php:978
  * @route '/api/ventas/impresoras/disponibles'
  */
         obtenerImpresorasForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

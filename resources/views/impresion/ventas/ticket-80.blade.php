@@ -1,181 +1,132 @@
-@extends('impresion.layouts.base-ticket')
+@php
+    /*
+     * Venta · Ticket 80 mm
+     * Vista independiente (no extiende base-ticket: su reset con !important anula los espaciados).
+     * La usan ImpresionService (venta), VentaPublicController y el enlace público del QR:
+     * por eso todo lo opcional (logo, usuario) se trata con null-safe.
+     */
+    $v        = $documento;
+    $simbolo  = $v->moneda->simbolo ?? 'Bs';
+    // El nombre de la moneda está en singular ("Boliviano"): para el monto en letras va en plural
+    $monedaPlural = ['Bs' => 'Bolivianos', '$' => 'Dólares', 'Rs' => 'Reales'][$simbolo] ?? 'Bolivianos';
+    $bs       = fn ($n) => number_format((float) $n, 2, ',', '.');
+    // Cantidad sin ceros de más: 10 → "10", 2.5 → "2,5"
+    $cant     = fn ($n) => rtrim(rtrim(number_format((float) $n, 3, ',', '.'), '0'), ',');
 
-@section('titulo', 'Folio #' . $documento->id)
+    $anulada  = in_array(strtoupper($v->estadoDocumento->codigo ?? ''), ['ANULADO', 'ANULADA'], true);
+    $titulo   = mb_strtoupper($v->tipoDocumento->nombre ?? 'Nota de venta');
 
-@section('contenido')
+    // Preventista: el creador de la proforma, o el asignado en la venta
+    $preventista = $v->proforma?->usuarioCreador ?? $v->preventista;
 
-<div class="separador"></div>
+    // Totales
+    $descuento  = (float) ($v->descuento ?? 0);
+    $total      = (float) $v->total;
+    $subtotal   = $total + $descuento;
+    $pagos      = $v->detallesPagoVenta ?? collect();
+    $pagadoNeto = (float) $pagos->sum('monto');
+    $recibido   = max((float) ($v->monto_pagado ?? 0), (float) $pagos->sum(fn ($p) => $p->monto_original ?? $p->monto));
+    $cambio     = $pagos->isNotEmpty() ? max(0, round($recibido - $total, 2)) : 0;
+    $saldo      = max(0, round($total - $pagadoNeto, 2));
 
-{{-- ==================== INFO DEL DOCUMENTO ==================== --}}
-<div class="documento-titulo" style="font-size:12px;">{{ $documento->tipoDocumento->nombre ?? 'Folio: ' }} N°{{ $documento->id }}</div>
-<!-- <div class="documento-numero" style="font-size:12px;">{{ $documento->numero }}</div> -->
-<div class="center" style="margin-top: 3px; font-size:11px">
-    <p style="margin: 2px 0;"><strong>Creado:</strong> {{ $documento->created_at->format('d/m/Y H:i') }}</p>
-    <!-- <p style="margin: 2px 0;"><strong>Emisión:</strong> {{ now()->format('d/m/Y H:i') }}</p> -->
-    @if($documento->estadoDocumento)
-    <p style="margin: 2px 0;"><strong>{{ strtoupper($documento->estadoDocumento->nombre) }}</strong></p>
+    // Son: Ciento cincuenta 00/100 Bolivianos
+    $entero    = (int) floor($total);
+    $centavos  = (int) round(($total - $entero) * 100);
+    $enLetras  = \App\Helpers\FormatHelper::numeroALetras($entero) . ' ' . str_pad($centavos, 2, '0', STR_PAD_LEFT) . '/100 ' . $monedaPlural;
+
+    $confirmacion = ($v->confirmaciones ?? collect())->sortByDesc('id')->first();
+    $impresoPor   = is_object($usuario ?? null) ? ($usuario->name ?? null) : (is_string($usuario ?? null) ? $usuario : null);
+    $terminos     = $empresa->configuracion_impresion['pie_ticket'] ?? null;
+@endphp
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ $titulo }} N° {{ $v->id }}</title>
+    @include('impresion.partials.ticket-compacto-estilos')
+</head>
+<body>
+    @include('impresion.partials.ticket-compacto-empresa')
+
+    <table class="titulo"><tr><td>{{ $titulo }}</td></tr></table>
+    <div class="folio">N° <span class="b">{{ str_pad($v->id, 6, '0', STR_PAD_LEFT) }}</span> · {{ $v->created_at->format('d/m/Y H:i') }}</div>
+
+    @if($anulada)
+        <div class="anulada">ANULADA</div>
+        @if($v->observaciones)
+            <div class="small c">Motivo: {{ $v->observaciones }}</div>
+        @endif
     @endif
-    @if($documento->confirmaciones && $documento->confirmaciones->count() > 0)
-    @php $confirmacion = $documento->confirmaciones->sortByDesc('id')->first(); @endphp
-    <!-- <p style="margin: 2px 0;"><strong>Entrega:</strong> {{ $confirmacion->tipo_entrega === 'COMPLETA' ? 'Completa' : 'Con Novedad' }}</p> -->
-    @if($confirmacion->tipo_confirmacion)
-    <p style="margin: 2px 0;"><strong>Estado:</strong> {{ ucfirst(str_replace('_', ' ', strtolower($confirmacion->tipo_confirmacion))) }}</p>
-    @endif
-    @endif
-</div>
 
-<div class="separador"></div>
-
-
-
-{{-- ==================== INFO DEL CLIENTE ==================== --}}
-<div class="documento-info" style="font-size:12px;">
-    <p><strong>Cliente:</strong> {{ strtoupper($documento->cliente->nombre) }}</p>
-    @if($documento->cliente->razon_social)
-    <p><strong>Razon Social:</strong> {{ strtoupper($documento->cliente->razon_social) }}</p>
-    @endif
-    <!-- <p><strong>Cód. Cliente:</strong> #{{ $documento->cliente->id }} | {{ $documento->cliente->codigo_cliente }}</p> -->
-    @if($documento->cliente->nit)
-    <p><strong>NIT/CI:</strong> {{ $documento->cliente->nit }}</p>
-    @endif
-    {{-- ✅ NUEVO: Mostrar localidad del cliente --}}
-    @if($documento->cliente->localidad)
-    <p><strong>Localidad:</strong> {{ $documento->cliente->localidad->nombre ?? 'Sin localidad' }}</p>
-    @endif
-    {{-- ✅ NUEVO: Mostrar dirección registrada en la venta --}}
-    {{-- @if($documento->direccionCliente)
-    <p><strong>Dirección:</strong> {{ $documento->direccionCliente->direccion ?? 'Sin dirección' }}</p>
-    @endif --}}
-    @if($documento->direccionCliente)
-    <p style="center"><strong>Dir:</strong> {{ strtoupper($documento->direccionCliente->observaciones ?? 'Sin direccion') }}</p>
-    @endif
-    <table style="width: 100%; border-collapse: collapse;">
+    {{-- ── Cliente ── --}}
+    <table class="kv">
         <tr>
-            @if($documento->usuario)
-            <td style="width: 50%; padding: 2px 5px 2px 0;"><strong>Vendedor:</strong> {{ $documento->usuario->name }}</td>
-            @endif
-            <td style="width: 50%; padding: 2px 0;">
-                {{-- ✅ NUEVO: Mostrar preventista (desde proforma O directamente de preventista_id) --}}
-                @php
-                $preventista = null;
-                // Prioridad 1: Usuario creador de la proforma (si existe)
-                if ($documento->proforma_id && $documento->proforma && $documento->proforma->usuarioCreador) {
-                $preventista = $documento->proforma->usuarioCreador;
-                }
-                // Prioridad 2: Preventista directo (preventista_id)
-                elseif ($documento->preventista_id && $documento->preventista) {
-                $preventista = $documento->preventista;
-                }
-                @endphp
-                @if($preventista)
-                <p><strong>Prev.:</strong> {{ $preventista->name }}</p>
-                @endif
-            </td>
+            <td>Cliente</td>
+            <td class="b">{{ mb_strtoupper($v->cliente->razon_social ?: $v->cliente->nombre) }}@if($v->cliente->nit)<span style="font-weight: normal;"> · NIT/CI {{ $v->cliente->nit }}</span>@endif</td>
         </tr>
+        @if($v->direccionCliente && ($v->direccionCliente->direccion || $v->direccionCliente->observaciones))
+            <tr><td>Dir.</td><td>{{ $v->direccionCliente->direccion ?: $v->direccionCliente->observaciones }}</td></tr>
+        @endif
+        @if($v->usuario)
+            <tr>
+                <td>Vend.</td>
+                <td>{{ $v->usuario->name }}@if($preventista && $preventista->id !== $v->usuario->id) · Prev. {{ $preventista->name }}@endif</td>
+            </tr>
+        @endif
     </table>
 
-</div>
+    {{-- ── Detalle: una línea por producto ── --}}
+    <table class="items">
+        <tr class="th"><td>Producto</td><td class="r" style="font-family: inherit;">Cant x P.U.</td><td class="r" style="font-family: inherit;">Importe</td></tr>
+        @foreach($v->detalles as $d)
+            <tr class="linea">
+                <td>{{ $d->producto->nombre }}@if((float) ($d->descuento ?? 0) > 0)<span class="small muted"> (desc. {{ $bs($d->descuento) }})</span>@endif</td>
+                <td class="r" style="padding-left: 3pt;">{{ $cant($d->cantidad) }}x{{ $bs($d->precio_unitario) }}</td>
+                <td class="r b" style="padding-left: 3pt;">{{ $bs($d->subtotal) }}</td>
+            </tr>
+            @if($d->producto->es_combo && $d->producto->comboItems?->count())
+                <tr class="combo"><td colspan="3">› {{ $d->producto->comboItems->map(fn ($i) => $cant($d->cantidad * $i->cantidad) . ' ' . $i->producto->nombre)->implode(' · ') }}</td></tr>
+            @endif
+        @endforeach
+    </table>
 
-@if($documento->movimientoCaja)
-<div class="documento-info" style="font-size:13px;">
+    {{-- ── Totales y pago ── --}}
+    <table class="totales" style="margin-top: 1.5pt;">
+        @if($descuento > 0)
+            <tr><td>Subtotal</td><td class="r">{{ $bs($subtotal) }}</td></tr>
+            <tr><td>Descuento</td><td class="r">&minus;{{ $bs($descuento) }}</td></tr>
+        @endif
+        <tr class="total"><td>TOTAL</td><td class="r">{{ $simbolo }} {{ $bs($total) }}</td></tr>
+        @foreach($pagos as $p)
+            <tr><td>{{ $p->tipoPago->nombre ?? 'Pago' }}@if($cambio > 0 && $loop->last) <span class="muted">(recibido {{ $bs($recibido) }})</span>@endif</td><td class="r">{{ $bs($p->monto) }}</td></tr>
+        @endforeach
+        @if($cambio > 0)
+            <tr class="b"><td>Cambio</td><td class="r">{{ $bs($cambio) }}</td></tr>
+        @endif
+        @if($saldo > 0 && ! $anulada)
+            <tr class="b"><td>Saldo pendiente</td><td class="r">{{ $bs($saldo) }}</td></tr>
+        @endif
+    </table>
+    <div class="son"><span class="b">Son:</span> {{ $enLetras }}</div>
 
-    @if($documento->detalles && $documento->detalles->first())
-    @php
-    $primeraLinea = $documento->detalles->first();
-    $almacen = null;
-    if($primeraLinea && $primeraLinea->producto && $primeraLinea->producto->stock) {
-    $stock = $primeraLinea->producto->stock->first();
-    if($stock && $stock->almacen) {
-    $almacen = $stock->almacen;
-    }
-    }
-    @endphp
-    <!-- @if($almacen)
-    <p><strong>Almacén:</strong> {{ $almacen->nombre }}</p>
-    @endif -->
+    {{-- ── Entrega ── --}}
+    @if($confirmacion)
+        <div class="caja">
+            <span class="b">Entrega {{ $confirmacion->tipo_entrega === 'COMPLETA' ? 'completa' : 'con novedad' }}</span>
+            @if($confirmacion->total_dinero_recibido) · Recibido {{ $bs($confirmacion->total_dinero_recibido) }}@endif
+            @if($confirmacion->monto_pendiente) · Pendiente {{ $bs($confirmacion->monto_pendiente) }}@endif
+            @if($confirmacion->observaciones_logistica)<br>{{ $confirmacion->observaciones_logistica }}@endif
+        </div>
     @endif
-</div>
-@endif
 
-
-
-<div class="separador"></div>
-
-{{-- ==================== ITEMS ==================== --}}
-@include('impresion.ventas.partials._items', ['formato' => 'ticket-80'])
-
-<div class="separador-doble"></div>
-
-{{-- ==================== TOTALES ==================== --}}
-@include('impresion.ventas.partials._totales')
-
-<!-- <div class="separador"></div>
-@if($documento->tipoPago)
-<div class="center bold" style="font-size: 12px; margin-top: 2px;">
-    Tipo Pago: <strong>{{ $documento->tipoPago->nombre }}</strong>
-</div>
-@endif -->
-
-{{-- ==================== INFORMACIÓN DE PAGO ==================== --}}
-<!-- <div class="center bold" style="font-size: 12px;">
-    Politica Pago: {{ $documento->politica_pago ?? 'CONTRA_ENTREGA' }}
-</div>
- -->
-{{-- ✅ NUEVO: Tipo de Pago --}}
-
-<!-- <div class="center" style="margin-top: 5px; font-weight: bold; font-size: 13px;">
-    @if($documento->estado_pago === 'PAGADA')
-    <span>PAGADA</span>
-    @elseif($documento->estado_pago === 'PARCIAL')
-    <span>PAGO PARCIAL</span><br>
-    <span>Pendiente: {{ $documento->moneda->simbolo ?? 'Bs' }} {{ number_format($documento->monto_pendiente ?? 0, 2) }}</span>
-    @elseif($documento->estado_pago === 'PENDIENTE')
-    <span>PENDIENTE PAGO</span><br>
-    <span>Pendiente: {{ $documento->moneda->simbolo ?? 'Bs' }} {{ number_format($documento->monto_pendiente ?? $documento->subtotal, 2) }}</span>
-    @else
-    <span>{{ $documento->estado_pago ?? 'SIN ESTADO' }}</span>
+    @if(! $anulada && $v->observaciones)
+        <div class="caja"><span class="b">Obs.:</span> {{ $v->observaciones }}</div>
     @endif
-</div> -->
 
-<div class="separador"></div>
-{{-- ✅ NUEVO: Mostrar observaciones cuando la venta está ANULADA --}}
-@if($documento->estadoDocumento && strtoupper($documento->estadoDocumento->codigo ?? '') === 'ANULADO' && $documento->observaciones)
-<div style="padding: 5px; margin: 5px 0; font-size: 11px;">
-    <p style="margin: 2px 0; font-weight: bold;">VENTA ANULADA</p>
-    <p style="margin: 2px 0; line-height: 1.2;">
-        {{ $documento->observaciones }}
-    </p>
-</div>
-@endif
-
-<div class="separador"></div>
-
-{{-- ✅ NUEVO: Mostrar última confirmación de entrega si existe --}}
-@if($documento->confirmaciones && $documento->confirmaciones->count() > 0)
-@php
-$ultimaConfirmacion = $documento->confirmaciones->sortByDesc('id')->first();
-@endphp
-@if($ultimaConfirmacion)
-<div class="documento-info" style="font-size:12px; background-color: #f5f5f5; padding: 3px 5px; margin: 3px 0;">
-    <p style="margin: 2px 0; font-weight: bold;">CONFIRMACIÓN DE ENTREGA</p>
-    @if($ultimaConfirmacion->tipo_entrega)
-    <p style="margin: 2px 0;"><strong>Tipo:</strong> {{ $ultimaConfirmacion->tipo_entrega === 'COMPLETA' ? 'Completa' : 'Con Novedad' }}</p>
-    @endif
-    @if($ultimaConfirmacion->tipo_confirmacion)
-    <p style="margin: 2px 0;"><strong>Estado:</strong> {{ ucfirst(str_replace('_', ' ', strtolower($ultimaConfirmacion->tipo_confirmacion))) }}</p>
-    @endif
-    @if($ultimaConfirmacion->total_dinero_recibido)
-    <p style="margin: 2px 0;"><strong>Dinero Recibido:</strong> {{ $documento->moneda->simbolo ?? 'Bs' }} {{ number_format($ultimaConfirmacion->total_dinero_recibido, 2) }}</p>
-    @endif
-    @if($ultimaConfirmacion->monto_pendiente)
-    <p style="margin: 2px 0;"><strong>Pendiente:</strong> {{ $documento->moneda->simbolo ?? 'Bs' }} {{ number_format($ultimaConfirmacion->monto_pendiente, 2) }}</p>
-    @endif
-    @if($ultimaConfirmacion->observaciones_logistica)
-    <p style="margin: 2px 0; font-size: 11px;"><strong>Observaciones:</strong></p>
-    <p style="margin: 2px 0; font-size: 12px; line-height: 1.2;">{{ $ultimaConfirmacion->observaciones_logistica }}</p>
-    @endif
-</div>
-@endif
-@endif
-
-@endsection
+    <div class="pie">
+        <span class="b">¡Gracias por su compra!</span>
+        @if($terminos)<br>{{ $terminos }}@endif
+        @if($impresoPor)<br>Impreso {{ now()->format('d/m/Y H:i') }} · {{ \Illuminate\Support\Str::limit($impresoPor, 22) }}@endif
+    </div>
+</body>
+</html>

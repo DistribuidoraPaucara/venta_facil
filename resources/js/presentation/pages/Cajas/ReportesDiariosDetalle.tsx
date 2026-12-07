@@ -6,28 +6,42 @@
  */
 
 import AppLayout from '@/layouts/app-layout';
+import { formatCurrency } from '@/lib/cajas.utils';
+import { cn } from '@/lib/utils';
+import { PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
+import EstadoCierreBadge from '@/presentation/components/cajas/EstadoCierreBadge';
 import { OutputSelectionModal, type TipoDocumento } from '@/presentation/components/impresion/OutputSelectionModal';
-import { Badge } from '@/presentation/components/ui/badge';
 import { Button } from '@/presentation/components/ui/button';
-import { Card } from '@/presentation/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/presentation/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/presentation/components/ui/table';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
+    AlertTriangle,
     ArrowDown,
+    ArrowDownLeft,
+    ArrowLeft,
     ArrowUp,
     ArrowUpDown,
+    ArrowUpRight,
+    Ban,
+    Banknote,
+    CheckCircle2,
     ChevronLeft,
     ChevronRight,
     ChevronsLeft,
     ChevronsRight,
+    Download,
     ExternalLink,
     Eye,
+    List,
+    MessageSquare,
     Printer,
     Search,
+    ShoppingCart,
+    Sigma,
+    Wallet,
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -128,6 +142,7 @@ interface Cierre {
     monto_real: number;
     diferencia: number;
     observaciones?: string | null;
+    estado?: 'PENDIENTE' | 'CONSOLIDADA' | 'RECHAZADA' | 'CORREGIDA' | null;
 }
 
 interface DatosResumen {
@@ -163,33 +178,9 @@ interface Props {
 }
 
 export default function ReportesDiariosDetalle({ cierre, movimientos, totales_por_tipo, tipos_operacion, tipos_pago = [], datosResumen }: Props) {
-    // ✅ DEBUG: Mostrar qué llega del backend
-    console.log('🔍 [ReportesDiariosDetalle] DATOS DEL BACKEND:', {
-        cierre,
-        movimientos_count: movimientos.length,
-        movimientos_completo: movimientos,
-        totales_por_tipo,
-        tipos_operacion,
-        tipos_pago,
-        datosResumen,
-    });
-
-    // ✅ DEBUG: Mostrar solo los movimientos que tienen venta asociada
-    console.log(
-        '📋 [ReportesDiariosDetalle] MOVIMIENTOS CON VENTA:',
-        movimientos.filter((m) => m.venta_id && m.venta),
-    );
-
-    // ✅ DEBUG: Mostrar movimientos de tipo CREDITO
-    console.log(
-        '💳 [ReportesDiariosDetalle] MOVIMIENTOS TIPO CREDITO:',
-        movimientos.filter((m) => m.tipo_operacion.codigo === 'CREDITO'),
-    );
-
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Admin', href: '/admin/dashboard' },
         { title: 'Cajas', href: '/cajas' },
-        { title: 'Reportes Diarios', href: '/cajas/admin/reportes-diarios' },
+        { title: 'Reportes diarios', href: '/cajas/admin/reportes-diarios' },
         { title: `Cierre #${cierre.id}`, href: '#' },
     ];
 
@@ -323,33 +314,26 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
         return Math.abs(resumen.recibido - resumen.cambio - resumen.total) > 0.01;
     };
 
-    // Badge para estado de venta
-    const getEstadoVentaBadge = (mov: Movimiento) => {
-        if (!mov.venta || !mov.venta.estado_documento) {
-            return null;
+    // Estado de la venta: color solo para anulada, siempre con icono
+    const estadoVentaChip = (venta: NonNullable<Movimiento['venta']>) => {
+        const estado = venta.estado_documento;
+        if (!estado) return null;
+        const codigo = estado.codigo?.toUpperCase();
+        if (codigo === 'ANULADO' || codigo === 'ANULADA') {
+            return (
+                <span className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-1.5 py-px text-[11px] font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                    <Ban className="h-3 w-3" /> {estado.nombre}
+                </span>
+            );
         }
-
-        const codigo = mov.venta.estado_documento.codigo?.toUpperCase();
-
         if (codigo === 'APROBADO' || codigo === 'APROBADA') {
             return (
-                <Badge className="border-green-300 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-900/30 dark:text-green-300">
-                    ✅ {mov.venta.estado_documento.nombre}
-                </Badge>
-            );
-        } else if (codigo === 'ANULADO' || codigo === 'ANULADA') {
-            return (
-                <Badge className="border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
-                    ❌ {mov.venta.estado_documento.nombre}
-                </Badge>
+                <span className="inline-flex items-center gap-1 rounded border px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> {estado.nombre}
+                </span>
             );
         }
-
-        return (
-            <Badge className="border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-300">
-                ⚪ {mov.venta.estado_documento.nombre}
-            </Badge>
-        );
+        return <span className="rounded border px-1.5 py-px text-[11px] text-muted-foreground">{estado.nombre}</span>;
     };
 
     // ===== LÓGICA DE FILTRADO =====
@@ -414,18 +398,7 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
 
             return true;
         });
-    }, [movimientos, tipoSeleccionado, tipoPagoSeleccionado, busqueda, montoMin, montoMax, filtroEstadoVenta]);
-
-    // ✅ DEBUG: Log de filtrado
-    if (tipoPagoSeleccionado !== '' || tipoSeleccionado) {
-        console.log('🎯 [ReportesDiariosDetalle] FILTROS ACTIVOS:', {
-            tipoSeleccionado,
-            tipoPagoSeleccionado,
-            creditoTipoPagoId,
-            movimientosFiltrados_count: movimientosFiltrados.length,
-            movimientosFiltrados: movimientosFiltrados,
-        });
-    }
+    }, [movimientos, tipoSeleccionado, tipoPagoSeleccionado, busqueda, montoMin, montoMax, filtroEstadoVenta, creditoTipoPagoId]);
 
     // ===== ORDEN (sobre los movimientos filtrados, antes de paginar) =====
     const movimientosOrdenados = useMemo(() => {
@@ -537,19 +510,19 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
         const activo = orden.campo === campo;
         const Icono = !activo ? ArrowUpDown : orden.direccion === 'asc' ? ArrowUp : ArrowDown;
         return (
-            <TableHead
-                className={`font-semibold dark:text-slate-300 ${className}`}
+            <th
+                className={cn('h-8 px-3 text-left text-[11px] font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase', className)}
                 aria-sort={activo ? (orden.direccion === 'asc' ? 'ascending' : 'descending') : 'none'}
             >
                 <button
                     type="button"
                     onClick={() => cambiarOrden(campo)}
-                    className={`inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white ${activo ? 'text-slate-900 dark:text-slate-100' : ''}`}
+                    className={cn('inline-flex items-center gap-1 uppercase hover:text-foreground', activo && 'text-foreground')}
                 >
                     {etiqueta}
-                    <Icono className={`h-3.5 w-3.5 ${activo ? '' : 'opacity-40'}`} />
+                    <Icono className={cn('h-3 w-3', !activo && 'opacity-40')} />
                 </button>
-            </TableHead>
+            </th>
         );
     };
 
@@ -607,726 +580,589 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
     const tieneFiltrantes =
         tipoSeleccionado || tipoPagoSeleccionado !== '' || busqueda.trim() || montoMin !== null || montoMax !== null || filtroEstadoVenta;
 
+    const dif = Number(cierre.diferencia);
+    const cuadraCierre = Math.abs(dif) < 0.005;
+    const fechaLarga = (iso: string) => format(parseISO(iso), "dd/MM/yyyy HH:mm", { locale: es });
+    const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
+    const inputDenso =
+        'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+    const segmento = (activo: boolean) =>
+        cn(
+            'flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors',
+            activo ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+        );
+    const linkVenta = 'font-mono text-xs underline-offset-2 hover:underline';
+    const cantidadVentas = resumenPorVenta.size;
+
+    // Datos secundarios del cierre (solo los que tienen valor)
+    const referencias = datosResumen
+        ? [
+              { label: 'Ventas', valor: datosResumen.totalVentas, cls: 'text-blue-700 dark:text-blue-400' },
+              { label: 'Total ingresos', valor: datosResumen.totalIngresos, cls: 'text-blue-700 dark:text-blue-400' },
+              { label: 'Total egresos', valor: datosResumen.totalEgresos, cls: 'text-rose-700 dark:text-rose-400' },
+              { label: 'Vueltos', valor: datosResumen.vueltos ?? 0, cls: 'text-orange-700 dark:text-orange-400' },
+              { label: 'Cobros de créditos', valor: datosResumen.pagosCredito, cls: '' },
+              { label: 'Ventas anuladas', valor: datosResumen.ventasAnuladas, cls: 'text-muted-foreground' },
+          ].filter((r) => Math.abs(Number(r.valor)) > 0.005)
+        : [];
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Cierre de Caja #${cierre.id}`} />
 
-            <div className="py-1">
-                <div className="space-y-2 p-2">
-                    {/* Header */}
-                    <div className="flex items-center justify-between gap-2">
-                        <div>
-                            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Cierre de Caja #{cierre.id}</h1>
-                            <p className="mt-2 text-slate-600 dark:text-slate-400">
-                                {cierre.caja.nombre} • Apertura #{cierre.apertura_caja_id}
-                            </p>
-                        </div>
-                        <Button
-                            onClick={() => setIsImpresionCierreAbierto(true)}
-                            className="bg-blue-600 text-white transition hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
-                        >
-                            <Printer className="mr-2 h-4 w-4" />
-                            Imprimir Cierre
-                        </Button>
-                    </div>
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader
+                    title={
+                        <span className="flex items-center gap-2">
+                            Cierre #{cierre.id}
+                            {cierre.estado && <EstadoCierreBadge estado={cierre.estado} size="sm" />}
+                        </span>
+                    }
+                    description={
+                        <span>
+                            {cierre.caja.nombre} · {cierre.usuario.name} ·{' '}
+                            <span className="font-mono">Apertura #{cierre.apertura_caja_id}</span>
+                        </span>
+                    }
+                    actions={
+                        <>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href="/cajas/admin/reportes-diarios">
+                                    <ArrowLeft className="h-4 w-4" /> Historial
+                                </Link>
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                                <a href={`/cajas/admin/reportes-diarios/${cierre.id}/descargar?formato=A4`}>
+                                    <Download className="h-4 w-4" /> PDF
+                                </a>
+                            </Button>
+                            <Button size="sm" onClick={() => setIsImpresionCierreAbierto(true)}>
+                                <Printer className="h-4 w-4" /> Imprimir cierre
+                            </Button>
+                        </>
+                    }
+                />
 
-                    {/* Información General */}
-                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                        {/* Apertura */}
-                        <Card className="rounded-md border border-slate-200 p-3 dark:border-slate-800 dark:bg-slate-900">
-                            <div className="space-y-1">
-                                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Apertura #{cierre.apertura_caja_id}</h3>
-                                <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Fecha/Hora</p>
-                                    <p className="mt-1 text-base font-semibold text-slate-900 dark:text-slate-100">
-                                        {format(parseISO(cierre.fecha_apertura), 'dd/MM/yyyy HH:mm:ss', {
-                                            locale: es,
-                                        })}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Monto de Apertura</p>
-                                    <p className="mt-1 text-lg font-bold text-blue-600 dark:text-blue-400">
-                                        Bs. {Number(cierre.monto_apertura).toFixed(2)}
-                                    </p>
-                                </div>
-                            </div>
-                        </Card>
-
-                        {/* Cierre */}
-                        <Card className="rounded-md border border-slate-200 p-3 dark:border-slate-800 dark:bg-slate-900">
-                            <div className="space-y-1">
-                                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Cierre</h3>
-                                <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Fecha/Hora</p>
-                                    <p className="mt-1 text-base font-semibold text-slate-900 dark:text-slate-100">
-                                        {format(parseISO(cierre.fecha_cierre), 'dd/MM/yyyy HH:mm:ss', {
-                                            locale: es,
-                                        })}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Ejecutado por</p>
-                                    <p className="mt-1 text-base font-semibold text-slate-900 dark:text-slate-100">{cierre.usuario.name}</p>
-                                </div>
-                                {cierre.observaciones && (
-                                    <div>
-                                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Observaciones</p>
-                                        <p className="mt-1 text-sm whitespace-pre-line text-slate-900 dark:text-slate-100">{cierre.observaciones}</p>
-                                    </div>
-                                )}
-                            </div>
-                        </Card>
-                    </div>
-
-                    {/* Resumen de Montos */}
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Monto Esperado</p>
-                            <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">Bs. {Number(cierre.monto_esperado).toFixed(2)}</p>
-                            {datosResumen?.esperadoEfectivo !== undefined && (
-                                <div className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
-                                    <div className="flex justify-between">
-                                        <span>💵 Efectivo</span>
-                                        <span className="font-medium">Bs. {Number(datosResumen.esperadoEfectivo).toFixed(2)}</span>
-                                    </div>
-                                    {(datosResumen.esperadoOtrosMedios ?? []).map((medio) => (
-                                        <div key={medio.tipo} className="flex justify-between">
-                                            <span>📱 {medio.tipo}</span>
-                                            <span className="font-medium">Bs. {Number(medio.total).toFixed(2)}</span>
-                                        </div>
+                {/* Resultado del cierre */}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Apertura"
+                        icon={Wallet}
+                        value={formatCurrency(Number(cierre.monto_apertura))}
+                        hint={<span className="font-mono">{fechaLarga(cierre.fecha_apertura)}</span>}
+                    />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Esperado"
+                        icon={Sigma}
+                        accent="violet"
+                        value={formatCurrency(Number(cierre.monto_esperado))}
+                        hint={
+                            datosResumen?.esperadoEfectivo !== undefined ? (
+                                <span className="font-mono tabular-nums">
+                                    Ef. <span className="text-emerald-700 dark:text-emerald-400">{formatCurrency(Number(datosResumen.esperadoEfectivo))}</span>
+                                    {(datosResumen.esperadoOtrosMedios ?? []).map((m) => (
+                                        <span key={m.tipo}>
+                                            {' · '}
+                                            {m.tipo} <span className="text-cyan-700 dark:text-cyan-400">{formatCurrency(Number(m.total))}</span>
+                                        </span>
                                     ))}
-                                    {(datosResumen.vueltos ?? 0) > 0 && (
-                                        <div className="flex justify-between">
-                                            <span>Vueltos descontados</span>
-                                            <span className="font-medium">Bs. {Number(datosResumen.vueltos).toFixed(2)}</span>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </Card>
+                                </span>
+                            ) : undefined
+                        }
+                    />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Contado"
+                        icon={Banknote}
+                        accent="emerald"
+                        value={formatCurrency(Number(cierre.monto_real))}
+                        hint={<span className="font-mono">{fechaLarga(cierre.fecha_cierre)}</span>}
+                    />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Diferencia"
+                        icon={cuadraCierre ? CheckCircle2 : AlertTriangle}
+                        accent={cuadraCierre ? 'emerald' : dif > 0 ? 'orange' : 'red'}
+                        value={cuadraCierre ? 'Cuadra' : `${dif > 0 ? '+' : '−'}${formatCurrency(Math.abs(dif))}`}
+                        hint={cuadraCierre ? 'Contado = esperado' : dif > 0 ? 'Sobrante' : 'Faltante'}
+                    />
+                </div>
 
-                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Monto Real</p>
-                            <p className="text-xl font-semibold tabular-nums text-green-600 dark:text-green-400">Bs. {Number(cierre.monto_real).toFixed(2)}</p>
-                        </Card>
-
-                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Diferencia</p>
-                            <p
-                                className={`text-xl font-semibold tabular-nums ${
-                                    cierre.diferencia === 0 ? 'text-green-600 dark:text-green-400' : 'text-orange-600 dark:text-orange-400'
-                                }`}
-                            >
-                                Bs. {Number(cierre.diferencia).toFixed(2)}
-                            </p>
-                        </Card>
-
-                        <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Movimientos</p>
-                            <p className="text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">{movimientosFiltrados.length}</p>
-                        </Card>
+                {/* Referencias + observaciones */}
+                {(referencias.length > 0 || cierre.observaciones) && (
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border bg-muted/30 px-4 py-2 text-xs">
+                        {referencias.map((r) => (
+                            <span key={r.label} className="text-muted-foreground">
+                                {r.label} <span className={cn('font-mono font-medium tabular-nums', r.cls || 'text-foreground')}>{formatCurrency(Number(r.valor))}</span>
+                            </span>
+                        ))}
+                        {cierre.observaciones && (
+                            <span className="flex items-start gap-1.5 text-muted-foreground">
+                                <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                <span className="whitespace-pre-line text-foreground">{cierre.observaciones}</span>
+                            </span>
+                        )}
                     </div>
+                )}
 
-                    {/* Panel de Filtros Mejorado */}
-                    <Card className="rounded-md border border-slate-200 p-3 shadow-none dark:border-slate-800 dark:bg-slate-900">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Filtros Avanzados</h3>
-                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                    Mostrando <span className="font-bold text-blue-600 dark:text-blue-400">{movimientosFiltrados.length}</span> de{' '}
-                                    {movimientos.length} movimientos
-                                </p>
-                            </div>
-                            {tieneFiltrantes && (
-                                <Button
-                                    onClick={limpiarFiltros}
-                                    size="sm"
-                                    variant="outline"
-                                    className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
-                                >
-                                    <X className="mr-2 h-4 w-4" />
-                                    Limpiar
-                                </Button>
-                            )}
+                {/* Movimientos / ventas */}
+                <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                    {/* Barra de herramientas */}
+                    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+                        <div className="flex items-center gap-1 rounded-md bg-muted/50 p-0.5" role="group" aria-label="Vista de la tabla">
+                            <button type="button" className={segmento(vista === 'ventas')} onClick={() => cambiarVista('ventas')} aria-pressed={vista === 'ventas'}>
+                                <ShoppingCart className="h-3.5 w-3.5" /> Ventas
+                                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{cantidadVentas}</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={segmento(vista === 'movimientos')}
+                                onClick={() => cambiarVista('movimientos')}
+                                aria-pressed={vista === 'movimientos'}
+                            >
+                                <List className="h-3.5 w-3.5" /> Movimientos
+                                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{movimientos.length}</span>
+                            </button>
                         </div>
 
-                        {/* Tags de Filtros Activos */}
-                        {(tipoSeleccionado ||
-                            tipoPagoSeleccionado !== '' ||
-                            busqueda ||
-                            montoMin !== null ||
-                            montoMax !== null ||
-                            filtroEstadoVenta) && (
-                            <div className="mb-1 border-b pb-1 dark:border-slate-700">
-                                <div className="flex flex-wrap gap-2">
-                                    {tipoSeleccionado && (
-                                        <Badge
-                                            className="cursor-pointer border border-blue-300 bg-blue-100 px-3 py-2 text-blue-800 transition hover:bg-blue-200 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
-                                            onClick={() => setTipoSeleccionado('')}
-                                        >
-                                            {tipos_operacion.find((t) => t.codigo === tipoSeleccionado)?.nombre}
-                                            <X className="ml-2 h-3 w-3" />
-                                        </Badge>
-                                    )}
-                                    {tipoPagoSeleccionado !== '' && (
-                                        <Badge
-                                            className="cursor-pointer border border-purple-300 bg-purple-100 px-3 py-2 text-purple-800 transition hover:bg-purple-200 dark:border-purple-700 dark:bg-purple-900/30 dark:text-purple-300 dark:hover:bg-purple-900/50"
-                                            onClick={() => setTipoPagoSeleccionado('')}
-                                        >
-                                            💳 {tipos_pago.find((t) => t.id === tipoPagoSeleccionado)?.nombre}
-                                            <X className="ml-2 h-3 w-3" />
-                                        </Badge>
-                                    )}
-                                    {busqueda && (
-                                        <Badge
-                                            className="cursor-pointer border border-green-300 bg-green-100 px-3 py-2 text-green-800 transition hover:bg-green-200 dark:border-green-700 dark:bg-green-900/30 dark:text-green-300 dark:hover:bg-green-900/50"
-                                            onClick={() => setBusqueda('')}
-                                        >
-                                            Documento: "{busqueda}"
-                                            <X className="ml-2 h-3 w-3" />
-                                        </Badge>
-                                    )}
-                                    {montoMin !== null && (
-                                        <Badge
-                                            className="cursor-pointer border border-purple-300 bg-purple-100 px-3 py-2 text-purple-800 transition hover:bg-purple-200 dark:border-purple-700 dark:bg-purple-900/30 dark:text-purple-300 dark:hover:bg-purple-900/50"
-                                            onClick={() => setMontoMin(null)}
-                                        >
-                                            Min: Bs. {montoMin}
-                                            <X className="ml-2 h-3 w-3" />
-                                        </Badge>
-                                    )}
-                                    {montoMax !== null && (
-                                        <Badge
-                                            className="cursor-pointer border border-orange-300 bg-orange-100 px-3 py-2 text-orange-800 transition hover:bg-orange-200 dark:border-orange-700 dark:bg-orange-900/30 dark:text-orange-300 dark:hover:bg-orange-900/50"
-                                            onClick={() => setMontoMax(null)}
-                                        >
-                                            Max: Bs. {montoMax}
-                                            <X className="ml-2 h-3 w-3" />
-                                        </Badge>
-                                    )}
-                                    {filtroEstadoVenta && (
-                                        <Badge
-                                            className={`cursor-pointer border px-3 py-2 transition ${
-                                                filtroEstadoVenta === 'aprobadas'
-                                                    ? 'border-green-300 bg-green-100 text-green-800 hover:bg-green-200 dark:border-green-700 dark:bg-green-900/30 dark:text-green-300 dark:hover:bg-green-900/50'
-                                                    : 'border-red-300 bg-red-100 text-red-800 hover:bg-red-200 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300 dark:hover:bg-red-900/50'
-                                            }`}
-                                            onClick={() => setFiltroEstadoVenta('')}
-                                        >
-                                            {filtroEstadoVenta === 'aprobadas' ? '✅ Aprobadas' : '❌ Anuladas'}
-                                            <X className="ml-2 h-3 w-3" />
-                                        </Badge>
-                                    )}
-                                </div>
-                            </div>
+                        <div className="relative min-w-[12rem] flex-1">
+                            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="search"
+                                value={busqueda}
+                                onChange={(e) => {
+                                    setBusqueda(e.target.value);
+                                    setPagina(1);
+                                }}
+                                placeholder="N° de documento (VEN…, EGRE…)"
+                                className={cn(inputDenso, 'w-full pl-8')}
+                                aria-label="Buscar por documento"
+                            />
+                        </div>
+
+                        <select
+                            value={tipoSeleccionado}
+                            onChange={(e) => {
+                                setTipoSeleccionado(e.target.value);
+                                setPagina(1);
+                            }}
+                            className={inputDenso}
+                            aria-label="Tipo de operación"
+                        >
+                            <option value="">Todas las operaciones</option>
+                            {tipos_operacion.map((tipo) => (
+                                <option key={tipo.codigo} value={tipo.codigo}>
+                                    {tipo.nombre}
+                                </option>
+                            ))}
+                        </select>
+
+                        {tipos_pago.length > 0 && (
+                            <select
+                                value={tipoPagoSeleccionado}
+                                onChange={(e) => {
+                                    setTipoPagoSeleccionado(e.target.value === '' ? '' : Number(e.target.value));
+                                    setPagina(1);
+                                }}
+                                className={inputDenso}
+                                aria-label="Medio de pago"
+                            >
+                                <option value="">Todos los medios</option>
+                                {tipos_pago.map((tipo) => (
+                                    <option key={tipo.id} value={tipo.id}>
+                                        {tipo.nombre}
+                                    </option>
+                                ))}
+                            </select>
                         )}
 
-                        <div className="space-y-1">
-                            {/* Filtro por tipo de operación */}
-                            <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
-                                {/* Búsqueda por documento */}
-                                <div>
-                                    <label className="mb-2 block flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                        <Search className="h-4 w-4 text-blue-500" />
-                                        Buscar por Documento
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="Ej: FA-001, PC-123, NC-456..."
-                                        value={busqueda}
-                                        onChange={(e) => setBusqueda(e.target.value)}
-                                        className="h-8 w-full rounded-md border-2 border-slate-200 px-2.5 text-sm transition focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:border-blue-400"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Tipo de Operación</label>
-                                    <select
-                                        value={tipoSeleccionado}
-                                        onChange={(e) => setTipoSeleccionado(e.target.value)}
-                                        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm transition focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:ring-blue-400"
-                                    >
-                                        <option value="">Todos</option>
-                                        {tipos_operacion.map((tipo) => (
-                                            <option key={tipo.codigo} value={tipo.codigo}>
-                                                {tipo.nombre} {tipo.direccion ? `(${tipo.direccion})` : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Filtro por tipo de pago */}
-                                {tipos_pago.length > 0 && (
-                                    <div>
-                                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">💳 Tipo de Pago</label>
-                                        <select
-                                            value={tipoPagoSeleccionado}
-                                            onChange={(e) => setTipoPagoSeleccionado(e.target.value === '' ? '' : Number(e.target.value))}
-                                            className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm transition focus:ring-2 focus:ring-purple-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:ring-purple-400"
-                                        >
-                                            <option value="">Todos</option>
-                                            {tipos_pago.map((tipo) => (
-                                                <option key={tipo.id} value={tipo.id}>
-                                                    {tipo.nombre}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                )}
-
-                                {/* Filtro por estado de venta */}
-                                <div>
-                                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Estado de Venta</label>
-                                    <select
-                                        value={filtroEstadoVenta}
-                                        onChange={(e) => setFiltroEstadoVenta(e.target.value)}
-                                        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm transition focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:focus:ring-blue-400"
-                                    >
-                                        <option value="">📋 Todas</option>
-                                        <option value="aprobadas">✅ Aprobadas</option>
-                                        <option value="anuladas">❌ Anuladas</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                    </Card>
-
-                    {/* Totales Filtrados */}
-                    {tieneFiltrantes && (
-                        <Card className="rounded-md border border-slate-200 p-3 dark:border-slate-800 dark:bg-slate-900">
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <div className="rounded-md bg-green-50 p-3 dark:bg-green-900/20">
-                                    <p className="text-xs font-medium tracking-wide text-green-700 uppercase dark:text-green-400">Ingresos</p>
-                                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-green-600 dark:text-green-400">Bs. {totalIngresos.toFixed(2)}</p>
-                                </div>
-                                <div className="rounded-md bg-red-50 p-3 dark:bg-red-900/20">
-                                    <p className="text-xs font-medium tracking-wide text-red-700 uppercase dark:text-red-400">Egresos</p>
-                                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-red-600 dark:text-red-400">Bs. {totalEgresos.toFixed(2)}</p>
-                                </div>
-                                <div
-                                    className={`rounded-md p-3 ${totalNeto >= 0 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}
-                                >
-                                    <p
-                                        className={`text-xs font-medium tracking-wide uppercase ${totalNeto >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
-                                    >
-                                        Neto
-                                    </p>
-                                    <p
-                                        className={`mt-0.5 text-xl font-semibold tabular-nums ${
-                                            totalNeto >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
-                                        }`}
-                                    >
-                                        Bs. {totalNeto.toFixed(2)}
-                                    </p>
-                                </div>
-                                <div className="rounded-md bg-blue-50 p-3 dark:bg-blue-900/20">
-                                    <p className="text-xs font-medium tracking-wide text-blue-700 uppercase dark:text-blue-400">Movimientos</p>
-                                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-blue-600 dark:text-blue-400">{movimientosFiltrados.length}</p>
-                                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-                                        {movimientosFiltrados.length === 1 ? 'movimiento' : 'movimientos'}
-                                    </p>
-                                </div>
-                            </div>
-                        </Card>
-                    )}
-
-                    {/* Selector de vista */}
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-500 dark:text-slate-400">Ver por:</span>
-                        <div className="inline-flex rounded-lg border p-0.5 dark:border-slate-700" role="group" aria-label="Vista de la tabla">
-                            {(['movimientos', 'ventas'] as const).map((opcion) => (
+                        <div className="flex items-center gap-1 rounded-md bg-muted/50 p-0.5" role="group" aria-label="Estado de venta">
+                            {(
+                                [
+                                    ['', 'Todas'],
+                                    ['aprobadas', 'Aprobadas'],
+                                    ['anuladas', 'Anuladas'],
+                                ] as const
+                            ).map(([valor, label]) => (
                                 <button
-                                    key={opcion}
+                                    key={valor || 'todas'}
                                     type="button"
-                                    onClick={() => cambiarVista(opcion)}
-                                    aria-pressed={vista === opcion}
-                                    className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${
-                                        vista === opcion
-                                            ? 'bg-blue-600 text-white dark:bg-blue-700'
-                                            : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
-                                    }`}
+                                    className={segmento(filtroEstadoVenta === valor)}
+                                    onClick={() => {
+                                        setFiltroEstadoVenta(valor);
+                                        setPagina(1);
+                                    }}
+                                    aria-pressed={filtroEstadoVenta === valor}
                                 >
-                                    {opcion === 'movimientos' ? 'Movimientos' : 'Ventas'}
+                                    {label}
                                 </button>
                             ))}
                         </div>
+
+                        {tieneFiltrantes && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={limpiarFiltros}
+                                    className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                    <X className="h-3.5 w-3.5" /> Limpiar
+                                </button>
+                                <Button variant="outline" size="sm" className="h-8 text-xs" onClick={descargarFiltrado} title="Descargar en PDF solo lo filtrado">
+                                    <Download className="h-3.5 w-3.5" /> PDF filtrado
+                                </Button>
+                            </>
+                        )}
                     </div>
 
-                    {/* Tabla de Movimientos / Ventas */}
-                    <div className="overflow-hidden rounded-md border border-slate-200 dark:border-slate-800 dark:bg-slate-900">
+                    {/* Totales por tipo de operación (clic = filtrar) */}
+                    {totales_por_tipo.length > 0 && (
+                        <div className="flex gap-2 overflow-x-auto border-b px-3 py-2">
+                            {totales_por_tipo.map((t) => {
+                                const activo = tipoSeleccionado === t.codigo;
+                                const total = Number(t.total);
+                                return (
+                                    <button
+                                        key={t.codigo}
+                                        type="button"
+                                        onClick={() => {
+                                            setTipoSeleccionado(activo ? '' : t.codigo);
+                                            setPagina(1);
+                                        }}
+                                        aria-pressed={activo}
+                                        className={cn(
+                                            'min-w-[8.5rem] shrink-0 rounded-md border px-2.5 py-1.5 text-left transition-colors hover:bg-muted/50',
+                                            activo && 'border-foreground/40 bg-muted/60 ring-1 ring-foreground/20',
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                                            <span className="truncate font-medium uppercase tracking-wide">{t.nombre}</span>
+                                            <span className="font-mono tabular-nums">{t.cantidad}</span>
+                                        </div>
+                                        <div
+                                            className={cn(
+                                                'font-mono text-sm font-semibold tabular-nums',
+                                                total > 0 ? 'text-emerald-700 dark:text-emerald-400' : total < 0 ? 'text-rose-700 dark:text-rose-400' : '',
+                                            )}
+                                        >
+                                            {total > 0 ? '+' : total < 0 ? '−' : ''}
+                                            {formatCurrency(Math.abs(total))}
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* Totales de lo filtrado */}
+                    {tieneFiltrantes && (
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b bg-muted/30 px-3 py-1.5 text-xs">
+                            <span className="text-muted-foreground">
+                                <span className="font-mono font-medium text-foreground tabular-nums">{movimientosFiltrados.length}</span> de {movimientos.length}{' '}
+                                movimientos
+                            </span>
+                            <span className="text-muted-foreground">
+                                Entradas <span className="font-mono font-medium text-emerald-700 tabular-nums dark:text-emerald-400">+{formatCurrency(totalIngresos)}</span>
+                            </span>
+                            <span className="text-muted-foreground">
+                                Salidas <span className="font-mono font-medium text-rose-700 tabular-nums dark:text-rose-400">−{formatCurrency(Math.abs(totalEgresos))}</span>
+                            </span>
+                            <span className="text-muted-foreground">
+                                Neto{' '}
+                                <span className={cn('font-mono font-semibold tabular-nums', totalNeto < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground')}>
+                                    {totalNeto < 0 ? '−' : ''}
+                                    {formatCurrency(Math.abs(totalNeto))}
+                                </span>
+                            </span>
+                        </div>
+                    )}
+
+                    <div className="overflow-x-auto">
                         {vista === 'ventas' ? (
-                            <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
-                                <TableHeader>
-                                    <TableRow className="dark:border-slate-700 dark:bg-slate-900">
+                            <table className="min-w-full border-collapse text-[13px]">
+                                <thead className="border-b bg-muted/40">
+                                    <tr>
                                         {encabezadoOrdenable('venta', 'Venta')}
                                         {encabezadoOrdenable('fecha', 'Fecha/Hora')}
                                         {encabezadoOrdenable('usuario', 'Usuario')}
                                         {encabezadoOrdenable('total', 'Total venta', 'text-right')}
                                         {mediosDePago.map((medio) => (
-                                            <TableHead key={medio} className="text-right font-semibold dark:text-slate-300">
+                                            <th key={medio} className={cn(th, 'text-right')}>
                                                 {medio}
-                                            </TableHead>
+                                            </th>
                                         ))}
                                         {encabezadoOrdenable('pagado', 'Pagado', 'text-right')}
                                         {encabezadoOrdenable('cambio', 'Cambio', 'text-right')}
-                                        {encabezadoOrdenable('estado', 'Estado', 'text-center')}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
+                                        {encabezadoOrdenable('estado', 'Estado')}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
                                     {ventasPagina.length > 0 ? (
                                         ventasPagina.map((v) => {
                                             const cuadra = ventaCuadra(v);
                                             return (
-                                                <TableRow
+                                                <tr
                                                     key={v.numero}
                                                     title={!cuadra ? 'Lo recibido menos el cambio no coincide con el total de la venta' : undefined}
-                                                    className={`transition-colors dark:border-slate-700 ${
-                                                        v.anulada
-                                                            ? 'text-slate-400 dark:text-slate-500'
-                                                            : !cuadra
-                                                              ? 'border-l-4 border-l-red-500 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30'
-                                                              : 'dark:text-slate-300 dark:hover:bg-slate-700'
-                                                    }`}
+                                                    className={cn('transition-colors hover:bg-muted/40', v.anulada && 'text-muted-foreground', !cuadra && 'bg-red-500/5')}
                                                 >
-                                                    <TableCell className="text-xs">
+                                                    <td className="px-3 py-1.5 whitespace-nowrap">
                                                         <a
                                                             href={`/ventas/${v.ventaId}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className={`hover:underline ${v.anulada ? 'line-through' : 'text-blue-600 dark:text-blue-400'}`}
+                                                            className={cn(linkVenta, v.anulada && 'line-through')}
                                                             title="Abrir venta en otra pestaña"
                                                         >
                                                             {v.numero}
                                                         </a>
-                                                    </TableCell>
-                                                    <TableCell className="text-xs">
-                                                        {format(parseISO(v.fecha), 'dd/MM/yyyy HH:mm:ss', { locale: es })}
-                                                    </TableCell>
-                                                    <TableCell>{v.usuario}</TableCell>
-                                                    <TableCell className="text-right font-semibold">Bs. {v.total.toFixed(2)}</TableCell>
+                                                    </td>
+                                                    <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap tabular-nums">{fechaLarga(v.fecha)}</td>
+                                                    <td className="px-3 py-1.5 whitespace-nowrap">{v.usuario}</td>
+                                                    <td className="px-3 py-1.5 text-right font-mono text-xs font-semibold whitespace-nowrap tabular-nums">{formatCurrency(v.total)}</td>
                                                     {mediosDePago.map((medio) => (
-                                                        <TableCell key={medio} className="text-right">
-                                                            {v.pagos[medio] ? (
-                                                                `Bs. ${v.pagos[medio].toFixed(2)}`
-                                                            ) : (
-                                                                <span className="text-slate-400">—</span>
-                                                            )}
-                                                        </TableCell>
+                                                        <td key={medio} className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap tabular-nums">
+                                                            {v.pagos[medio] ? formatCurrency(v.pagos[medio]) : <span className="text-muted-foreground">—</span>}
+                                                        </td>
                                                     ))}
-                                                    <TableCell className="text-right">Bs. {pagadoDe(v).toFixed(2)}</TableCell>
-                                                    <TableCell className="text-right">
+                                                    <td className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap tabular-nums">{formatCurrency(pagadoDe(v))}</td>
+                                                    <td className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap tabular-nums">
                                                         {v.cambio > 0 ? (
-                                                            <span className="text-amber-600 dark:text-amber-400">Bs. {v.cambio.toFixed(2)}</span>
+                                                            <span className="text-orange-700 dark:text-orange-400">{formatCurrency(v.cambio)}</span>
                                                         ) : (
-                                                            <span className="text-slate-400">—</span>
+                                                            <span className="text-muted-foreground">—</span>
                                                         )}
-                                                    </TableCell>
-                                                    <TableCell className="text-center">
+                                                    </td>
+                                                    <td className="px-3 py-1.5 whitespace-nowrap">
                                                         {v.anulada ? (
-                                                            <Badge variant="secondary">Anulada</Badge>
+                                                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                                                                <Ban className="h-3 w-3" /> Anulada
+                                                            </span>
                                                         ) : cuadra ? (
-                                                            <Badge className="bg-green-600 text-white dark:bg-green-700">✓ Cuadra</Badge>
+                                                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                                                                <CheckCircle2 className="h-3 w-3" /> Cuadra
+                                                            </span>
                                                         ) : (
-                                                            <Badge className="bg-red-600 text-white dark:bg-red-700">No cuadra</Badge>
+                                                            <span className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-1.5 py-px text-[11px] font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                                                                <AlertTriangle className="h-3 w-3" /> No cuadra
+                                                            </span>
                                                         )}
-                                                    </TableCell>
-                                                </TableRow>
+                                                    </td>
+                                                </tr>
                                             );
                                         })
                                     ) : (
-                                        <TableRow className="dark:border-slate-700">
-                                            <TableCell
-                                                colSpan={7 + mediosDePago.length}
-                                                className="py-6 text-center text-slate-500 dark:text-slate-400"
-                                            >
-                                                No hay ventas que coincidan con los filtros seleccionados
-                                            </TableCell>
-                                        </TableRow>
+                                        <tr>
+                                            <td colSpan={7 + mediosDePago.length} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                                                No hay ventas con estos filtros
+                                            </td>
+                                        </tr>
                                     )}
-
-                                    {/* Totales de ventas vigentes (todas las páginas, sin anuladas) */}
-                                    {ventasFiltradas.length > 0 && (
-                                        <TableRow className="bg-slate-50 font-semibold dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                                            <TableCell colSpan={3}>
-                                                Totales ({ventasFiltradas.filter((v) => !v.anulada).length} ventas vigentes)
+                                </tbody>
+                                {/* Totales de ventas vigentes (todas las páginas, sin anuladas) */}
+                                {ventasFiltradas.length > 0 && (
+                                    <tfoot className="border-t bg-muted/40 text-xs font-semibold">
+                                        <tr>
+                                            <td colSpan={3} className="px-3 py-2">
+                                                Totales · <span className="font-mono tabular-nums">{ventasFiltradas.filter((v) => !v.anulada).length}</span> ventas vigentes
                                                 {totalesVentas.porMedio['Efectivo'] !== undefined && totalesVentas.cambio > 0 && (
-                                                    <div className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                                                        Efectivo neto (efectivo − cambio): Bs.{' '}
-                                                        {(totalesVentas.porMedio['Efectivo'] - totalesVentas.cambio).toFixed(2)}
+                                                    <div className="font-normal text-muted-foreground">
+                                                        Efectivo neto (efectivo − cambio){' '}
+                                                        <span className="font-mono text-emerald-700 tabular-nums dark:text-emerald-400">
+                                                            {formatCurrency(totalesVentas.porMedio['Efectivo'] - totalesVentas.cambio)}
+                                                        </span>
                                                     </div>
                                                 )}
-                                            </TableCell>
-                                            <TableCell className="text-right">Bs. {totalesVentas.total.toFixed(2)}</TableCell>
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono tabular-nums">{formatCurrency(totalesVentas.total)}</td>
                                             {mediosDePago.map((medio) => (
-                                                <TableCell key={medio} className="text-right">
-                                                    Bs. {(totalesVentas.porMedio[medio] ?? 0).toFixed(2)}
-                                                </TableCell>
+                                                <td key={medio} className="px-3 py-2 text-right font-mono tabular-nums">
+                                                    {formatCurrency(totalesVentas.porMedio[medio] ?? 0)}
+                                                </td>
                                             ))}
-                                            <TableCell className="text-right">Bs. {totalesVentas.pagado.toFixed(2)}</TableCell>
-                                            <TableCell className="text-right">Bs. {totalesVentas.cambio.toFixed(2)}</TableCell>
-                                            <TableCell />
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
+                                            <td className="px-3 py-2 text-right font-mono tabular-nums">{formatCurrency(totalesVentas.pagado)}</td>
+                                            <td className="px-3 py-2 text-right font-mono text-orange-700 tabular-nums dark:text-orange-400">
+                                                {formatCurrency(totalesVentas.cambio)}
+                                            </td>
+                                            <td />
+                                        </tr>
+                                    </tfoot>
+                                )}
+                            </table>
                         ) : (
-                            <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
-                                <TableHeader>
-                                    <TableRow className="dark:border-slate-700 dark:bg-slate-900">
-                                        {encabezadoOrdenable('id', 'ID')}
+                            <table className="min-w-full border-collapse text-[13px]">
+                                <thead className="border-b bg-muted/40">
+                                    <tr>
+                                        {encabezadoOrdenable('id', '#')}
                                         {encabezadoOrdenable('fecha', 'Fecha/Hora')}
                                         {encabezadoOrdenable('usuario', 'Usuario')}
-                                        {encabezadoOrdenable('tipo', 'Tipo de Operación')}
+                                        {encabezadoOrdenable('tipo', 'Operación')}
                                         {encabezadoOrdenable('documento', 'Documento')}
-                                        {encabezadoOrdenable('tipo_pago', 'Tipo de Pago')}
-                                        {/* <TableHead className="font-semibold dark:text-slate-300">Cliente</TableHead> */}
+                                        {encabezadoOrdenable('tipo_pago', 'Pago')}
                                         {encabezadoOrdenable('monto', 'Monto', 'text-right')}
-                                        {/* <TableHead className="text-right font-semibold dark:text-slate-300">Total Venta</TableHead> */}
-                                        {/* <TableHead className="text-right font-semibold dark:text-slate-300">Monto Pagado</TableHead> */}
-                                        {/* <TableHead className="text-right font-semibold dark:text-slate-300">Monto Pendiente</TableHead> */}
-                                        {/* <TableHead className="font-semibold dark:text-slate-300">Detalles de Pago</TableHead> */}
-                                        {/* <TableHead className="font-semibold dark:text-slate-300">Estado Venta</TableHead> */}
-                                        {/* <TableHead className="font-semibold dark:text-slate-300">Observaciones</TableHead> */}
-                                        <TableHead className="text-center font-semibold dark:text-slate-300">Acciones</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
+                                        <th className="w-24" />
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
                                     {movimientosPagina.length > 0 ? (
-                                        movimientosPagina.map((mov) => (
-                                            <TableRow
-                                                key={mov.id}
-                                                title={
-                                                    tieneDiscrepancia(mov)
-                                                        ? 'Lo recibido menos el cambio no coincide con el total de la venta'
-                                                        : undefined
-                                                }
-                                                className={`transition-colors dark:border-slate-700 ${
-                                                    tieneDiscrepancia(mov)
-                                                        ? 'border-l-4 border-l-red-500 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30'
-                                                        : 'dark:hover:bg-slate-700'
-                                                }`}
-                                            >
-                                                <TableCell className="text-[13px] dark:text-slate-300">{mov.id}</TableCell>
-                                                <TableCell className="text-xs dark:text-slate-300">
-                                                    {format(parseISO(mov.fecha), 'dd/MM/yyyy HH:mm:ss', { locale: es })}
-                                                </TableCell>
-                                                <TableCell className="dark:text-slate-300">{mov.usuario.name}</TableCell>
-                                                <TableCell className="dark:text-slate-300">
-                                                    <Badge
-                                                        variant={mov.monto > 0 ? 'default' : 'secondary'}
-                                                        className={
-                                                            mov.monto > 0
-                                                                ? 'bg-green-600 text-white dark:bg-green-700'
-                                                                : mov.monto < 0
-                                                                  ? 'bg-red-600 text-white dark:bg-red-700'
-                                                                  : ''
-                                                        }
-                                                    >
-                                                        {mov.tipo_operacion.nombre}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-xs dark:text-slate-300">
-                                                    {ventaIdDe(mov) ? (
-                                                        <a
-                                                            href={`/ventas/${ventaIdDe(mov)}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-blue-600 hover:underline dark:text-blue-400"
-                                                            title="Abrir venta en otra pestaña"
-                                                        >
-                                                            {mov.numero_documento}
-                                                        </a>
-                                                    ) : (
-                                                        mov.numero_documento
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-xs dark:text-slate-300">
-                                                    {mov.tipo_pago ? (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="border-purple-300 bg-purple-100 text-purple-800 dark:border-purple-700 dark:bg-purple-900/30 dark:text-purple-300"
-                                                        >
-                                                            💳 {mov.tipo_pago.nombre}
-                                                        </Badge>
-                                                    ) : (
-                                                        <span className="text-slate-400">-</span>
-                                                    )}
-                                                </TableCell>
-                                                {/* <TableCell className="text-[13px] dark:text-slate-300">{mov.venta?.cliente?.nombre || '-'}</TableCell> */}
-                                                <TableCell
-                                                    className={`text-right font-semibold ${
-                                                        mov.monto > 0
-                                                            ? 'text-green-600 dark:text-green-400'
-                                                            : mov.monto < 0
-                                                              ? 'text-red-600 dark:text-red-400'
-                                                              : 'text-slate-900 dark:text-slate-100'
-                                                    }`}
+                                        movimientosPagina.map((mov) => {
+                                            const discrepancia = tieneDiscrepancia(mov);
+                                            const monto = Number(mov.monto);
+                                            const resumen = ['VENTA', 'VUELTO'].includes(mov.tipo_operacion.codigo) ? resumenDeVenta(mov) : undefined;
+                                            const ventaId = ventaIdDe(mov);
+                                            return (
+                                                <tr
+                                                    key={mov.id}
+                                                    title={discrepancia ? 'Lo recibido menos el cambio no coincide con el total de la venta' : undefined}
+                                                    className={cn('transition-colors hover:bg-muted/40', discrepancia && 'bg-red-500/5')}
                                                 >
-                                                    {mov.monto > 0 ? '+' : ''}
-                                                    Bs. {Number(mov.monto).toFixed(2)}
-                                                    {(() => {
-                                                        // ✅ NUEVO (2026-10-29): Contexto de la venta (total y cambio) bajo el monto
-                                                        const resumen = ['VENTA', 'VUELTO'].includes(mov.tipo_operacion.codigo)
-                                                            ? resumenDeVenta(mov)
-                                                            : undefined;
-                                                        if (!resumen) return null;
-                                                        return (
-                                                            <div className="mt-0.5 text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                                                                Venta Bs. {resumen.total.toFixed(2)}
-                                                                {resumen.cambio > 0 && <> · Cambio Bs. {resumen.cambio.toFixed(2)}</>}
-                                                            </div>
-                                                        );
-                                                    })()}
-                                                </TableCell>
-
-                                                {/* ✅ NUEVO: Total Venta */}
-                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-slate-300">
-                                                {mov.venta?.total ? `Bs. ${Number(mov.venta.total).toFixed(2)}` : '-'}
-                                            </TableCell> */}
-                                                {/* ✅ NUEVO: Monto Pagado */}
-                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-slate-300">
-                                                {mov.venta?.monto_pagado ? `Bs. ${Number(mov.venta.monto_pagado).toFixed(2)}` : '-'}
-                                            </TableCell> */}
-                                                {/* ✅ NUEVO: Monto Pendiente (desde BD) */}
-                                                {/* <TableCell className="text-right text-sm font-semibold dark:text-slate-300">
-                                                {mov.venta?.monto_pendiente !== undefined && mov.venta?.monto_pendiente !== null ? (
-                                                    <span
-                                                        className={
-                                                            Number(mov.venta.monto_pendiente) > 0
-                                                                ? 'text-orange-600 dark:text-orange-400'
-                                                                : 'text-green-600 dark:text-green-400'
-                                                        }
+                                                    <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground">#{mov.id}</td>
+                                                    <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap tabular-nums">{fechaLarga(mov.fecha)}</td>
+                                                    <td className="px-3 py-1.5 whitespace-nowrap">{mov.usuario.name}</td>
+                                                    <td className="px-3 py-1.5 whitespace-nowrap">
+                                                        <span className="inline-flex items-center gap-1.5 font-medium">
+                                                            {monto > 0 ? (
+                                                                <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                                            ) : monto < 0 ? (
+                                                                <ArrowUpRight className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                                                            ) : null}
+                                                            {mov.tipo_operacion.nombre}
+                                                        </span>
+                                                        {discrepancia && (
+                                                            <span className="ml-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                                                                <AlertTriangle className="h-3 w-3" /> Revisar
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 py-1.5 whitespace-nowrap">
+                                                        {ventaId ? (
+                                                            <a href={`/ventas/${ventaId}`} target="_blank" rel="noopener noreferrer" className={linkVenta} title="Abrir venta en otra pestaña">
+                                                                {mov.numero_documento}
+                                                            </a>
+                                                        ) : (
+                                                            <span className="font-mono text-xs">{mov.numero_documento}</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 py-1.5 text-xs whitespace-nowrap">
+                                                        {mov.tipo_pago ? mov.tipo_pago.nombre : <span className="text-muted-foreground">—</span>}
+                                                    </td>
+                                                    <td
+                                                        className={cn(
+                                                            'px-3 py-1.5 text-right font-mono text-xs font-semibold whitespace-nowrap tabular-nums',
+                                                            monto > 0 ? 'text-emerald-700 dark:text-emerald-400' : monto < 0 ? 'text-rose-700 dark:text-rose-400' : '',
+                                                        )}
                                                     >
-                                                        Bs. {Number(mov.venta.monto_pendiente).toFixed(2)}
-                                                    </span>
-                                                ) : (
-                                                    '-'
-                                                )}
-                                            </TableCell> */}
-                                                {/* <TableCell className="text-[13px] dark:text-slate-300">
-                                                {mov.venta?.detallesPagoVenta && mov.venta.detallesPagoVenta.length > 0 ? (
-                                                    <div className="space-y-1">
-                                                        {mov.venta.detallesPagoVenta.map((detalle, idx) => (
-                                                            <div key={idx} className="flex items-center gap-1">
-                                                                <Badge
-                                                                    variant="outline"
-                                                                    className="bg-slate-100 px-2 py-0 text-xs text-slate-700 dark:bg-slate-700 dark:text-slate-300"
-                                                                >
-                                                                    {detalle.tipoPago?.nombre || 'Sin tipo'}
-                                                                </Badge>
-                                                                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                                                                    Bs. {Number(detalle.monto).toFixed(2)}
-                                                                </span>
+                                                        {monto > 0 ? '+' : monto < 0 ? '−' : ''}
+                                                        {formatCurrency(Math.abs(monto))}
+                                                        {resumen && (
+                                                            <div className="text-[11px] font-normal text-muted-foreground">
+                                                                Venta {formatCurrency(resumen.total)}
+                                                                {resumen.cambio > 0 && <> · cambio {formatCurrency(resumen.cambio)}</>}
                                                             </div>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-slate-400">-</span>
-                                                )}
-                                            </TableCell> */}
-                                                {/* <TableCell className="text-[13px] dark:text-slate-300">{getEstadoVentaBadge(mov) || '-'}</TableCell> */}
-                                                {/* <TableCell className="text-xs dark:text-slate-300">{mov.observaciones || '-'}</TableCell> */}
-                                                <TableCell className="text-center">
-                                                    <div className="flex items-center justify-center gap-2">
-                                                        {/* Botón de Ver Detalles de Venta */}
+                                                        )}
+                                                    </td>
+                                                    <td className="px-2 py-1 text-right whitespace-nowrap">
                                                         {mov.venta && (
                                                             <button
+                                                                type="button"
                                                                 onClick={() => abrirModalVenta(mov.venta)}
-                                                                className="inline-flex items-center justify-center rounded-lg p-2 text-purple-600 transition hover:bg-purple-100 dark:text-purple-400 dark:hover:bg-purple-900/30"
-                                                                title="Ver detalles de venta"
+                                                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                                title="Ver detalles de la venta"
+                                                                aria-label="Ver detalles de la venta"
                                                             >
                                                                 <Eye className="h-4 w-4" />
                                                             </button>
                                                         )}
-                                                        {/* Abrir la venta en otra pestaña */}
-                                                        {ventaIdDe(mov) && (
+                                                        {ventaId && (
                                                             <a
-                                                                href={`/ventas/${ventaIdDe(mov)}`}
+                                                                href={`/ventas/${ventaId}`}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
-                                                                className="inline-flex items-center justify-center rounded-lg p-2 text-blue-600 transition hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-900/30"
+                                                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                                                                 title="Abrir venta en otra pestaña"
                                                                 aria-label="Abrir venta en otra pestaña"
                                                             >
                                                                 <ExternalLink className="h-4 w-4" />
                                                             </a>
                                                         )}
-                                                        {/* Botón de Imprimir - solo para movimientos que no sean VENTA ni CREDITO */}
                                                         {mov.tipo_operacion.codigo !== 'VENTA' && mov.tipo_operacion.codigo !== 'CREDITO' && (
                                                             <button
+                                                                type="button"
                                                                 onClick={() => abrirModalImpresion(mov)}
-                                                                className="inline-flex items-center justify-center rounded-lg p-2 text-blue-600 transition hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-900/30"
-                                                                title="Imprimir/Descargar movimiento"
+                                                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                                title="Imprimir o descargar el movimiento"
+                                                                aria-label="Imprimir movimiento"
                                                             >
                                                                 <Printer className="h-4 w-4" />
                                                             </button>
                                                         )}
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
                                     ) : (
-                                        <TableRow className="dark:border-slate-700">
-                                            <TableCell colSpan={15} className="py-6 text-center text-slate-500 dark:text-slate-400">
-                                                No hay movimientos que coincidan con los filtros seleccionados
-                                            </TableCell>
-                                        </TableRow>
+                                        <tr>
+                                            <td colSpan={8} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                                                No hay movimientos con estos filtros
+                                            </td>
+                                        </tr>
                                     )}
-                                </TableBody>
-                            </Table>
+                                </tbody>
+                            </table>
                         )}
+                    </div>
 
-                        {/* Paginación */}
-                        {totalFilas > 0 && (
-                            <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
-                                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                                    <span>
-                                        {inicioPagina + 1}–{Math.min(inicioPagina + porPagina, totalFilas)} de {totalFilas}{' '}
-                                        {vista === 'ventas' ? 'ventas' : 'movimientos'}
-                                    </span>
-                                    <select
-                                        value={porPagina}
-                                        onChange={(e) => {
-                                            setPorPagina(Number(e.target.value));
-                                            setPagina(1);
-                                        }}
-                                        aria-label="Filas por página"
-                                        className="h-7 rounded-md border border-slate-300 bg-white px-2 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
-                                    >
-                                        {[10, 25, 50, 100].map((n) => (
-                                            <option key={n} value={n}>
-                                                {n} por página
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
+                    {/* Paginación */}
+                    {totalFilas > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                                <span>
+                                    <span className="font-mono tabular-nums">
+                                        {inicioPagina + 1}–{Math.min(inicioPagina + porPagina, totalFilas)}
+                                    </span>{' '}
+                                    de <span className="font-mono font-medium text-foreground tabular-nums">{totalFilas}</span>{' '}
+                                    {vista === 'ventas' ? 'ventas' : 'movimientos'}
+                                </span>
+                                <select
+                                    value={porPagina}
+                                    onChange={(e) => {
+                                        setPorPagina(Number(e.target.value));
+                                        setPagina(1);
+                                    }}
+                                    aria-label="Filas por página"
+                                    className={cn(inputDenso, 'h-7 text-xs md:text-xs!')}
+                                >
+                                    {[10, 25, 50, 100].map((n) => (
+                                        <option key={n} value={n}>
+                                            {n} por página
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            {totalPaginas > 1 && (
                                 <div className="flex items-center gap-1">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => setPagina(1)}
-                                        disabled={paginaActual === 1}
-                                        aria-label="Primera página"
-                                    >
+                                    <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setPagina(1)} disabled={paginaActual === 1} aria-label="Primera página">
                                         <ChevronsLeft className="h-4 w-4" />
                                     </Button>
                                     <Button
-                                        size="sm"
                                         variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7"
                                         onClick={() => setPagina(paginaActual - 1)}
                                         disabled={paginaActual === 1}
                                         aria-label="Página anterior"
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </Button>
-                                    <span className="px-2 text-slate-700 dark:text-slate-300">
-                                        Página {paginaActual} de {totalPaginas}
+                                    <span className="px-2 font-mono tabular-nums">
+                                        {paginaActual} / {totalPaginas}
                                     </span>
                                     <Button
-                                        size="sm"
                                         variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7"
                                         onClick={() => setPagina(paginaActual + 1)}
                                         disabled={paginaActual === totalPaginas}
                                         aria-label="Página siguiente"
@@ -1334,8 +1170,9 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         <ChevronRight className="h-4 w-4" />
                                     </Button>
                                     <Button
-                                        size="sm"
                                         variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7"
                                         onClick={() => setPagina(totalPaginas)}
                                         disabled={paginaActual === totalPaginas}
                                         aria-label="Última página"
@@ -1343,11 +1180,9 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
                                         <ChevronsRight className="h-4 w-4" />
                                     </Button>
                                 </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Botones de descarga */}
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -1381,84 +1216,60 @@ export default function ReportesDiariosDetalle({ cierre, movimientos, totales_po
 
             {/* Modal de Detalles de Venta */}
             <Dialog open={isVentaModalOpen} onOpenChange={cerrarModalVenta}>
-                <DialogContent className="max-w-2xl dark:border-slate-700 dark:bg-slate-800">
+                <DialogContent className="max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="dark:text-slate-100">Detalles de Venta</DialogTitle>
+                        <DialogTitle className="flex items-center gap-2 text-base">
+                            Venta <span className="font-mono">{ventaSeleccionada?.numero_documento}</span>
+                            {ventaSeleccionada && estadoVentaChip(ventaSeleccionada)}
+                        </DialogTitle>
                     </DialogHeader>
 
                     {ventaSeleccionada && (
-                        <div className="space-y-3 py-2">
-                            {/* Información General */}
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Número de Venta</p>
-                                    <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{ventaSeleccionada.numero_documento}</p>
-                                </div>
-                                <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Estado</p>
-                                    <p className="mt-1">
-                                        {getEstadoVentaBadge({
-                                            venta: ventaSeleccionada,
-                                            tipo_operacion: { codigo: 'VENTA', nombre: 'VENTA' },
-                                        } as Movimiento) || '-'}
-                                    </p>
-                                </div>
+                        <div className="space-y-3">
+                            <div className="grid grid-cols-3 divide-x rounded-md border">
+                                {[
+                                    { label: 'Total', valor: Number(ventaSeleccionada.total ?? 0), cls: '' },
+                                    { label: 'Pagado', valor: Number(ventaSeleccionada.monto_pagado ?? 0), cls: 'text-emerald-700 dark:text-emerald-400' },
+                                    {
+                                        label: 'Pendiente',
+                                        valor: Number(ventaSeleccionada.monto_pendiente ?? 0),
+                                        cls: Number(ventaSeleccionada.monto_pendiente ?? 0) > 0 ? 'text-orange-700 dark:text-orange-400' : 'text-muted-foreground',
+                                    },
+                                ].map((c) => (
+                                    <div key={c.label} className="px-3 py-2">
+                                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{c.label}</p>
+                                        <p className={cn('font-mono text-base font-semibold tabular-nums', c.cls)}>{formatCurrency(c.valor)}</p>
+                                    </div>
+                                ))}
                             </div>
 
-                            {/* Montos */}
-                            <div className="grid grid-cols-3 gap-4 rounded-lg bg-slate-50 p-4 dark:bg-slate-900/50">
-                                <div>
-                                    <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Total</p>
-                                    <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                                        Bs. {Number(ventaSeleccionada.total ?? 0).toFixed(2)}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Pagado</p>
-                                    <p className="mt-0.5 text-lg font-semibold tabular-nums text-green-600 dark:text-green-400">
-                                        Bs. {Number(ventaSeleccionada.monto_pagado ?? 0).toFixed(2)}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-xs font-medium text-slate-600 uppercase dark:text-slate-400">Pendiente</p>
-                                    <p
-                                        className={`mt-0.5 text-lg font-semibold tabular-nums ${Number(ventaSeleccionada.monto_pendiente ?? 0) > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}
-                                    >
-                                        Bs. {Number(ventaSeleccionada.monto_pendiente ?? 0).toFixed(2)}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Detalles de Pago */}
                             {ventaSeleccionada.detallesPagoVenta && ventaSeleccionada.detallesPagoVenta.length > 0 && (
                                 <div>
-                                    <h3 className="mb-2 text-xs font-semibold text-slate-900 dark:text-slate-100">Desglose de Pagos</h3>
-                                    <div className="space-y-2">
-                                        {ventaSeleccionada.detallesPagoVenta.map((detalle, idx) => (
-                                            <div key={idx} className="flex items-center justify-between rounded bg-slate-50 p-3 dark:bg-slate-900/50">
-                                                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                                                    {detalle.tipoPago?.nombre || 'Sin tipo'}
-                                                </span>
-                                                <span className="font-semibold text-slate-900 dark:text-slate-100">
-                                                    Bs. {Number(detalle.monto).toFixed(2)}
-                                                </span>
+                                    <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Pagos</p>
+                                    <div className="divide-y rounded-md border text-sm">
+                                        {ventaSeleccionada.detallesPagoVenta.map((detalle) => (
+                                            <div key={detalle.id} className="flex items-center justify-between px-3 py-1.5">
+                                                <span>{detalle.tipoPago?.nombre || 'Sin tipo'}</span>
+                                                <span className="font-mono font-medium tabular-nums">{formatCurrency(Number(detalle.monto))}</span>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
                             )}
 
-                            {/* Cliente */}
                             {ventaSeleccionada.cliente && (
-                                <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Cliente</p>
-                                    <p className="mt-1 text-slate-900 dark:text-slate-100">{ventaSeleccionada.cliente.nombre}</p>
-                                </div>
+                                <p className="text-sm">
+                                    <span className="text-muted-foreground">Cliente:</span> {ventaSeleccionada.cliente.nombre}
+                                </p>
                             )}
 
-                            {/* Acciones */}
-                            <div className="flex justify-end gap-2 border-t pt-4 dark:border-slate-700">
-                                <Button onClick={cerrarModalVenta} variant="outline" className="dark:border-slate-600 dark:hover:bg-slate-700">
+                            <div className="flex justify-end gap-2 border-t pt-3">
+                                <Button variant="outline" size="sm" asChild>
+                                    <a href={`/ventas/${ventaSeleccionada.id}`} target="_blank" rel="noopener noreferrer">
+                                        <ExternalLink className="h-4 w-4" /> Abrir venta
+                                    </a>
+                                </Button>
+                                <Button size="sm" onClick={cerrarModalVenta}>
                                     Cerrar
                                 </Button>
                             </div>

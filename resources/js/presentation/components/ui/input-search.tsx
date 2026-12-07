@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Camera, X, Plus } from 'lucide-react';
+import { Search, Camera, X, Plus, Check, ScanLine, Loader2 } from 'lucide-react';
 
 interface SearchOption {
     value: string | number;
@@ -356,7 +356,7 @@ export default function InputSearch({
                         <label
                             htmlFor={id}
                             className={`absolute left-9 transition-all duration-200 pointer-events-none ${query || isOpen
-                                ? 'top-[-6px] text-xs font-medium text-primary'
+                                ? 'top-[-6px] text-xs font-medium text-muted-foreground'
                                 : 'top-1/2 -translate-y-1/2 text-base text-muted-foreground'
                                 }`}
                         >
@@ -413,7 +413,10 @@ export default function InputSearch({
                         {showCreateIconButton && onCreateClick && (
                             <button
                                 type="button"
-                                onClick={() => onCreateClick(query)}
+                                onClick={() => {
+                                    setIsOpen(false); // la lista no debe quedar encima del modal de crear
+                                    onCreateClick(query);
+                                }}
                                 disabled={disabled}
                                 className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
                                 title={createIconButtonTitle}
@@ -446,16 +449,16 @@ export default function InputSearch({
                         )}
 
                         {loading && (
-                            <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent"></div>
+                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Buscando" />
                         )}
                     </div>
                 </div>
 
                 {/* Dropdown de opciones mejorado */}
                 {isOpen && (
-                    <div className="absolute z-[2147483647] mt-1 w-full bg-background shadow-lg border border-border rounded-md overflow-hidden transform transition-all duration-200 ease-out">
+                    <div className="absolute z-[2147483647] mt-1 w-full overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md">
                         {/* Header del dropdown */}
-                        <div className="px-3 py-1.5 bg-muted border-b border-border">
+                        <div className="px-3 py-1.5 bg-muted/40 border-b border-border">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center space-x-1.5">
                                     <Search className="h-3.5 w-3.5 text-muted-foreground" />
@@ -463,7 +466,7 @@ export default function InputSearch({
                                         Resultados
                                     </span>
                                 </div>
-                                <span className="text-xs text-muted-foreground bg-background px-1.5 py-0.5 rounded">
+                                <span className="rounded border bg-background px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
                                     {options.length}
                                 </span>
                             </div>
@@ -489,11 +492,14 @@ export default function InputSearch({
                                     {showCreateButton && query.length >= 2 && onCreateClick && (
                                         <button
                                             type="button"
-                                            onClick={() => onCreateClick(query)}
+                                            onClick={() => {
+                                    setIsOpen(false); // la lista no debe quedar encima del modal de crear
+                                    onCreateClick(query);
+                                }}
                                             title="Crear un registro nuevo con este nombre"
-                                            className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+                                            className="mt-2 inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
                                         >
-                                            ➕ {createButtonText}
+                                            <Plus className="h-3.5 w-3.5" /> {createButtonText}
                                         </button>
                                     )}
                                 </div>
@@ -505,20 +511,20 @@ export default function InputSearch({
                                             type="button"
                                             onClick={() => handleSelectOption(option)}
                                             className={`w-full text-left px-3 py-2 transition-colors duration-150 group ${selectedIndex === index
-                                                ? 'bg-accent border-l-4 border-primary'
-                                                : 'hover:bg-accent'
+                                                ? 'bg-accent'
+                                                : 'hover:bg-muted/60'
                                                 }`}
                                         >
                                             <div className="flex items-start justify-between space-x-2">
                                                 {/* Información principal del producto */}
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center space-x-1.5">
-                                                        <h4 className="text-xs font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+                                                        <h4 className="text-xs font-semibold text-foreground truncate">
                                                             {option.label}
                                                         </h4>
                                                         {option.codigos_barras && (
-                                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary whitespace-nowrap">
-                                                                <span className="mr-0.5">📱</span>
+                                                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                                                <ScanLine className="h-3 w-3" />
                                                                 {option.codigos_barras}
                                                             </span>
                                                         )}
@@ -544,14 +550,14 @@ export default function InputSearch({
                                                         {option.stock_total !== undefined && (
                                                             <div className="flex items-center space-x-1">
                                                                 <span className="text-muted-foreground">Stock:</span>
-                                                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${option.stock_total > 10
-                                                                    ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                                                                <span className={`font-mono font-semibold tabular-nums ${option.stock_total > 10
+                                                                    ? 'text-foreground'
                                                                     : option.stock_total > 0
-                                                                        ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
-                                                                        : 'bg-destructive/10 text-destructive'
+                                                                        ? 'text-amber-700 dark:text-amber-400'
+                                                                        : 'text-red-600 dark:text-red-400'
                                                                     }`}>
-                                                                    {option.stock_total > 10 ? '✅' : option.stock_total > 0 ? '⚠️' : '❌'}
                                                                     {option.stock_total}
+                                                                    {option.stock_total <= 0 ? ' (sin stock)' : option.stock_total <= 10 ? ' (poco)' : ''}
                                                                 </span>
                                                             </div>
                                                         )}
@@ -566,9 +572,7 @@ export default function InputSearch({
                                                         : 'bg-muted'
                                                         }`}>
                                                         {selectedIndex === index && (
-                                                            <svg className="w-3 h-3 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                                                            </svg>
+                                                            <Check className="h-3 w-3 text-primary-foreground" />
                                                         )}
                                                     </div>
                                                 </div>

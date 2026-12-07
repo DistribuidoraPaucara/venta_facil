@@ -1,486 +1,422 @@
 /**
- * Page: Cajas/Reportes
+ * Page: Cajas/Reportes — diferencias entre lo esperado y lo contado en los cierres.
+ * Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui.tsx).
  *
- * Panel de reportes y análisis de cajas
- * Responsabilidades:
- * ✅ Reportes de discrepancias
- * ✅ Análisis de ingresos/egresos por período
- * ✅ Comparativas por usuario
- * ✅ Exportación de datos
+ * - Período con fechas (lo filtra el servidor).
+ * - Totales: cierres con diferencia, sobrantes, faltantes, neto y usuario con más diferencias.
+ * - Por usuario: cuántas diferencias tuvo y cuánto sobró/faltó.
+ * - Detalle de cada cierre con diferencia (clic → detalle del cierre) y resumen diario por usuario.
  */
 
-import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import {
-  Download,
-  AlertTriangle,
-  TrendingUp,
-  TrendingDown,
-  BarChart3,
-  Filter,
-} from 'lucide-react';
+import { formatCurrency } from '@/lib/cajas.utils';
+import { cn } from '@/lib/utils';
+import { PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
 import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
-import { Card } from '@/presentation/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/presentation/components/ui/table';
-import { Badge } from '@/presentation/components/ui/badge';
+import { type BreadcrumbItem } from '@/types';
+import { Head, router } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, BarElement } from 'chart.js';
-import { Pie, Bar } from 'react-chartjs-2';
-
-ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, BarElement);
+import { AlertTriangle, ArrowUpRight, ChevronRight, Download, Loader2, Scale, Search, Sigma, User } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 interface Discrepancia {
-  id: number;
-  caja_id: number;
-  usuario: string;
-  fecha: string;
-  monto_apertura: number;
-  monto_cierre: number;
-  diferencia: number;
-  observaciones?: string;
+    id: number;
+    caja_id: number;
+    usuario: string;
+    fecha: string;
+    monto_apertura: number;
+    monto_cierre: number;
+    diferencia: number;
+    observaciones?: string | null;
 }
 
 interface DatosResumen {
-  fecha: string;
-  usuario: string;
-  total_apertura: number;
-  total_ingresos: number;
-  total_egresos: number;
-  diferencia_total: number;
+    fecha: string;
+    usuario: string;
+    total_apertura: number;
+    total_ingresos: number; // Lo contado en los cierres del día (monto_real)
+    total_egresos: number;
+    diferencia_total: number;
 }
 
 interface Props {
-  discrepancias: Discrepancia[];
-  resumen_diario: DatosResumen[];
-  estadisticas: {
-    total_discrepancias: number;
-    discrepancias_positivas: number;
-    discrepancias_negativas: number;
-    diferencia_total: number;
-    promedio_discrepancia: number;
-    usuario_con_mas_discrepancias: string;
-  };
-  fecha_inicio: string;
-  fecha_fin: string;
+    discrepancias: Discrepancia[];
+    resumen_diario: DatosResumen[];
+    estadisticas: {
+        total_discrepancias: number;
+        discrepancias_positivas: number;
+        discrepancias_negativas: number;
+        diferencia_total: number;
+        promedio_discrepancia: number;
+        usuario_con_mas_discrepancias: string;
+    };
+    fecha_inicio: string;
+    fecha_fin: string;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-  {
-    title: 'Admin',
-    href: '/admin/dashboard',
-  },
-  {
-    title: 'Cajas',
-    href: '/cajas',
-  },
-  {
-    title: 'Reportes',
-    href: '/cajas/reportes',
-  },
+    { title: 'Cajas', href: '/cajas' },
+    { title: 'Reportes', href: '/cajas/admin/reportes' },
 ];
 
-export default function Reportes({
-  discrepancias,
-  resumen_diario,
-  estadisticas,
-  fecha_inicio,
-  fecha_fin,
-}: Props) {
-  const [filtroUsuario, setFiltroUsuario] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState('todas');
+const fecha = (iso: string) => format(parseISO(iso), 'dd/MM/yy', { locale: es });
+const conSigno = (n: number) => `${n > 0.005 ? '+' : n < -0.005 ? '−' : ''}${formatCurrency(Math.abs(n))}`;
 
-  const discrepanciasFiltradas = discrepancias.filter(
-    (d) =>
-      (filtroUsuario === '' ||
-        d.usuario.toLowerCase().includes(filtroUsuario.toLowerCase())) &&
-      (filtroTipo === 'todas' ||
-        (filtroTipo === 'positivas' && d.diferencia > 0) ||
-        (filtroTipo === 'negativas' && d.diferencia < 0))
-  );
+function Diferencia({ valor }: { valor: number }) {
+    if (Math.abs(valor) < 0.005) return <span className="text-xs text-muted-foreground">Cuadra</span>;
+    const sobrante = valor > 0;
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums',
+                sobrante ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400',
+            )}
+        >
+            {sobrante ? <ArrowUpRight className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+            {conSigno(valor)}
+            <span className="font-sans font-normal">{sobrante ? 'sobrante' : 'faltante'}</span>
+        </span>
+    );
+}
 
-  const handleExportCSV = () => {
-    // Generar CSV
-    const headers = [
-      'Fecha',
-      'Usuario',
-      'Caja',
-      'Apertura',
-      'Cierre',
-      'Diferencia',
-      'Observaciones',
-    ];
-    const rows = discrepanciasFiltradas.map((d) => [
-      format(parseISO(d.fecha), 'dd/MM/yyyy'),
-      d.usuario,
-      d.caja_id,
-      d.monto_apertura.toFixed(2),
-      d.monto_cierre.toFixed(2),
-      d.diferencia.toFixed(2),
-      d.observaciones || '',
-    ]);
+/** Campo CSV seguro (comas, comillas y saltos de línea) */
+const csv = (v: string | number) => {
+    const s = String(v ?? '');
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map((row) => row.join(',')),
-    ].join('\n');
+type Tipo = 'todas' | 'sobrantes' | 'faltantes';
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `reporte-cajas-${format(new Date(), 'yyyy-MM-dd')}.csv`;
-    link.click();
-  };
+export default function Reportes({ discrepancias, resumen_diario, estadisticas, fecha_inicio, fecha_fin }: Props) {
+    const [busqueda, setBusqueda] = useState('');
+    const [tipo, setTipo] = useState<Tipo>('todas');
+    const [cargando, setCargando] = useState(false);
 
-  return (
-    <AppLayout breadcrumbs={breadcrumbs}>
-      <Head title="Reportes de Cajas" />
+    const cambiarPeriodo = (inicio: string, fin: string) => {
+        if (!inicio || !fin) return;
+        router.get(
+            '/cajas/admin/reportes',
+            { fecha_inicio: inicio, fecha_fin: fin },
+            { preserveScroll: true, onStart: () => setCargando(true), onFinish: () => setCargando(false) },
+        );
+    };
 
-      <div className="py-12">
-        <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-          {/* Header */}
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Reportes de Cajas
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Período: {format(parseISO(fecha_inicio), 'dd MMM yyyy', { locale: es })} -{' '}
-              {format(parseISO(fecha_fin), 'dd MMM yyyy', { locale: es })}
-            </p>
-          </div>
+    // Totales en Bs (las estadísticas del servidor solo traen cantidades y el neto)
+    const sobrante = discrepancias.filter((d) => d.diferencia > 0).reduce((s, d) => s + d.diferencia, 0);
+    const faltante = discrepancias.filter((d) => d.diferencia < 0).reduce((s, d) => s - d.diferencia, 0);
+    const neto = estadisticas.diferencia_total;
 
-          {/* Estadísticas principales */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                    Total Discrepancias
-                  </p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {estadisticas.total_discrepancias}
-                  </p>
-                </div>
-                <AlertTriangle className="h-8 w-8 text-yellow-500" />
-              </div>
-            </Card>
+    // Diferencias por usuario (de más faltante a menos)
+    const porUsuario = useMemo(() => {
+        const mapa = new Map<string, { usuario: string; cantidad: number; sobrante: number; faltante: number }>();
+        for (const d of discrepancias) {
+            const u = mapa.get(d.usuario) ?? { usuario: d.usuario, cantidad: 0, sobrante: 0, faltante: 0 };
+            u.cantidad++;
+            if (d.diferencia > 0) u.sobrante += d.diferencia;
+            else u.faltante -= d.diferencia;
+            mapa.set(d.usuario, u);
+        }
+        return [...mapa.values()].sort((a, b) => b.faltante - a.faltante || b.cantidad - a.cantidad);
+    }, [discrepancias]);
 
-            <Card className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                    Diferencia Total
-                  </p>
-                  <p
-                    className={`text-2xl font-bold ${
-                      estadisticas.diferencia_total > 0
-                        ? 'text-green-600 dark:text-green-400'
-                        : 'text-red-600 dark:text-red-400'
-                    }`}
-                  >
-                    ${Math.abs(estadisticas.diferencia_total).toFixed(2)}
-                  </p>
-                </div>
-                {estadisticas.diferencia_total > 0 ? (
-                  <TrendingUp className="h-8 w-8 text-green-500" />
-                ) : (
-                  <TrendingDown className="h-8 w-8 text-red-500" />
-                )}
-              </div>
-            </Card>
+    const q = busqueda.trim().toLowerCase();
+    const filtradas = discrepancias.filter(
+        (d) =>
+            (!q || d.usuario.toLowerCase().includes(q)) &&
+            (tipo === 'todas' || (tipo === 'sobrantes' && d.diferencia > 0) || (tipo === 'faltantes' && d.diferencia < 0)),
+    );
 
-            <Card className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                    Promedio Discrepancia
-                  </p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                    ${estadisticas.promedio_discrepancia.toFixed(2)}
-                  </p>
-                </div>
-                <BarChart3 className="h-8 w-8 text-blue-500" />
-              </div>
-            </Card>
-          </div>
+    const exportarCSV = () => {
+        const filas = [
+            ['Fecha', 'Usuario', 'Caja', 'Apertura', 'Contado', 'Diferencia', 'Tipo', 'Observaciones'],
+            ...filtradas.map((d) => [
+                format(parseISO(d.fecha), 'dd/MM/yyyy'),
+                d.usuario,
+                d.caja_id,
+                d.monto_apertura.toFixed(2),
+                d.monto_cierre.toFixed(2),
+                d.diferencia.toFixed(2),
+                d.diferencia > 0 ? 'Sobrante' : 'Faltante',
+                d.observaciones || '',
+            ]),
+        ];
+        // BOM para que Excel lea bien los acentos
+        const blob = new Blob(['﻿' + filas.map((f) => f.map(csv).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `diferencias-cajas-${fecha_inicio}-a-${fecha_fin}.csv`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    };
 
-          {/* Gráficos de análisis */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Gráfico: Distribución de discrepancias */}
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                Distribución de Discrepancias
-              </h3>
-              <div className="flex justify-center">
-                <Pie
-                  data={{
-                    labels: ['Positivas (Sobrante)', 'Negativas (Faltante)'],
-                    datasets: [
-                      {
-                        label: 'Discrepancias',
-                        data: [
-                          estadisticas.discrepancias_positivas,
-                          estadisticas.discrepancias_negativas,
-                        ],
-                        backgroundColor: ['#10b981', '#ef4444'],
-                        borderColor: ['#059669', '#dc2626'],
-                        borderWidth: 2,
-                      },
-                    ],
-                  }}
-                  options={{
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    plugins: {
-                      legend: {
-                        position: 'bottom',
-                      },
-                    },
-                  }}
-                  width={200}
-                  height={200}
+    const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
+    const inputDenso =
+        'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+    const segmento = (activo: boolean) =>
+        cn(
+            'flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors',
+            activo ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+        );
+    const total = estadisticas.discrepancias_positivas + estadisticas.discrepancias_negativas;
+    const pctSobrantes = total > 0 ? (estadisticas.discrepancias_positivas / total) * 100 : 0;
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Reportes de Cajas" />
+
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader
+                    title="Reportes de cajas"
+                    description="Diferencias entre lo esperado y lo contado al cerrar caja"
+                    actions={
+                        <>
+                            {cargando && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Cargando" />}
+                            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                Desde
+                                <input type="date" value={fecha_inicio} max={fecha_fin} onChange={(e) => cambiarPeriodo(e.target.value, fecha_fin)} className={inputDenso} />
+                            </label>
+                            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                Hasta
+                                <input type="date" value={fecha_fin} min={fecha_inicio} onChange={(e) => cambiarPeriodo(fecha_inicio, e.target.value)} className={inputDenso} />
+                            </label>
+                            <Button variant="outline" size="sm" onClick={exportarCSV} disabled={filtradas.length === 0}>
+                                <Download className="h-4 w-4" /> CSV
+                            </Button>
+                        </>
+                    }
                 />
-              </div>
-            </Card>
 
-            {/* Gráfico: Comparación Positivas vs Negativas */}
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                Comparativa por Tipo
-              </h3>
-              <Bar
-                data={{
-                  labels: ['Sobrante', 'Faltante'],
-                  datasets: [
-                    {
-                      label: 'Cantidad',
-                      data: [
-                        estadisticas.discrepancias_positivas,
-                        estadisticas.discrepancias_negativas,
-                      ],
-                      backgroundColor: ['#10b981', '#ef4444'],
-                      borderColor: ['#059669', '#dc2626'],
-                      borderWidth: 1,
-                    },
-                  ],
-                }}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: true,
-                  indexAxis: 'x',
-                  plugins: {
-                    legend: {
-                      position: 'bottom',
-                    },
-                  },
-                  scales: {
-                    y: {
-                      beginAtZero: true,
-                    },
-                  },
-                }}
-                height={200}
-              />
-            </Card>
-          </div>
+                {/* Totales del período */}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Cierres con diferencia"
+                        icon={Sigma}
+                        accent="violet"
+                        value={estadisticas.total_discrepancias}
+                        hint={
+                            <span>
+                                <span className="font-mono tabular-nums">{estadisticas.discrepancias_positivas}</span> sobrantes ·{' '}
+                                <span className="font-mono tabular-nums">{estadisticas.discrepancias_negativas}</span> faltantes
+                            </span>
+                        }
+                    />
+                    <StatTile className="md:col-span-1" label="Sobrantes" icon={ArrowUpRight} accent="orange" value={`+${formatCurrency(sobrante)}`} hint="Sobró dinero al contar" />
+                    <StatTile className="md:col-span-1" label="Faltantes" icon={AlertTriangle} accent="red" value={`−${formatCurrency(faltante)}`} hint="Faltó dinero al contar" />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Neto del período"
+                        icon={Scale}
+                        accent={neto < -0.005 ? 'red' : neto > 0.005 ? 'orange' : 'emerald'}
+                        value={conSigno(neto)}
+                        hint={<span className="font-mono tabular-nums">Promedio {conSigno(estadisticas.promedio_discrepancia)}</span>}
+                    />
+                    <StatTile
+                        className="col-span-2 md:col-span-1"
+                        label="Con más diferencias"
+                        icon={User}
+                        value={<span className="block truncate font-sans text-lg">{estadisticas.usuario_con_mas_discrepancias}</span>}
+                        hint={porUsuario[0] ? `${porUsuario[0].cantidad} cierres con diferencia` : 'Sin diferencias'}
+                    />
+                </div>
 
-          {/* Desglose por tipo */}
-          <div className="grid grid-cols-2 gap-4">
-            <Card className="p-4">
-              <p className="text-sm font-medium text-green-600 dark:text-green-400 mb-2">
-                Positivas (Sobrante)
-              </p>
-              <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-                {estadisticas.discrepancias_positivas}
-              </p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-sm font-medium text-red-600 dark:text-red-400 mb-2">
-                Negativas (Faltante)
-              </p>
-              <p className="text-2xl font-bold text-red-600 dark:text-red-400">
-                {estadisticas.discrepancias_negativas}
-              </p>
-            </Card>
-          </div>
-
-          {/* Filtros y acciones */}
-          <Card className="p-4 space-y-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <Filter className="h-4 w-4" />
-                Filtros
-              </h3>
-              <Button
-                onClick={handleExportCSV}
-                variant="outline"
-                size="sm"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Descargar CSV
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Input
-                placeholder="Buscar usuario..."
-                value={filtroUsuario}
-                onChange={(e) => setFiltroUsuario(e.target.value)}
-              />
-
-              <select
-                value={filtroTipo}
-                onChange={(e) => setFiltroTipo(e.target.value)}
-                className="px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="todas">Todas las discrepancias</option>
-                <option value="positivas">Solo positivas (Sobrante)</option>
-                <option value="negativas">Solo negativas (Faltante)</option>
-              </select>
-            </div>
-          </Card>
-
-          {/* Tabla de discrepancias */}
-          <Card>
-            <div className="p-4 border-b dark:border-gray-700">
-              <h3 className="font-semibold text-gray-900 dark:text-white">
-                Discrepancias Registradas ({discrepanciasFiltradas.length})
-              </h3>
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Monto Apertura</TableHead>
-                  <TableHead>Monto Cierre</TableHead>
-                  <TableHead>Diferencia</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Observaciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {discrepanciasFiltradas.length > 0 ? (
-                  discrepanciasFiltradas.map((d) => (
-                    <TableRow key={d.id}>
-                      <TableCell className="font-medium">
-                        {format(parseISO(d.fecha), 'dd MMM yyyy', {
-                          locale: es,
-                        })}
-                      </TableCell>
-                      <TableCell>{d.usuario}</TableCell>
-                      <TableCell>${d.monto_apertura.toFixed(2)}</TableCell>
-                      <TableCell>${d.monto_cierre.toFixed(2)}</TableCell>
-                      <TableCell>
-                        <span
-                          className={`font-semibold ${
-                            d.diferencia > 0
-                              ? 'text-green-600 dark:text-green-400'
-                              : d.diferencia < 0
-                              ? 'text-red-600 dark:text-red-400'
-                              : 'text-gray-600 dark:text-gray-400'
-                          }`}
-                        >
-                          {d.diferencia > 0 ? '+' : ''}${d.diferencia.toFixed(2)}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            d.diferencia > 0 ? 'default' : 'destructive'
-                          }
-                        >
-                          {d.diferencia > 0 ? 'Sobrante' : 'Faltante'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-sm text-gray-600 dark:text-gray-400">
-                        {d.observaciones || '-'}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-4 text-gray-500 dark:text-gray-400">
-                      Sin discrepancias en el período seleccionado
-                    </TableCell>
-                  </TableRow>
+                {/* Por usuario */}
+                {porUsuario.length > 0 && (
+                    <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5">
+                            <h3 className="text-sm font-semibold tracking-tight">Diferencias por usuario</h3>
+                            {/* Proporción sobrantes / faltantes (cantidad de cierres) */}
+                            <div className="flex min-w-[16rem] items-center gap-2 text-[11px] text-muted-foreground">
+                                <span className="font-mono tabular-nums">{estadisticas.discrepancias_positivas} sobr.</span>
+                                <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${Math.round(pctSobrantes)}% sobrantes`}>
+                                    <div className="bg-amber-500" style={{ width: `${pctSobrantes}%` }} />
+                                    <div className="bg-red-500" style={{ width: `${100 - pctSobrantes}%` }} />
+                                </div>
+                                <span className="font-mono tabular-nums">{estadisticas.discrepancias_negativas} falt.</span>
+                            </div>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full border-collapse text-[13px]">
+                                <thead className="border-b bg-muted/40">
+                                    <tr>
+                                        <th className={th}>Usuario</th>
+                                        <th className={cn(th, 'text-right')}>Cierres</th>
+                                        <th className={cn(th, 'text-right')}>Sobrante</th>
+                                        <th className={cn(th, 'text-right')}>Faltante</th>
+                                        <th className={cn(th, 'text-right')}>Neto</th>
+                                        <th className="w-8" />
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {porUsuario.map((u) => {
+                                        const netoU = u.sobrante - u.faltante;
+                                        return (
+                                            <tr
+                                                key={u.usuario}
+                                                className={cn('cursor-pointer transition-colors hover:bg-muted/40', busqueda === u.usuario && 'bg-muted/40')}
+                                                onClick={() => setBusqueda(busqueda === u.usuario ? '' : u.usuario)}
+                                                title="Ver solo los cierres de este usuario"
+                                            >
+                                                <td className="px-3 py-1.5 font-medium whitespace-nowrap">{u.usuario}</td>
+                                                <td className="px-3 py-1.5 text-right font-mono text-xs tabular-nums">{u.cantidad}</td>
+                                                <td className="px-3 py-1.5 text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
+                                                    {u.sobrante > 0 ? `+${formatCurrency(u.sobrante)}` : <span className="text-muted-foreground">—</span>}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right font-mono text-xs text-red-600 tabular-nums dark:text-red-400">
+                                                    {u.faltante > 0 ? `−${formatCurrency(u.faltante)}` : <span className="text-muted-foreground">—</span>}
+                                                </td>
+                                                <td
+                                                    className={cn(
+                                                        'px-3 py-1.5 text-right font-mono text-xs font-semibold tabular-nums',
+                                                        netoU < -0.005 ? 'text-red-600 dark:text-red-400' : netoU > 0.005 ? 'text-amber-600 dark:text-amber-400' : '',
+                                                    )}
+                                                >
+                                                    {conSigno(netoU)}
+                                                </td>
+                                                <td className="px-2 py-1.5 text-muted-foreground">
+                                                    <Search className="h-3.5 w-3.5" />
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 )}
-              </TableBody>
-            </Table>
-          </Card>
 
-          {/* Tabla resumen diario */}
-          <Card>
-            <div className="p-4 border-b dark:border-gray-700">
-              <h3 className="font-semibold text-gray-900 dark:text-white">
-                Resumen Diario por Usuario
-              </h3>
+                {/* Cierres con diferencia */}
+                <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+                        <h3 className="mr-1 text-sm font-semibold tracking-tight">Cierres con diferencia</h3>
+                        <span className="rounded border px-1.5 py-px font-mono text-[11px] text-muted-foreground tabular-nums">{filtradas.length}</span>
+                        <div className="ml-auto flex flex-wrap items-center gap-2">
+                            <div className="flex items-center gap-1 rounded-md bg-muted/50 p-0.5" role="group" aria-label="Tipo de diferencia">
+                                {(
+                                    [
+                                        ['todas', 'Todas'],
+                                        ['sobrantes', 'Sobrantes'],
+                                        ['faltantes', 'Faltantes'],
+                                    ] as const
+                                ).map(([valor, label]) => (
+                                    <button key={valor} type="button" className={segmento(tipo === valor)} onClick={() => setTipo(valor)} aria-pressed={tipo === valor}>
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="relative w-56">
+                                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                                <input
+                                    type="search"
+                                    value={busqueda}
+                                    onChange={(e) => setBusqueda(e.target.value)}
+                                    placeholder="Buscar usuario"
+                                    className={cn(inputDenso, 'w-full pl-8')}
+                                    aria-label="Buscar usuario"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full border-collapse text-[13px]">
+                            <thead className="border-b bg-muted/40">
+                                <tr>
+                                    <th className={th}>Cierre</th>
+                                    <th className={th}>Fecha</th>
+                                    <th className={th}>Usuario</th>
+                                    <th className={cn(th, 'text-right')}>Apertura</th>
+                                    <th className={cn(th, 'text-right')}>Contado</th>
+                                    <th className={th}>Diferencia</th>
+                                    <th className={th}>Observaciones</th>
+                                    <th className="w-8" />
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {filtradas.length > 0 ? (
+                                    filtradas.map((d) => (
+                                        <tr
+                                            key={d.id}
+                                            className="cursor-pointer transition-colors hover:bg-muted/40"
+                                            onClick={() => router.visit(`/cajas/admin/reportes-diarios/${d.id}`)}
+                                            title="Ver el detalle del cierre"
+                                        >
+                                            <td className="px-3 py-1.5 font-mono text-xs font-medium whitespace-nowrap">#{d.id}</td>
+                                            <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap tabular-nums">{fecha(d.fecha)}</td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap">{d.usuario}</td>
+                                            <td className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                                                {formatCurrency(d.monto_apertura)}
+                                            </td>
+                                            <td className="px-3 py-1.5 text-right font-mono text-xs font-semibold whitespace-nowrap tabular-nums">{formatCurrency(d.monto_cierre)}</td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap">
+                                                <Diferencia valor={d.diferencia} />
+                                            </td>
+                                            <td className="max-w-[22rem] truncate px-3 py-1.5 text-xs text-muted-foreground" title={d.observaciones ?? ''}>
+                                                {d.observaciones || '—'}
+                                            </td>
+                                            <td className="px-2 py-1.5 text-muted-foreground">
+                                                <ChevronRight className="h-4 w-4" />
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan={8} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                                            {discrepancias.length === 0 ? 'Todos los cierres del período cuadran' : 'No hay cierres con este filtro'}
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {/* Resumen diario por usuario */}
+                <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                    <div className="flex items-center gap-2 border-b px-4 py-2.5">
+                        <h3 className="text-sm font-semibold tracking-tight">Resumen diario por usuario</h3>
+                        <span className="rounded border px-1.5 py-px font-mono text-[11px] text-muted-foreground tabular-nums">{resumen_diario.length}</span>
+                    </div>
+                    <div className="max-h-[28rem] overflow-auto">
+                        <table className="min-w-full border-collapse text-[13px]">
+                            <thead className="sticky top-0 border-b bg-muted">
+                                <tr>
+                                    <th className={th}>Fecha</th>
+                                    <th className={th}>Usuario</th>
+                                    <th className={cn(th, 'text-right')}>Apertura</th>
+                                    <th className={cn(th, 'text-right')}>Contado</th>
+                                    <th className={th}>Diferencia</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {resumen_diario.length > 0 ? (
+                                    resumen_diario.map((r) => (
+                                        <tr key={`${r.fecha}-${r.usuario}`} className="hover:bg-muted/40">
+                                            <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap tabular-nums">{fecha(r.fecha)}</td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap">{r.usuario}</td>
+                                            <td className="px-3 py-1.5 text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                                                {formatCurrency(r.total_apertura)}
+                                            </td>
+                                            <td className="px-3 py-1.5 text-right font-mono text-xs font-semibold whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
+                                                {formatCurrency(r.total_ingresos)}
+                                            </td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap">
+                                                <Diferencia valor={r.diferencia_total} />
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan={5} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                                            Sin cierres en el período
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Apertura</TableHead>
-                  <TableHead>Ingresos</TableHead>
-                  <TableHead>Egresos</TableHead>
-                  <TableHead>Diferencia</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {resumen_diario.length > 0 ? (
-                  resumen_diario.map((r, idx) => (
-                    <TableRow key={idx}>
-                      <TableCell className="font-medium">
-                        {format(parseISO(r.fecha), 'dd MMM yyyy', {
-                          locale: es,
-                        })}
-                      </TableCell>
-                      <TableCell>{r.usuario}</TableCell>
-                      <TableCell>${r.total_apertura.toFixed(2)}</TableCell>
-                      <TableCell className="text-green-600 dark:text-green-400">
-                        ${r.total_ingresos.toFixed(2)}
-                      </TableCell>
-                      <TableCell className="text-red-600 dark:text-red-400">
-                        ${Math.abs(r.total_egresos).toFixed(2)}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`font-semibold ${
-                            r.diferencia_total > 0
-                              ? 'text-green-600 dark:text-green-400'
-                              : r.diferencia_total < 0
-                              ? 'text-red-600 dark:text-red-400'
-                              : 'text-gray-600 dark:text-gray-400'
-                          }`}
-                        >
-                          ${r.diferencia_total.toFixed(2)}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-4 text-gray-500 dark:text-gray-400">
-                      Sin datos en el período seleccionado
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  );
+        </AppLayout>
+    );
 }

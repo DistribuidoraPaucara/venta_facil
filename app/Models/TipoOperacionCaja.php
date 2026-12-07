@@ -33,7 +33,19 @@ class TipoOperacionCaja extends Model
         return $this->hasMany(MovimientoCaja::class, 'tipo_operacion_id');
     }
 
+    /** Tipos que genera el sistema y no se registran a mano como egreso */
+    public const NO_REGISTRABLES_COMO_EGRESO = ['VUELTO'];
+
     // Scopes
+
+    /** Tipos de salida que se pueden elegir al registrar un egreso a mano */
+    public function scopeParaEgresos($query)
+    {
+        return $query->where('activo', true)
+            ->where('direccion', 'SALIDA')
+            ->whereNotIn('codigo', self::NO_REGISTRABLES_COMO_EGRESO);
+    }
+
     public function scopeSearchByName($query, $search)
     {
         return $query->where(function ($q) use ($search) {

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/app/egresos'
  */
 const storeade30ad2141819bb3cf2a7d3b15c5950 = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ storeade30ad2141819bb3cf2a7d3b15c5950.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/app/egresos'
  */
 storeade30ad2141819bb3cf2a7d3b15c5950.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ storeade30ad2141819bb3cf2a7d3b15c5950.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/app/egresos'
  */
 storeade30ad2141819bb3cf2a7d3b15c5950.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ storeade30ad2141819bb3cf2a7d3b15c5950.post = (options?: RouteQueryOptions): Rout
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/app/egresos'
  */
     const storeade30ad2141819bb3cf2a7d3b15c5950Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ storeade30ad2141819bb3cf2a7d3b15c5950.post = (options?: RouteQueryOptions): Rout
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/app/egresos'
  */
         storeade30ad2141819bb3cf2a7d3b15c5950Form.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +56,7 @@ storeade30ad2141819bb3cf2a7d3b15c5950.post = (options?: RouteQueryOptions): Rout
     storeade30ad2141819bb3cf2a7d3b15c5950.form = storeade30ad2141819bb3cf2a7d3b15c5950Form
     /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/egresos'
  */
 const storeaa2be51e4ed52f1b34378d5d9088625b = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -71,7 +71,7 @@ storeaa2be51e4ed52f1b34378d5d9088625b.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/egresos'
  */
 storeaa2be51e4ed52f1b34378d5d9088625b.url = (options?: RouteQueryOptions) => {
@@ -80,7 +80,7 @@ storeaa2be51e4ed52f1b34378d5d9088625b.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/egresos'
  */
 storeaa2be51e4ed52f1b34378d5d9088625b.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -90,7 +90,7 @@ storeaa2be51e4ed52f1b34378d5d9088625b.post = (options?: RouteQueryOptions): Rout
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/egresos'
  */
     const storeaa2be51e4ed52f1b34378d5d9088625bForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -100,7 +100,7 @@ storeaa2be51e4ed52f1b34378d5d9088625b.post = (options?: RouteQueryOptions): Rout
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::store
- * @see app/Http/Controllers/Api/EgresosController.php:149
+ * @see app/Http/Controllers/Api/EgresosController.php:151
  * @route '/api/egresos'
  */
         storeaa2be51e4ed52f1b34378d5d9088625bForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -117,7 +117,7 @@ export const store = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::indexApp
- * @see app/Http/Controllers/Api/EgresosController.php:48
+ * @see app/Http/Controllers/Api/EgresosController.php:50
  * @route '/api/app/egresos'
  */
 export const indexApp = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -132,7 +132,7 @@ indexApp.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::indexApp
- * @see app/Http/Controllers/Api/EgresosController.php:48
+ * @see app/Http/Controllers/Api/EgresosController.php:50
  * @route '/api/app/egresos'
  */
 indexApp.url = (options?: RouteQueryOptions) => {
@@ -141,7 +141,7 @@ indexApp.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::indexApp
- * @see app/Http/Controllers/Api/EgresosController.php:48
+ * @see app/Http/Controllers/Api/EgresosController.php:50
  * @route '/api/app/egresos'
  */
 indexApp.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -150,7 +150,7 @@ indexApp.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Api\EgresosController::indexApp
- * @see app/Http/Controllers/Api/EgresosController.php:48
+ * @see app/Http/Controllers/Api/EgresosController.php:50
  * @route '/api/app/egresos'
  */
 indexApp.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -160,7 +160,7 @@ indexApp.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::indexApp
- * @see app/Http/Controllers/Api/EgresosController.php:48
+ * @see app/Http/Controllers/Api/EgresosController.php:50
  * @route '/api/app/egresos'
  */
     const indexAppForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -170,7 +170,7 @@ indexApp.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::indexApp
- * @see app/Http/Controllers/Api/EgresosController.php:48
+ * @see app/Http/Controllers/Api/EgresosController.php:50
  * @route '/api/app/egresos'
  */
         indexAppForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -179,7 +179,7 @@ indexApp.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Api\EgresosController::indexApp
- * @see app/Http/Controllers/Api/EgresosController.php:48
+ * @see app/Http/Controllers/Api/EgresosController.php:50
  * @route '/api/app/egresos'
  */
         indexAppForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -195,7 +195,7 @@ indexApp.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     indexApp.form = indexAppForm
 /**
 * @see \App\Http\Controllers\Api\EgresosController::showApp
- * @see app/Http/Controllers/Api/EgresosController.php:90
+ * @see app/Http/Controllers/Api/EgresosController.php:92
  * @route '/api/app/egresos/{egreso}'
  */
 export const showApp = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -210,7 +210,7 @@ showApp.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::showApp
- * @see app/Http/Controllers/Api/EgresosController.php:90
+ * @see app/Http/Controllers/Api/EgresosController.php:92
  * @route '/api/app/egresos/{egreso}'
  */
 showApp.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -243,7 +243,7 @@ showApp.url = (args: { egreso: number | { id: number } } | [egreso: number | { i
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::showApp
- * @see app/Http/Controllers/Api/EgresosController.php:90
+ * @see app/Http/Controllers/Api/EgresosController.php:92
  * @route '/api/app/egresos/{egreso}'
  */
 showApp.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -252,7 +252,7 @@ showApp.get = (args: { egreso: number | { id: number } } | [egreso: number | { i
 })
 /**
 * @see \App\Http\Controllers\Api\EgresosController::showApp
- * @see app/Http/Controllers/Api/EgresosController.php:90
+ * @see app/Http/Controllers/Api/EgresosController.php:92
  * @route '/api/app/egresos/{egreso}'
  */
 showApp.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -262,7 +262,7 @@ showApp.head = (args: { egreso: number | { id: number } } | [egreso: number | { 
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::showApp
- * @see app/Http/Controllers/Api/EgresosController.php:90
+ * @see app/Http/Controllers/Api/EgresosController.php:92
  * @route '/api/app/egresos/{egreso}'
  */
     const showAppForm = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -272,7 +272,7 @@ showApp.head = (args: { egreso: number | { id: number } } | [egreso: number | { 
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::showApp
- * @see app/Http/Controllers/Api/EgresosController.php:90
+ * @see app/Http/Controllers/Api/EgresosController.php:92
  * @route '/api/app/egresos/{egreso}'
  */
         showAppForm.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -281,7 +281,7 @@ showApp.head = (args: { egreso: number | { id: number } } | [egreso: number | { 
         })
             /**
 * @see \App\Http\Controllers\Api\EgresosController::showApp
- * @see app/Http/Controllers/Api/EgresosController.php:90
+ * @see app/Http/Controllers/Api/EgresosController.php:92
  * @route '/api/app/egresos/{egreso}'
  */
         showAppForm.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -297,7 +297,7 @@ showApp.head = (args: { egreso: number | { id: number } } | [egreso: number | { 
     showApp.form = showAppForm
 /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/app/egresos/{egreso}/anular'
  */
 const anularf1ab4bb2dbae01f62e211df99741c163 = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -312,7 +312,7 @@ anularf1ab4bb2dbae01f62e211df99741c163.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/app/egresos/{egreso}/anular'
  */
 anularf1ab4bb2dbae01f62e211df99741c163.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -345,7 +345,7 @@ anularf1ab4bb2dbae01f62e211df99741c163.url = (args: { egreso: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/app/egresos/{egreso}/anular'
  */
 anularf1ab4bb2dbae01f62e211df99741c163.post = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -355,7 +355,7 @@ anularf1ab4bb2dbae01f62e211df99741c163.post = (args: { egreso: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/app/egresos/{egreso}/anular'
  */
     const anularf1ab4bb2dbae01f62e211df99741c163Form = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -365,7 +365,7 @@ anularf1ab4bb2dbae01f62e211df99741c163.post = (args: { egreso: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/app/egresos/{egreso}/anular'
  */
         anularf1ab4bb2dbae01f62e211df99741c163Form.post = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -376,7 +376,7 @@ anularf1ab4bb2dbae01f62e211df99741c163.post = (args: { egreso: number | { id: nu
     anularf1ab4bb2dbae01f62e211df99741c163.form = anularf1ab4bb2dbae01f62e211df99741c163Form
     /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/egresos/{egreso}/anular'
  */
 const anular7a3a7715a7b70cf03d1172aff9433328 = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -391,7 +391,7 @@ anular7a3a7715a7b70cf03d1172aff9433328.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/egresos/{egreso}/anular'
  */
 anular7a3a7715a7b70cf03d1172aff9433328.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -424,7 +424,7 @@ anular7a3a7715a7b70cf03d1172aff9433328.url = (args: { egreso: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/egresos/{egreso}/anular'
  */
 anular7a3a7715a7b70cf03d1172aff9433328.post = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -434,7 +434,7 @@ anular7a3a7715a7b70cf03d1172aff9433328.post = (args: { egreso: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/egresos/{egreso}/anular'
  */
     const anular7a3a7715a7b70cf03d1172aff9433328Form = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -444,7 +444,7 @@ anular7a3a7715a7b70cf03d1172aff9433328.post = (args: { egreso: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::anular
- * @see app/Http/Controllers/Api/EgresosController.php:374
+ * @see app/Http/Controllers/Api/EgresosController.php:415
  * @route '/api/egresos/{egreso}/anular'
  */
         anular7a3a7715a7b70cf03d1172aff9433328Form.post = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -461,7 +461,7 @@ export const anular = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::index
- * @see app/Http/Controllers/Api/EgresosController.php:24
+ * @see app/Http/Controllers/Api/EgresosController.php:26
  * @route '/api/egresos'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -476,7 +476,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::index
- * @see app/Http/Controllers/Api/EgresosController.php:24
+ * @see app/Http/Controllers/Api/EgresosController.php:26
  * @route '/api/egresos'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -485,7 +485,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::index
- * @see app/Http/Controllers/Api/EgresosController.php:24
+ * @see app/Http/Controllers/Api/EgresosController.php:26
  * @route '/api/egresos'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -494,7 +494,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Api\EgresosController::index
- * @see app/Http/Controllers/Api/EgresosController.php:24
+ * @see app/Http/Controllers/Api/EgresosController.php:26
  * @route '/api/egresos'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -504,7 +504,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::index
- * @see app/Http/Controllers/Api/EgresosController.php:24
+ * @see app/Http/Controllers/Api/EgresosController.php:26
  * @route '/api/egresos'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -514,7 +514,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::index
- * @see app/Http/Controllers/Api/EgresosController.php:24
+ * @see app/Http/Controllers/Api/EgresosController.php:26
  * @route '/api/egresos'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -523,7 +523,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Api\EgresosController::index
- * @see app/Http/Controllers/Api/EgresosController.php:24
+ * @see app/Http/Controllers/Api/EgresosController.php:26
  * @route '/api/egresos'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -539,7 +539,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Api\EgresosController::show
- * @see app/Http/Controllers/Api/EgresosController.php:355
+ * @see app/Http/Controllers/Api/EgresosController.php:396
  * @route '/api/egresos/{egreso}'
  */
 export const show = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -554,7 +554,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::show
- * @see app/Http/Controllers/Api/EgresosController.php:355
+ * @see app/Http/Controllers/Api/EgresosController.php:396
  * @route '/api/egresos/{egreso}'
  */
 show.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -587,7 +587,7 @@ show.url = (args: { egreso: number | { id: number } } | [egreso: number | { id: 
 
 /**
 * @see \App\Http\Controllers\Api\EgresosController::show
- * @see app/Http/Controllers/Api/EgresosController.php:355
+ * @see app/Http/Controllers/Api/EgresosController.php:396
  * @route '/api/egresos/{egreso}'
  */
 show.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -596,7 +596,7 @@ show.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: 
 })
 /**
 * @see \App\Http\Controllers\Api\EgresosController::show
- * @see app/Http/Controllers/Api/EgresosController.php:355
+ * @see app/Http/Controllers/Api/EgresosController.php:396
  * @route '/api/egresos/{egreso}'
  */
 show.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -606,7 +606,7 @@ show.head = (args: { egreso: number | { id: number } } | [egreso: number | { id:
 
     /**
 * @see \App\Http\Controllers\Api\EgresosController::show
- * @see app/Http/Controllers/Api/EgresosController.php:355
+ * @see app/Http/Controllers/Api/EgresosController.php:396
  * @route '/api/egresos/{egreso}'
  */
     const showForm = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -616,7 +616,7 @@ show.head = (args: { egreso: number | { id: number } } | [egreso: number | { id:
 
             /**
 * @see \App\Http\Controllers\Api\EgresosController::show
- * @see app/Http/Controllers/Api/EgresosController.php:355
+ * @see app/Http/Controllers/Api/EgresosController.php:396
  * @route '/api/egresos/{egreso}'
  */
         showForm.get = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -625,7 +625,7 @@ show.head = (args: { egreso: number | { id: number } } | [egreso: number | { id:
         })
             /**
 * @see \App\Http\Controllers\Api\EgresosController::show
- * @see app/Http/Controllers/Api/EgresosController.php:355
+ * @see app/Http/Controllers/Api/EgresosController.php:396
  * @route '/api/egresos/{egreso}'
  */
         showForm.head = (args: { egreso: number | { id: number } } | [egreso: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

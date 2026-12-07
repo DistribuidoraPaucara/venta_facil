@@ -198,20 +198,6 @@ class CajaController extends Controller
                 ];
             });
 
-        // ✅ Obtener tipos de operación clasificados (ENTRADA/SALIDA/AJUSTE)
-        $tiposOperacionClasificados = TipoOperacionCaja::obtenerTiposClasificados();
-
-        // Para compatibilidad: mantener array plano de todos los tipos
-        $tiposOperacion = [];
-        foreach ($tiposOperacionClasificados as $direccion => $tipos) {
-            foreach ($tipos as $tipo) {
-                $tiposOperacion[] = $tipo;
-            }
-        }
-
-        // ✅ NUEVO: Obtener tipos de pago disponibles
-        $tiposPago = \App\Models\TipoPago::all(['id', 'codigo', 'nombre']);
-
         // ✅ REFACTORIZADO: Simplificado - Solo enviar datos esenciales al frontend
         $datosResumen = null;
 
@@ -428,9 +414,6 @@ class CajaController extends Controller
                 'desde' => $historialDesde?->toDateString(),
                 'hasta' => $historialHasta?->toDateString(),
             ],
-            'tiposOperacion'            => $tiposOperacion,
-            'tiposOperacionClasificados' => $tiposOperacionClasificados,
-            'tiposPago'                 => $tiposPago,
             'usuarioDestino'            => $usuarioDestino,
             'datosResumen'              => $datosResumen,  // ✅ Datos simplificados de caja
             // ✅ NUEVO: Propiedades desanidadas de datosResumen para compatibilidad con frontend
@@ -671,6 +654,17 @@ class CajaController extends Controller
 
             // Calcular diferencia
             $diferencia = $request->monto_real - $montoEsperado;
+
+            // Una diferencia grande (más de Bs 50 o del 10% del esperado) suele ser un error al escribir
+            // el monto: no se acepta sin una explicación en observaciones
+            if (abs($diferencia) > max(50, abs($montoEsperado) * 0.1) && trim((string) $request->observaciones) === '') {
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'La diferencia de Bs ' . number_format($diferencia, 2, ',', '.') . ' es muy grande. Revisa el monto contado o explica el motivo en Observaciones.',
+                ], 422);
+            }
 
             // ✅ NUEVO (2026-10-29): Dejar registrado el conteo por medio de pago junto a las observaciones
             $observaciones = $request->observaciones;
@@ -1006,48 +1000,13 @@ class CajaController extends Controller
      */
     public function dashboard(Request $request)
     {
-        // ✅ NUEVO (2026-07-22): Filtro por estado de caja
-        $filtroEstado = $request->query('estado', 'abierta'); // Por defecto: abierta
-
-        // ✅ MODIFICADO: Filtrar aperturas por empresa del usuario autenticado
         $empresaId = Auth::user()->empresa_id;
 
-        // Obtener aperturas según filtro
-        if ($filtroEstado === 'cerrada') {
-            // Aperturas CON cierre (cajas cerradas)
-            $aperturasColleccion = AperturaCaja::with(['cierre.estadoCierre', 'caja.usuario'])
-                ->whereHas('cierre') // Solo aperturas CON cierre (cerradas)
-                ->whereHas('caja.usuario', function($query) use ($empresaId) {
-                    $query->where('empresa_id', $empresaId);
-                })
-                ->orderBy('fecha', 'desc')
-                ->get()
-                ->groupBy('caja_id')
-                ->map(fn($grupo) => $grupo->first()); // Tomar la más reciente por caja
-        } else {
-            // Aperturas SIN cierre (cajas abiertas) - DEFAULT
-            $aperturasColleccion = AperturaCaja::with(['cierre.estadoCierre', 'caja.usuario'])
-                ->whereDoesntHave('cierre') // Solo aperturas SIN cierre (abiertas)
-                ->whereHas('caja.usuario', function($query) use ($empresaId) {
-                    $query->where('empresa_id', $empresaId);
-                })
-                ->orderBy('fecha', 'desc')
-                ->get()
-                ->groupBy('caja_id')
-                ->map(fn($grupo) => $grupo->first()); // Tomar la más reciente por caja
-        }
-
-        // ✅ NUEVO (2026-08-07): Obtener TODAS las cajas, no solo las que tienen aperturas
-        // ✅ MODIFICADO: Filtrar cajas por empresa del usuario autenticado
-        // Esto permite que el admin vea cajas sin aperturas también
-        $empresaId = Auth::user()->empresa_id;
+        // Todas las cajas de la empresa (también las que no tienen aperturas)
         $cajas = Caja::whereHas('usuario', function($query) use ($empresaId) {
             $query->where('empresa_id', $empresaId);
         })->with(['usuario'])
             ->get();
-
-        // Obtener IDs de cajas según filtro (para compatibilidad con cajas_abiertas)
-        $cajaIds = $aperturasColleccion->pluck('caja_id')->toArray();
 
         // ✅ NUEVO (2026-08-07): Obtener aperturas para la tabla del Dashboard
         // ✅ MODIFICADO: Filtrar por empresa del usuario autenticado
@@ -1079,26 +1038,11 @@ class CajaController extends Controller
         // ✅ Fusionar ambas colecciones para la tabla
         $aperturasParaTabla = $aperturasAbriertasAntiguos->concat($aperturasCerradasHoy);
 
-        // ✅ Para mantener compatibilidad con filtros existentes, también fusionar con colección original
-        // ✅ MODIFICADO: Filtrar por empresa del usuario autenticado
-        $aperturasDiarias = AperturaCaja::with(['cierre.estadoCierre'])
-            ->whereHas('caja.usuario', function($query) use ($empresaId) {
-                $query->where('empresa_id', $empresaId);
-            })
-            ->whereDate('fecha', today())
-            ->get();
-
-        // ✅ Fusionar aperturas (mantener compatibilidad)
-        $aperturasColleccion = $aperturasColleccion->union($aperturasDiarias)->unique('id');
-
         // ✅ OPTIMIZACIÓN: calcular cada apertura una sola vez (antes se recalculaba en 3 bucles)
         $datosCache = [];
         $calcularDatosCache = function ($apertura) use (&$datosCache) {
             return $datosCache[$apertura->id] ??= $this->cierreCajaService->calcularDatos($apertura);
         };
-
-        // ✅ NUEVO (2026-07-22): Métricas solo de cajas abiertas
-        $cajas_abiertas = $cajas->count(); // Ya solo tiene cajas abiertas
 
         // ✅ NUEVO: Obtener información de cierres pendientes por usuario
         // ✅ MODIFICADO: Filtrar por empresa del usuario autenticado
@@ -1148,50 +1092,18 @@ class CajaController extends Controller
                     'diferencia'   => $apertura->cierre->diferencia,
                     'fecha_cierre' => $apertura->cierre->fecha,
                     'estado'       => $apertura->cierre->estadoCierre?->nombre,
+                    'estado_codigo' => $apertura->cierre->estadoCierre?->codigo,
                     'created_at'   => $apertura->cierre->created_at,
                 ] : null,
             ];
         });
-
-        // ✅ NUEVO (2026-08-07): Usar CierreCajaService para calcular ingresos/egresos (IGUAL que endpoint cajas/user/{userId})
-        // ✅ CORREGIDO (2026-08-08): Evitar doble-conteo de trasferencias entre turnos
-        $aperturasAbiertas = $aperturasColleccion->filter(fn($a) => !$a->cierre);
-
-        $totalIngresos = (float) 0;
-        $totalEgresos = (float) 0;
-        $montosApertura = (float) 0;
-
-        // ✅ NUEVO: Obtener PRIMERA apertura abierta para evitar doble-conteo
-        $primeraAperturaAbierta = $aperturasAbiertas
-            ->sortBy('fecha')
-            ->first();
-
-        foreach ($aperturasAbiertas as $apertura) {
-            // Usar el mismo servicio que en index() para consistencia
-            $datosCalculados = $calcularDatosCache($apertura);
-
-            $ingresosApertura = (float) ($datosCalculados['totalIngresos'] ?? 0);
-            $egresosApertura = (float) ($datosCalculados['totalEgresos'] ?? 0);
-
-            // ✅ CORREGIDO: Solo contar monto_apertura de la PRIMERA apertura
-            if ($apertura->id === $primeraAperturaAbierta?->id) {
-                $montosApertura += (float) $apertura->monto_apertura;
-            }
-
-            // Sumar ingresos y egresos de TODAS las aperturas
-            $totalIngresos += $ingresosApertura;
-            $totalEgresos += $egresosApertura;
-        }
-
-        $efectivoEsperado = $montosApertura + $totalIngresos - $totalEgresos;
 
         // ✅ NUEVO (2026-08-07): Calcular RESUMEN DIARIO consolidado
         // ✅ CORREGIDO (2026-08-08): Evitar doble-conteo de trasferencias entre turnos
         // CONSIDERA:
         // - Cajas ABIERTAS (sin cierre) hace días + hoy
         // - Cajas CERRADAS hoy (con cierre, fecha = hoy)
-        // IMPORTANTE: Solo contar monto_apertura de la PRIMERA apertura del día
-        // Las aperturas posteriores usan dinero del turno anterior (ya contado como ingreso)
+        // IMPORTANTE: monto_apertura solo del primer turno de cada caja (ver abajo)
         $resumenDiarioTotal = [
             'total_montos_apertura' => (float) 0,
             'total_ingresos'        => (float) 0,
@@ -1202,21 +1114,21 @@ class CajaController extends Controller
             'turnos_cerrados'       => 0,
         ];
 
-        // ✅ NUEVO: Obtener PRIMERA apertura del día para evitar doble-conteo
-        $primeraAperturaDelDia = $aperturasParaTabla
+        // Monto de apertura: el del PRIMER turno de cada caja (los turnos siguientes de esa misma caja
+        // arrancan con el dinero del turno anterior, ya contado). Cajas distintas suman cada una su apertura.
+        $primerTurnoPorCaja = $aperturasParaTabla
             ->sortBy('fecha')
-            ->first();
-        $primerMontoDia = $primeraAperturaDelDia ? (float) $primeraAperturaDelDia->monto_apertura : 0;
+            ->groupBy('caja_id')
+            ->map(fn ($turnos) => $turnos->first()->id)
+            ->flip();
 
         foreach ($aperturasParaTabla as $apertura) {
             $datosCalculados = $calcularDatosCache($apertura);
             $ingresosApertura = (float) ($datosCalculados['totalIngresos'] ?? 0);
             $egresosApertura = (float) ($datosCalculados['totalEgresos'] ?? 0);
 
-            // ✅ CORREGIDO: Solo contar monto_apertura de la PRIMERA apertura
-            // Las aperturas posteriores no se cuentan porque su monto viene del turno anterior
-            if ($apertura->id === $primeraAperturaDelDia?->id) {
-                $resumenDiarioTotal['total_montos_apertura'] += $primerMontoDia;
+            if ($primerTurnoPorCaja->has($apertura->id)) {
+                $resumenDiarioTotal['total_montos_apertura'] += (float) $apertura->monto_apertura;
             }
 
             // Sumar ingresos y egresos de TODOS los turnos
@@ -1236,22 +1148,9 @@ class CajaController extends Controller
             $resumenDiarioTotal['total_ingresos'] -
             $resumenDiarioTotal['total_egresos'];
 
-        $metricas = [
-            'total_cajas'            => $cajas->count(),
-            'cajas_abiertas'         => $cajas_abiertas,
-            'total_ingresos'         => $totalIngresos,
-            'total_egresos'          => $totalEgresos,
-            'efectivo_esperado'      => $efectivoEsperado,
-            'montos_apertura'        => $montosApertura,
-            'diferencias_detectadas' => CierreCaja::whereDate('fecha', today())
-                ->where('diferencia', '!=', 0)
-                ->count(),
-        ];
-
         return Inertia::render('Cajas/Dashboard', [
             'cajas'                 => $cajasEnriquecidas->values(),
             'aperturas_hoy'         => $aperturas_hoy->values(), // ✅ Convertir Collection a array
-            'metricas'              => $metricas,
             'resumen_diario_total'  => $resumenDiarioTotal, // ✅ NUEVO (2026-08-07): Consolidado de todos los turnos
         ]);
     }
@@ -1315,11 +1214,19 @@ class CajaController extends Controller
     {
         $fecha_inicio = $request->get('fecha_inicio', today()->subDays(30)->toDateString());
         $fecha_fin    = $request->get('fecha_fin', today()->toDateString());
+        $empresaId    = Auth::user()->empresa_id;
 
-        // Obtener discrepancias en el período
-        $discrepancias = CierreCaja::whereBetween('fecha', [$fecha_inicio, $fecha_fin])
+        // Cierres del período de la empresa (fecha_fin incluye todo ese día)
+        $cierresPeriodo = fn () => CierreCaja::whereBetween('fecha', [
+                \Carbon\Carbon::parse($fecha_inicio)->startOfDay(),
+                \Carbon\Carbon::parse($fecha_fin)->endOfDay(),
+            ])
+            ->whereHas('usuario', fn ($q) => $q->where('empresa_id', $empresaId));
+
+        // Discrepancias en el período (montos como número: los decimal llegan como texto al frontend)
+        $discrepancias = $cierresPeriodo()
             ->with(['apertura.usuario', 'apertura.caja'])
-            ->where('diferencia', '!=', 0)
+            ->whereRaw('ABS(diferencia) >= 0.005')
             ->orderBy('fecha', 'desc')
             ->get()
             ->map(function ($cierre) {
@@ -1328,16 +1235,17 @@ class CajaController extends Controller
                     'caja_id'        => $cierre->apertura->caja_id,
                     'usuario'        => $cierre->apertura->usuario->name,
                     'fecha'          => $cierre->fecha,
-                    'monto_apertura' => $cierre->apertura->monto_apertura,
-                    'monto_cierre'   => $cierre->monto_real,
-                    'diferencia'     => $cierre->diferencia,
+                    'monto_apertura' => (float) $cierre->apertura->monto_apertura,
+                    'monto_cierre'   => (float) $cierre->monto_real,
+                    'diferencia'     => (float) $cierre->diferencia,
                     'observaciones'  => $cierre->observaciones,
                 ];
             });
 
         // Resumen diario por usuario
-        $resumen_diario = CierreCaja::whereBetween('fecha', [$fecha_inicio, $fecha_fin])
+        $resumen_diario = $cierresPeriodo()
             ->with(['apertura.usuario'])
+            ->orderBy('fecha', 'desc')
             ->get()
             ->groupBy(function ($item) {
                 return $item->apertura->usuario->id . '-' . $item->fecha->format('Y-m-d');
@@ -1347,24 +1255,22 @@ class CajaController extends Controller
                 return [
                     'fecha'            => $primer->fecha->format('Y-m-d'),
                     'usuario'          => $primer->apertura->usuario->name,
-                    'total_apertura'   => $grupo->sum('apertura.monto_apertura'),
-                    'total_ingresos'   => $grupo->sum('monto_real'),
-                    'total_egresos'    => 0,
-                    'diferencia_total' => $grupo->sum('diferencia'),
+                    'total_apertura'   => (float) $grupo->sum(fn ($c) => (float) $c->apertura->monto_apertura),
+                    'total_ingresos'   => (float) $grupo->sum(fn ($c) => (float) $c->monto_real),
+                    'total_egresos'    => 0.0,
+                    'diferencia_total' => (float) $grupo->sum(fn ($c) => (float) $c->diferencia),
                 ];
             });
+
+        $porUsuario = $discrepancias->countBy('usuario')->sortDesc();
 
         $estadisticas = [
             'total_discrepancias'           => $discrepancias->count(),
             'discrepancias_positivas'       => $discrepancias->filter(fn($d) => $d['diferencia'] > 0)->count(),
             'discrepancias_negativas'       => $discrepancias->filter(fn($d) => $d['diferencia'] < 0)->count(),
-            'diferencia_total'              => $discrepancias->sum('diferencia'),
-            'promedio_discrepancia'         => $discrepancias->count() > 0 ? $discrepancias->sum('diferencia') / $discrepancias->count() : 0,
-            'usuario_con_mas_discrepancias' => $discrepancias->groupBy('usuario')
-                ->map(fn($g) => $g->count())
-                ->max() ? key($discrepancias->groupBy('usuario')
-                    ->map(fn($g) => $g->count())
-                    ->toArray()) : 'N/A',
+            'diferencia_total'              => (float) $discrepancias->sum('diferencia'),
+            'promedio_discrepancia'         => $discrepancias->count() > 0 ? (float) $discrepancias->avg('diferencia') : 0.0,
+            'usuario_con_mas_discrepancias' => $porUsuario->keys()->first() ?? 'N/A',
         ];
 
         return Inertia::render('Cajas/Reportes', [
@@ -1858,294 +1764,6 @@ class CajaController extends Controller
     }
 
     /**
-     * Registrar movimiento genérico de caja
-     * Soporta GASTOS, COMPRA, AJUSTE y otros tipos
-     */
-    public function registrarMovimiento(Request $request)
-    {
-        $request->validate([
-            'tipo_operacion_id' => 'required|exists:tipo_operacion_caja,id',
-            'tipo_pago_id'      => 'nullable|exists:tipos_pago,id',
-            'monto'             => 'required|numeric|min:0.01',
-            'numero_documento'  => 'nullable|string|max:50',
-            'categoria'         => 'nullable|in:TRANSPORTE,LIMPIEZA,MANTENIMIENTO,SERVICIOS,VARIOS,SUELDO,BONO,COMISIÓN,LIQUIDACIÓN,ADELANTO,PRÉSTAMO,OTROS',
-            'observaciones'     => 'nullable|string|max:500',
-            'comprobante'       => 'nullable|file|mimes:jpeg,png,webp,pdf|max:10240', // 10MB
-        ]);
-
-        try {
-            DB::beginTransaction();
-
-            $user = Auth::user();
-
-            // Verificar que hay caja abierta
-            $cajaAbierta = AperturaCaja::where('user_id', $user->id)
-                ->whereDoesntHave('cierre')
-                ->latest('fecha')
-                ->first();
-
-            if (! $cajaAbierta) {
-                return back()->withErrors([
-                    'caja' => 'Debe tener una caja abierta para registrar movimientos',
-                ]);
-            }
-
-            $tipoOperacion = TipoOperacionCaja::findOrFail($request->tipo_operacion_id);
-
-            // ✅ Determinar el signo del monto según la DIRECCIÓN del tipo de operación
-            // ENTRADA = ingreso (positivo) | SALIDA/AJUSTE = egreso (negativo)
-            $monto = $request->monto;
-            if ($tipoOperacion->direccion === 'SALIDA') {
-                $monto = -abs($monto); // Egresos son negativos
-            } else {
-                $monto = abs($monto); // Ingresos (ENTRADA) y ajustes son positivos
-            }
-
-            // ✅ Construir observaciones con categoría según tipo de operación
-            $observaciones = $request->observaciones ?? '';
-            if (in_array($tipoOperacion->codigo, ['GASTOS', 'PAGO_SUELDO', 'ANTICIPO']) && $request->categoria) {
-                $observaciones = "[{$request->categoria}] {$observaciones}";
-            }
-
-            // Crear movimiento
-            $movimiento = MovimientoCaja::create([
-                'apertura_caja_id'  => $cajaAbierta->id,  // ✅ NUEVO (2026-06-20): Relación con apertura
-                'caja_id'           => $cajaAbierta->caja_id,
-                'tipo_operacion_id' => $request->tipo_operacion_id,
-                'tipo_pago_id'      => $request->tipo_pago_id,
-                'numero_documento'  => $request->numero_documento,
-                'descripcion'       => $tipoOperacion->nombre,
-                'monto'             => $monto,
-                'fecha'             => now(),
-                'user_id'           => $user->id,
-                'observaciones'     => $observaciones,
-            ]);
-
-            // Guardar comprobante si se proporcionó
-            if ($request->hasFile('comprobante')) {
-                $archivo = $request->file('comprobante');
-                $hash    = hash_file('sha256', $archivo->getRealPath());
-
-                // Crear ruta del archivo: comprobantes/YYYY/MM/DD/hash.extension
-                $directorio    = 'comprobantes/' . now()->format('Y/m/d');
-                $nombreArchivo = $hash . '.' . $archivo->getClientOriginalExtension();
-
-                // Guardar archivo
-                $ruta = Storage::disk('public')->putFileAs($directorio, $archivo, $nombreArchivo);
-
-                // Crear registro de comprobante
-                ComprobanteMovimiento::create([
-                    'movimiento_caja_id' => $movimiento->id,
-                    'user_id'            => $user->id,
-                    'ruta_archivo'       => $ruta,
-                    'nombre_original'    => $archivo->getClientOriginalName(),
-                    'tipo_archivo'       => $archivo->getClientMimeType(),
-                    'tamaño'             => $archivo->getSize(),
-                    'hash'               => $hash,
-                ]);
-
-                Log::info("✅ Comprobante guardado", [
-                    'movimiento_id' => $movimiento->id,
-                    'archivo'       => $nombreArchivo,
-                    'tamaño'        => $archivo->getSize(),
-                ]);
-            }
-
-            DB::commit();
-
-            Log::info("✅ Movimiento registrado", [
-                'movimiento_id'   => $movimiento->id,
-                'tipo'            => $tipoOperacion->codigo,
-                'monto'           => $monto,
-                'usuario'         => $user->name,
-                'con_comprobante' => $request->hasFile('comprobante'),
-            ]);
-
-            // ✅ NUEVO: Retornar con el ID del movimiento en la URL para capturarlo en el frontend
-            return back()
-                ->with('success', "Movimiento de {$tipoOperacion->nombre} registrado correctamente")
-                ->with('movimiento_id', $movimiento->id); // ✅ Pasar ID del movimiento
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error("❌ Error registrando movimiento: " . $e->getMessage());
-            return back()->withErrors([
-                'error' => 'Error al registrar movimiento: ' . $e->getMessage(),
-            ])->withInput();
-        }
-    }
-
-    /**
-     * ✅ NUEVO: Registrar movimiento (versión JSON para impresión inmediata)
-     * POST /cajas/movimientos-json
-     */
-    public function registrarMovimientoJson(Request $request)
-    {
-        Log::info('📝 [registrarMovimientoJson] Inicio del método');
-
-        try {
-            $validated = $request->validate([
-                'tipo_operacion_id'   => 'required|exists:tipo_operacion_caja,id',
-                'monto_efectivo'      => 'nullable|numeric|min:0',
-                'monto_transferencia' => 'nullable|numeric|min:0',
-                'numero_documento'    => 'nullable|string|max:50',
-                'categoria'           => 'nullable|in:INSUMOS,TRANSPORTE,LIMPIEZA,MANTENIMIENTO,SERVICIOS,ALIMENTACION_DESAYUNO,ALIMENTACION_ALMUERZO,ALIMENTACION_CENA,ALIMENTACION_REFRIGERIO,ALIMENTACION_OTROS,VARIOS,QUINCENA,HORAS_EXTRA,SABADO_DOMINGO,SUELDO,BONO,COMISIÓN,LIQUIDACIÓN,ADELANTO,PRÉSTAMO,OTROS',
-                'observaciones'       => 'nullable|string|max:500',
-                'comprobante'         => 'nullable|file|mimes:jpeg,png,webp,pdf|max:10240', // 10MB
-            ]);
-
-            Log::info('✅ Validación completada', $validated);
-
-            // ✅ Validar que al menos un monto sea mayor a 0
-            $montoEfectivo = (float) ($request->monto_efectivo ?? 0);
-            $montoTransferencia = (float) ($request->monto_transferencia ?? 0);
-
-            Log::info('💰 Montos obtenidos', ['efectivo' => $montoEfectivo, 'transferencia' => $montoTransferencia]);
-
-            if ($montoEfectivo <= 0 && $montoTransferencia <= 0) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Debe ingresar al menos un monto (Efectivo o Transferencia)',
-                ], 422);
-            }
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            Log::error('❌ Error de validación', ['errors' => $e->errors()]);
-            throw $e;
-        } catch (\Exception $e) {
-            Log::error('❌ Error antes del try principal', ['error' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()]);
-            throw $e;
-        }
-
-        try {
-            DB::beginTransaction();
-
-            $user = Auth::user();
-
-            // Verificar que hay caja abierta
-            $cajaAbierta = AperturaCaja::where('user_id', $user->id)
-                ->whereDoesntHave('cierre')
-                ->latest('fecha')
-                ->first();
-
-            if (! $cajaAbierta) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Debe tener una caja abierta para registrar movimientos',
-                ], 400);
-            }
-
-            $tipoOperacion = TipoOperacionCaja::findOrFail($request->tipo_operacion_id);
-
-            // ✅ Construir observaciones con categoría según tipo de operación
-            $observaciones = $request->observaciones ?? '';
-            if (in_array($tipoOperacion->codigo, ['GASTOS', 'PAGO_SUELDO', 'ANTICIPO']) && $request->categoria) {
-                $observaciones = "[{$request->categoria}] {$observaciones}";
-            }
-
-            $movimientosCreados = [];
-
-            // ✅ EFECTIVO: Registrar movimiento si monto_efectivo > 0
-            if ($montoEfectivo > 0) {
-                $montoFinal = $tipoOperacion->direccion === 'SALIDA' ? -$montoEfectivo : $montoEfectivo;
-
-                // Obtener tipo de pago EFECTIVO
-                $tipoPagoEfectivo = TipoPago::where('codigo', 'EFECTIVO')->first();
-
-                $movimiento = MovimientoCaja::create([
-                    'apertura_caja_id'  => $cajaAbierta->id,
-                    'caja_id'           => $cajaAbierta->caja_id,
-                    'tipo_operacion_id' => $request->tipo_operacion_id,
-                    'tipo_pago_id'      => $tipoPagoEfectivo?->id,
-                    'numero_documento'  => $request->numero_documento,
-                    'descripcion'       => $tipoOperacion->nombre,
-                    'monto'             => $montoFinal,
-                    'fecha'             => now(),
-                    'user_id'           => $user->id,
-                    'observaciones'     => $observaciones,
-                ]);
-
-                $movimientosCreados[] = $movimiento->id;
-            }
-
-            // ✅ TRANSFERENCIA/QR: Registrar movimiento si monto_transferencia > 0
-            if ($montoTransferencia > 0) {
-                $montoFinal = $tipoOperacion->direccion === 'SALIDA' ? -$montoTransferencia : $montoTransferencia;
-
-                // Obtener tipo de pago TRANSFERENCIA/QR (código específico)
-                $tipoPagoTransferencia = TipoPago::where('codigo', 'TRANSFERENCIA/QR')->first();
-
-                $movimiento = MovimientoCaja::create([
-                    'apertura_caja_id'  => $cajaAbierta->id,
-                    'caja_id'           => $cajaAbierta->caja_id,
-                    'tipo_operacion_id' => $request->tipo_operacion_id,
-                    'tipo_pago_id'      => $tipoPagoTransferencia?->id,
-                    'numero_documento'  => $request->numero_documento,
-                    'descripcion'       => $tipoOperacion->nombre,
-                    'monto'             => $montoFinal,
-                    'fecha'             => now(),
-                    'user_id'           => $user->id,
-                    'observaciones'     => $observaciones,
-                ]);
-
-                $movimientosCreados[] = $movimiento->id;
-            }
-
-            // Guardar comprobante si se proporcionó (se asocia a los movimientos)
-            if ($request->hasFile('comprobante')) {
-                $archivo = $request->file('comprobante');
-                $hash    = hash_file('sha256', $archivo->getRealPath());
-                $directorio    = 'comprobantes/' . now()->format('Y/m/d');
-                $nombreArchivo = $hash . '.' . $archivo->getClientOriginalExtension();
-                $ruta = Storage::disk('public')->putFileAs($directorio, $archivo, $nombreArchivo);
-
-                // Asociar comprobante a todos los movimientos creados
-                foreach ($movimientosCreados as $movimientoId) {
-                    ComprobanteMovimiento::create([
-                        'movimiento_caja_id' => $movimientoId,
-                        'user_id'            => $user->id,
-                        'ruta_archivo'       => $ruta,
-                        'nombre_original'    => $archivo->getClientOriginalName(),
-                        'tipo_archivo'       => $archivo->getClientMimeType(),
-                        'tamaño'             => $archivo->getSize(),
-                        'hash'               => $hash,
-                    ]);
-                }
-            }
-
-            DB::commit();
-
-            Log::info("✅ Movimientos registrados (JSON - Multi-pago)", [
-                'movimientos_ids'   => $movimientosCreados,
-                'tipo'              => $tipoOperacion->codigo,
-                'monto_efectivo'    => $montoEfectivo,
-                'monto_transferencia' => $montoTransferencia,
-                'usuario'           => $user->name,
-            ]);
-
-            // ✅ NUEVO: Retornar JSON con los IDs de los movimientos registrados
-            return response()->json([
-                'success'            => true,
-                'message'            => "Movimiento(s) de {$tipoOperacion->nombre} registrado(s) correctamente",
-                'movimientos_ids'    => $movimientosCreados,
-                'movimientos_count'  => count($movimientosCreados),
-                'tipo_operacion'     => [
-                    'id'     => $tipoOperacion->id,
-                    'nombre' => $tipoOperacion->nombre,
-                    'codigo' => $tipoOperacion->codigo,
-                ],
-            ], 201);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error("❌ Error registrando movimiento (JSON): " . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Error al registrar movimiento: ' . $e->getMessage(),
-            ], 500);
-        }
-    }
-
-    /**
      * Imprimir cierre de caja en diferentes formatos
      *
      * ✅ NUEVO: Genera impresión de cierre de caja
@@ -2173,6 +1791,8 @@ class CajaController extends Controller
         // Usar ImpresionService para generar el PDF
         $impresionService = app(\App\Services\ImpresionService::class);
         $pdf              = $impresionService->generarPDF('cierre_caja', $datos, $formato, ['fuente' => $fuente]);
+        // Solo incrusta los caracteres usados de DejaVu: el ticket pasa de ~2,5 MB a unos KB
+        $pdf->setOption('enable_font_subsetting', true);
 
         if ($accion === 'stream') {
             return $pdf->stream();

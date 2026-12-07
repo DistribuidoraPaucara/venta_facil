@@ -1,112 +1,102 @@
 /**
- * Página: Dashboard de Inventario
+ * Página: Stock de productos (/inventario/dashboard)
  *
- * Página principal que renderiza el resumen general del estado del inventario
- * Delegando toda la lógica de procesamiento de datos a hooks especializados
+ * Indicadores generales del inventario y la tabla de stock por producto y almacén
+ * (la tabla se carga paginada desde la API, ver StockYProductos).
+ * Estilo Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui).
  */
-
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { PageProps as InertiaPageProps } from '@inertiajs/core';
+import { ArrowRight, CalendarClock, CalendarX2, Package, TrendingDown } from 'lucide-react';
+import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { useAuth } from '@/application/hooks/use-auth';
-import { useDashboardInventario } from '@/application/hooks/use-dashboard-inventario';
 import type { DashboardPageProps } from '@/domain/entities/dashboard-inventario';
-
-// Sub-componentes
-import EstadisticasCards from '@/presentation/components/dashboard/EstadisticasCards';
+import { PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
 import StockYProductos from '@/presentation/components/dashboard/StockYProductos';
-import MovimientosRecientes from '@/presentation/components/dashboard/MovimientosRecientes';
-import EnlacesRapidos from '@/presentation/components/dashboard/EnlacesRapidos';
 
 interface PageProps extends InertiaPageProps {
     estadisticas: DashboardPageProps['estadisticas'];
-    stock_por_almacen?: DashboardPageProps['stock_por_almacen'];
-    movimientos_recientes: DashboardPageProps['movimientos_recientes'];
     productos_mas_movidos: DashboardPageProps['productos_mas_movidos'];
     almacenes: Array<{ id: number; nombre: string }>;
 }
 
-const breadcrumbs = [
-    {
-        title: 'Inventario',
-        href: '/inventario',
-    },
-];
+const breadcrumbs = [{ title: 'Inventario', href: '/inventario' }];
+
+const numero = (n: number | undefined) => (n ?? 0).toLocaleString('es-BO');
+
+// Indicador que lleva a su listado (solo si el usuario tiene permiso para verlo)
+function IndicadorEnlace({ href, permitido, etiqueta, children }: { href: string; permitido: boolean; etiqueta: string; children: ReactNode }) {
+    if (!permitido) return <>{children}</>;
+    return (
+        <Link
+            href={href}
+            aria-label={etiqueta}
+            className="group relative block rounded-lg transition-shadow hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&>div]:h-full [&>div]:transition-colors hover:[&>div]:border-foreground/25"
+        >
+            {children}
+            <span className="pointer-events-none absolute right-3 bottom-2.5 inline-flex items-center gap-0.5 text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                Ver listado <ArrowRight className="h-3 w-3" />
+            </span>
+        </Link>
+    );
+}
 
 export default function Dashboard() {
     const { props } = usePage<PageProps>();
     const { can } = useAuth();
+    const e = props.estadisticas;
 
-    // ✅ Procesar datos usando hook de aplicación (DEBE ser antes de cualquier early return)
-    const {
-        data,
-        movimientosRecientes,
-        productosMasMovidos,
-    } = useDashboardInventario({
-        estadisticas: props.estadisticas,
-        stock_por_almacen: props.stock_por_almacen,
-        movimientos_recientes: props.movimientos_recientes,
-        productos_mas_movidos: props.productos_mas_movidos,
-    });
-
-    // console.log('Dashboard Inventario renderizado', data);
-
-    // ✅ Validar permisos (única lógica de negocio)
     if (!can('inventario.dashboard')) {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
-                <Head title="Acceso Denegado" />
-                <div className="text-center py-12">
-                    <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-                        No tienes permisos para acceder a esta página
-                    </h3>
-                </div>
+                <Head title="Acceso denegado" />
+                <div className="p-6 text-center text-sm text-muted-foreground">No tienes permisos para acceder a esta página.</div>
             </AppLayout>
         );
     }
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Inventario" />
+            <Head title="Stock de productos" />
 
-            <div className="mx-auto flex max-w-7xl flex-col gap-3 px-3 py-3 sm:px-4">
-                {/* Header */}
-                <header className="flex flex-col gap-2 border-b border-slate-200 pb-3 md:flex-row md:items-center md:justify-between dark:border-slate-800">
-                    <div>
-                        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-                            Inventario
-                        </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Resumen general del estado de tu inventario
-                        </p>
-                    </div>
-                </header>
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader title="Stock de productos" description="Existencias por producto, almacén y lote" />
 
-                {/* Secciones del Dashboard */}
-                {/* <EstadisticasCards
-                    estadisticas={data.estadisticas}
-                    canViewStockBajo={can('inventario.stock-bajo')}
-                    canViewProximosVencer={can('inventario.proximos-vencer')}
-                    canViewVencidos={can('inventario.vencidos')}
-                /> */}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatTile className="md:col-span-1" label="Productos activos" icon={Package} accent="violet" value={numero(e?.total_productos)} hint="En el catálogo" />
+                    <IndicadorEnlace href="/inventario/stock-bajo" permitido={can('inventario.stock-bajo')} etiqueta="Ver productos con stock bajo">
+                        <StatTile
+                            className="md:col-span-1"
+                            label="Stock bajo"
+                            icon={TrendingDown}
+                            accent={e?.productos_stock_bajo ? 'orange' : undefined}
+                            value={numero(e?.productos_stock_bajo)}
+                            hint="Lotes en o bajo su mínimo"
+                        />
+                    </IndicadorEnlace>
+                    <IndicadorEnlace href="/inventario/proximos-vencer" permitido={can('inventario.proximos-vencer')} etiqueta="Ver productos por vencer">
+                        <StatTile
+                            className="md:col-span-1"
+                            label="Por vencer"
+                            icon={CalendarClock}
+                            value={<span className={e?.productos_proximos_vencer ? 'text-amber-600 dark:text-amber-400' : undefined}>{numero(e?.productos_proximos_vencer)}</span>}
+                            hint="Lotes que vencen en 30 días"
+                        />
+                    </IndicadorEnlace>
+                    <IndicadorEnlace href="/inventario/vencidos" permitido={can('inventario.vencidos')} etiqueta="Ver productos vencidos">
+                        <StatTile
+                            className="md:col-span-1"
+                            label="Vencidos"
+                            icon={CalendarX2}
+                            accent={e?.productos_vencidos ? 'red' : undefined}
+                            value={numero(e?.productos_vencidos)}
+                            hint="Lotes vencidos con stock"
+                        />
+                    </IndicadorEnlace>
+                </div>
 
-                <StockYProductos
-                    almacenes={props.almacenes ?? []}
-                    productosMasMovidos={productosMasMovidos}
-                />
-
-                {/* <MovimientosRecientes
-                    movimientos={movimientosRecientes}
-                    canViewAll={can('inventario.movimientos')}
-                /> */}
-
-                {/* <EnlacesRapidos
-                    canViewStockBajo={can('inventario.stock-bajo')}
-                    canViewMovimientos={can('inventario.movimientos')}
-                    canAdjust={can('inventario.ajuste.form')}
-                    canViewReportes={can('inventario.reportes')}
-                /> */}
-
+                <StockYProductos almacenes={props.almacenes ?? []} productosMasMovidos={props.productos_mas_movidos ?? []} />
             </div>
         </AppLayout>
     );

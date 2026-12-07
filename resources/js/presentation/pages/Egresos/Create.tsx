@@ -3,19 +3,23 @@ import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/presentation/components/ui/button';
 import { Input } from '@/presentation/components/ui/input';
-import { Trash2, Plus } from 'lucide-react';
+import { Textarea } from '@/presentation/components/ui/textarea';
+import { AlertTriangle, ListChecks, Plus, Save, Trash2 } from 'lucide-react';
 import axios from 'axios';
 import { PageProps as InertiaPageProps } from '@inertiajs/core';
 import { CATEGORIAS_GASTO, CATEGORIAS_PAGO_SUELDO, CATEGORIAS_ANTICIPO } from '@/constants/categorias-gasto';
-import { OutputSelectionModal, type TipoDocumento } from '@/presentation/components/impresion/OutputSelectionModal';
+import { OutputSelectionModal } from '@/presentation/components/impresion/OutputSelectionModal';
 import toast from 'react-hot-toast';
+import { BentoCard, BentoGrid, CountPill, Field, FormActions, PageHeader, denseInput } from '@/presentation/components/bento/bento-ui';
+import { SaldoCajaResumen, bs, egresoExcedeSaldo, type SaldoCaja } from '@/presentation/components/caja/SaldoCajaResumen';
 
 interface TipoOperacion { id: number; nombre: string }
 interface TipoPago { id: number; nombre: string }
 interface PageProps extends InertiaPageProps {
-    [key: string]: any;
+    [key: string]: unknown;
     tipos_operacion: TipoOperacion[];
     tipos_pago: TipoPago[];
+    saldo_caja: SaldoCaja | null;
 }
 
 interface DetalleForm {
@@ -26,208 +30,268 @@ interface DetalleForm {
     monto_transferencia: number;
 }
 
+interface FormData {
+    descripcion: string;
+    detalles: DetalleForm[];
+    observaciones: string;
+}
+
+const selectCls =
+    'h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+const th = 'px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground';
+const td = 'px-1.5 py-1 align-middle';
+
+const detalleVacio = (): DetalleForm => ({ concepto: '', categoria: '', tipo_operacion_caja_id: '', monto_efectivo: 0, monto_transferencia: 0 });
+
 export default function CreateEgreso() {
     const { props } = usePage<PageProps>();
-    const initialDetalle: DetalleForm = { concepto: '', tipo_operacion_caja_id: '', monto_efectivo: 0, monto_transferencia: 0 };
-    const [detalles, setDetalles] = useState<DetalleForm[]>([initialDetalle]);
+    // Si se entró desde Cajas (?volver=cajas), al terminar o cancelar se vuelve ahí
+    const desdeCajas = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('volver') === 'cajas';
+    const destino = desdeCajas ? '/cajas' : '/egresos';
+    const [detalles, setDetalles] = useState<DetalleForm[]>([detalleVacio()]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [outputModal, setOutputModal] = useState<{ isOpen: boolean; egresoId?: number }>({ isOpen: false });
+    const [saldoCaja, setSaldoCaja] = useState<SaldoCaja | null>(props.saldo_caja ?? null);
 
-    interface FormData {
-        descripcion: string;
-        detalles: DetalleForm[];
-        observaciones: string;
-    }
+    const fechaHoy = new Date().toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const { data, setData } = useForm<FormData>({ descripcion: `Salida Diaria - ${fechaHoy}`, detalles: [detalleVacio()], observaciones: '' });
 
-    // Obtener fecha actual formateada
-    const fechaHoy = new Date().toLocaleDateString('es-BO', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-    });
-
-    const { data, setData } = useForm<FormData>({ descripcion: `Salida Diaria - ${fechaHoy}`, detalles: [initialDetalle], observaciones: '' });
-
-    const handleDetalleChange = (index: number, field: keyof DetalleForm, value: any) => {
-        const newDetalles = [...detalles];
-        (newDetalles[index] as any)[field] = value;
-        setDetalles(newDetalles);
-        setData('detalles', newDetalles);
+    const actualizarDetalles = (nuevos: DetalleForm[]) => {
+        setDetalles(nuevos);
+        setData('detalles', nuevos);
     };
+    const handleDetalleChange = (index: number, field: keyof DetalleForm, value: string | number) =>
+        actualizarDetalles(detalles.map((d, i) => (i === index ? { ...d, [field]: value } : d)));
+    const handleAddDetalle = () => actualizarDetalles([...detalles, detalleVacio()]);
+    const handleRemoveDetalle = (index: number) => actualizarDetalles(detalles.filter((_, i) => i !== index));
 
-    const handleAddDetalle = () => {
-        const newDetalles = [...detalles, { concepto: '', categoria: '', tipo_operacion_caja_id: '', monto_efectivo: 0, monto_transferencia: 0 }];
-        setDetalles(newDetalles);
-        setData('detalles', newDetalles);
-    };
-
-    // Obtener categorías según el tipo de operación
+    // Categorías según el tipo de operación
     const getCategoriasPorTipo = (tipoId: string): Record<string, string> => {
-        const tipo = props.tipos_operacion.find(t => t.id.toString() === tipoId);
+        const tipo = props.tipos_operacion.find((t) => t.id.toString() === tipoId);
         if (!tipo) return {};
-
         const codigo = tipo.nombre?.toUpperCase() || '';
         if (codigo.includes('GASTO')) return CATEGORIAS_GASTO;
         if (codigo.includes('PAGO') || codigo.includes('SUELDO')) return CATEGORIAS_PAGO_SUELDO;
         if (codigo.includes('ANTICIPO')) return CATEGORIAS_ANTICIPO;
-        return CATEGORIAS_GASTO; // Default
+        return CATEGORIAS_GASTO;
     };
 
-    const handleRemoveDetalle = (index: number) => {
-        const newDetalles = detalles.filter((_, i) => i !== index);
-        setDetalles(newDetalles);
-        setData('detalles', newDetalles);
-    };
-
-    const getDetalleTotal = (detalle: DetalleForm) => detalle.monto_efectivo + detalle.monto_transferencia;
-    const totalEgreso = detalles.reduce((sum, d) => sum + getDetalleTotal(d), 0);
+    const getDetalleTotal = (d: DetalleForm) => d.monto_efectivo + d.monto_transferencia;
+    const totalEfectivo = detalles.reduce((sum, d) => sum + d.monto_efectivo, 0);
+    const totalTransferencia = detalles.reduce((sum, d) => sum + d.monto_transferencia, 0);
+    const excedeSaldo = egresoExcedeSaldo(saldoCaja, totalEfectivo, totalTransferencia);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (excedeSaldo) {
+            const mensaje = saldoCaja ? 'Saldo insuficiente en caja para registrar este egreso' : 'Debe tener una caja abierta para registrar egresos';
+            setError(mensaje);
+            toast.error(mensaje);
+            return;
+        }
         setLoading(true);
         setError('');
         try {
             const response = await axios.post('/api/egresos', { ...data, detalles });
             if (response.data.success) {
-                console.log('✅ Egreso creado exitosamente:', response.data);
                 toast.success('Egreso registrado correctamente');
-
-                // ✅ Abrir modal de impresión con el ID del egreso
-                setOutputModal({
-                    isOpen: true,
-                    egresoId: response.data.egreso_id || response.data.data?.id,
-                });
+                setOutputModal({ isOpen: true, egresoId: response.data.egreso_id || response.data.data?.id });
             }
-        } catch (err: any) {
-            const errorMessage = err.response?.data?.message || 'Error al crear egreso';
+        } catch (err) {
+            const resp = axios.isAxiosError(err) ? err.response?.data : undefined;
+            // El backend devuelve el saldo actualizado si otro movimiento lo cambió mientras tanto
+            if (resp?.saldo_caja) setSaldoCaja(resp.saldo_caja);
+            const errorMessage = resp?.message || 'Error al crear egreso';
             setError(errorMessage);
             toast.error(errorMessage);
-            console.error('❌ Error al crear egreso:', err);
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Egresos', href: '/egresos' }, { title: 'Nuevo', href: '/egresos/create' }]}>
+        <AppLayout breadcrumbs={[desdeCajas ? { title: 'Cajas', href: '/cajas' } : { title: 'Egresos', href: '/egresos' }, { title: 'Nuevo', href: '/egresos/create' }]}>
             <Head title="Nuevo Egreso" />
-            <div className="space-y-4 p-2">
-                <h1 className="text-3xl font-bold dark:text-white">Nuevo Egreso</h1>
-                {error && <div className="bg-red-100 dark:bg-red-900 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-200 px-4 py-3 rounded">{error}</div>}
 
-                <form onSubmit={handleSubmit} className="space-y-2 bg-white dark:bg-slate-900 p-4 rounded-lg border dark:border-slate-700">
-                    <div>
-                        <label className="block text-sm font-medium dark:text-gray-100 mb-2">Descripción General</label>
-                        <textarea value={data.descripcion} onChange={(e) => setData('descripcion', e.target.value)} className="w-full px-2 py-2 border rounded-lg dark:bg-slate-800 dark:border-slate-600 dark:text-white" placeholder="Descripción general del egreso (opcional)" />
+            <form onSubmit={handleSubmit} className="mx-auto w-full max-w-7xl px-4 py-5">
+                <PageHeader title="Nuevo egreso" description={`Salida de dinero de la caja · ${fechaHoy}`} />
+
+                {error && (
+                    <div className="mb-3 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        {error}
+                    </div>
+                )}
+
+                <BentoGrid>
+                    <div className="grid content-start gap-3 md:col-span-4">
+                        <BentoCard title="Datos generales" bodyClassName="p-3">
+                            <Field label="Descripción" htmlFor="descripcion">
+                                <Textarea
+                                    id="descripcion"
+                                    rows={2}
+                                    className="min-h-14 text-sm"
+                                    value={data.descripcion}
+                                    onChange={(e) => setData('descripcion', e.target.value)}
+                                    placeholder="Descripción general del egreso (opcional)"
+                                />
+                            </Field>
+                        </BentoCard>
+
+                        <BentoCard
+                            title="Detalle"
+                            icon={ListChecks}
+                            aside={
+                                <>
+                                    <CountPill>{detalles.length}</CountPill>
+                                    <Button type="button" variant="outline" size="sm" className="h-7" onClick={handleAddDetalle}>
+                                        <Plus className="h-3.5 w-3.5" /> Línea
+                                    </Button>
+                                </>
+                            }
+                            bodyClassName="p-0"
+                        >
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[760px] text-sm">
+                                    <thead className="border-b bg-muted/40">
+                                        <tr>
+                                            <th className={th}>Tipo de operación</th>
+                                            <th className={th}>Categoría</th>
+                                            <th className={th}>Concepto</th>
+                                            <th className={`${th} w-28 text-right`}>Efectivo</th>
+                                            <th className={`${th} w-28 text-right`}>Transf./QR</th>
+                                            <th className={`${th} w-28 text-right`}>Total</th>
+                                            <th className="w-9" />
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {detalles.map((detalle, index) => {
+                                            const categorias = getCategoriasPorTipo(detalle.tipo_operacion_caja_id);
+                                            return (
+                                                <tr key={index} className="hover:bg-muted/30">
+                                                    <td className={td}>
+                                                        <select
+                                                            value={detalle.tipo_operacion_caja_id}
+                                                            onChange={(e) => handleDetalleChange(index, 'tipo_operacion_caja_id', e.target.value)}
+                                                            className={selectCls}
+                                                            aria-label="Tipo de operación"
+                                                            required
+                                                        >
+                                                            <option value="">Seleccionar…</option>
+                                                            {props.tipos_operacion.map((t) => (
+                                                                <option key={t.id} value={t.id}>{t.nombre}</option>
+                                                            ))}
+                                                        </select>
+                                                    </td>
+                                                    <td className={td}>
+                                                        <select
+                                                            value={detalle.categoria || ''}
+                                                            onChange={(e) => handleDetalleChange(index, 'categoria', e.target.value)}
+                                                            className={selectCls}
+                                                            aria-label="Categoría"
+                                                            disabled={!detalle.tipo_operacion_caja_id}
+                                                        >
+                                                            <option value="">Seleccionar…</option>
+                                                            {Object.entries(categorias).map(([key, valor]) => (
+                                                                <option key={key} value={key}>{valor}</option>
+                                                            ))}
+                                                        </select>
+                                                    </td>
+                                                    <td className={td}>
+                                                        <Input
+                                                            value={detalle.concepto}
+                                                            onChange={(e) => handleDetalleChange(index, 'concepto', e.target.value)}
+                                                            placeholder="Concepto"
+                                                            aria-label="Concepto"
+                                                            className={denseInput}
+                                                        />
+                                                    </td>
+                                                    <td className={td}>
+                                                        <Input
+                                                            type="number"
+                                                            value={detalle.monto_efectivo}
+                                                            onChange={(e) => handleDetalleChange(index, 'monto_efectivo', parseFloat(e.target.value) || 0)}
+                                                            step="0.01"
+                                                            min="0"
+                                                            aria-label="Monto en efectivo"
+                                                            className={`${denseInput} text-right font-mono tabular-nums`}
+                                                        />
+                                                    </td>
+                                                    <td className={td}>
+                                                        <Input
+                                                            type="number"
+                                                            value={detalle.monto_transferencia}
+                                                            onChange={(e) => handleDetalleChange(index, 'monto_transferencia', parseFloat(e.target.value) || 0)}
+                                                            step="0.01"
+                                                            min="0"
+                                                            aria-label="Monto por transferencia o QR"
+                                                            className={`${denseInput} text-right font-mono tabular-nums`}
+                                                        />
+                                                    </td>
+                                                    <td className={`${td} text-right font-mono font-medium tabular-nums`}>{bs(getDetalleTotal(detalle))}</td>
+                                                    <td className={`${td} text-center`}>
+                                                        {detalles.length > 1 && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="h-7 w-7 p-0 text-muted-foreground hover:text-red-600"
+                                                                onClick={() => handleRemoveDetalle(index)}
+                                                                aria-label="Quitar línea"
+                                                            >
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                            </Button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                    <tfoot className="border-t bg-muted/40 font-mono text-sm font-semibold tabular-nums">
+                                        <tr>
+                                            <td colSpan={3} className="px-2 py-1.5 font-sans text-xs font-medium text-muted-foreground">Totales</td>
+                                            <td className="px-3 py-1.5 text-right">{bs(totalEfectivo)}</td>
+                                            <td className="px-3 py-1.5 text-right">{bs(totalTransferencia)}</td>
+                                            <td className="px-2 py-1.5 text-right">{bs(totalEfectivo + totalTransferencia)}</td>
+                                            <td />
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </BentoCard>
                     </div>
 
-                    <div className="space-y-4">
-                        <div className="flex justify-between items-center">
-                            <h3 className="font-bold dark:text-white">Detalles del Egreso</h3>
-                            <Button variant="outline" onClick={handleAddDetalle} className="dark:border-slate-600 dark:text-white">
-                                <Plus className="w-4 h-4 mr-2" /> Agregar Detalle
-                            </Button>
-                        </div>
+                    <SaldoCajaResumen
+                        saldo={saldoCaja}
+                        montoEfectivo={totalEfectivo}
+                        montoTransferencia={totalTransferencia}
+                        tipo="egreso"
+                        className="md:sticky md:top-4 md:col-span-2 md:self-start"
+                    />
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full border-collapse">
-                                <thead>
-                                    <tr className="bg-gray-100 dark:bg-slate-700">
-                                        <th className="border dark:border-slate-600 px-2 py-2 text-left text-sm font-semibold dark:text-gray-100">Tipo de Operación</th>
-                                        <th className="border dark:border-slate-600 px-2 py-2 text-left text-sm font-semibold dark:text-gray-100">Categoría</th>
-                                        <th className="border dark:border-slate-600 px-2 py-2 text-left text-sm font-semibold dark:text-gray-100">Concepto</th>
-                                        <th className="border dark:border-slate-600 px-2 py-2 text-right text-sm font-semibold dark:text-gray-100">Efectivo</th>
-                                        <th className="border dark:border-slate-600 px-2 py-2 text-right text-sm font-semibold dark:text-gray-100">Transferencia/QR</th>
-                                        <th className="border dark:border-slate-600 px-2 py-2 text-right text-sm font-semibold dark:text-gray-100">Total</th>
-                                        <th className="border dark:border-slate-600 px-2 py-2 text-center text-sm font-semibold dark:text-gray-100">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {detalles.map((detalle, index) => {
-                                        const total = getDetalleTotal(detalle);
-                                        const categoriasDisponibles = getCategoriasPorTipo(detalle.tipo_operacion_caja_id);
-                                        return (
-                                            <tr key={index} className="border-b dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800">
-                                                <td className="border dark:border-slate-600 px-2 py-2">
-                                                    <select value={detalle.tipo_operacion_caja_id} onChange={(e) => handleDetalleChange(index, 'tipo_operacion_caja_id', e.target.value)} className="w-full px-2 py-1 border rounded dark:bg-slate-700 dark:border-slate-600 dark:text-white text-sm" required>
-                                                        <option value="">Seleccionar...</option>
-                                                        {props.tipos_operacion.map((t) => (<option key={t.id} value={t.id}>{t.nombre}</option>))}
-                                                    </select>
-                                                </td>
-                                                <td className="border dark:border-slate-600 px-2 py-2">
-                                                    <select value={detalle.categoria || ''} onChange={(e) => handleDetalleChange(index, 'categoria', e.target.value)} className="w-full px-2 py-1 border rounded dark:bg-slate-700 dark:border-slate-600 dark:text-white text-sm">
-                                                        <option value="">Seleccionar...</option>
-                                                        {Object.entries(categoriasDisponibles).map(([key, valor]) => (<option key={key} value={key}>{valor}</option>))}
-                                                    </select>
-                                                </td>
-                                                <td className="border dark:border-slate-600 px-2 py-2">
-                                                    <Input value={detalle.concepto} onChange={(e) => handleDetalleChange(index, 'concepto', e.target.value)} placeholder="Concepto (opcional)" className="dark:bg-slate-700 dark:border-slate-600 dark:text-white text-sm" />
-                                                </td>
-                                                <td className="border dark:border-slate-600 px-2 py-2">
-                                                    <Input type="number" value={detalle.monto_efectivo} onChange={(e) => handleDetalleChange(index, 'monto_efectivo', parseFloat(e.target.value) || 0)} step="0.01" min="0" placeholder="0.00" className="dark:bg-slate-700 dark:border-slate-600 dark:text-white text-sm text-right" />
-                                                </td>
-                                                <td className="border dark:border-slate-600 px-2 py-2">
-                                                    <Input type="number" value={detalle.monto_transferencia} onChange={(e) => handleDetalleChange(index, 'monto_transferencia', parseFloat(e.target.value) || 0)} step="0.01" min="0" placeholder="0.00" className="dark:bg-slate-700 dark:border-slate-600 dark:text-white text-sm text-right" />
-                                                </td>
-                                                <td className="border dark:border-slate-600 px-2 py-2 text-right font-bold dark:text-white">
-                                                    Bs. {total.toFixed(2)}
-                                                </td>
-                                                <td className="border dark:border-slate-600 px-2 py-2 text-center">
-                                                    {detalles.length > 1 && (
-                                                        <Button variant="ghost" size="sm" onClick={() => handleRemoveDetalle(index)} className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900">
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </Button>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    {/* Total General */}
-                    <div className="bg-gradient-to-r from-blue-100 to-blue-50 dark:from-blue-900 dark:to-blue-800 p-2 rounded-lg border-2 border-blue-200 dark:border-blue-700">
-                        <p className="text-center text-gray-600 dark:text-gray-300 mb-2">Total del Egreso</p>
-                        <p className="text-center text-4xl font-bold text-blue-600 dark:text-blue-300">Bs. {totalEgreso.toFixed(2)}</p>
-                        {/* <p className="text-center text-sm text-gray-600 dark:text-gray-400 mt-2">Cada detalle crea un movimiento de caja por separado</p> */}
-                    </div>
-
-                    {/* Observaciones */}
-                    {/* <div>
-                        <label className="block text-sm font-medium dark:text-gray-100 mb-2">Observaciones</label>
-                        <textarea value={data.observaciones} onChange={(e) => setData('observaciones', e.target.value)} className="w-full px-3 py-2 border rounded-lg dark:bg-slate-800 dark:border-slate-600 dark:text-white" rows={2} placeholder="Observaciones opcionales" />
-                    </div> */}
-
-                    {/* Acciones */}
-                    <div className="flex gap-4">
-                        <Button type="submit" disabled={loading}>
-                            {loading ? 'Guardando...' : 'Guardar Egreso'}
-                        </Button>
-                        <Button variant="outline" onClick={() => router.visit('/egresos')} className="dark:border-slate-600 dark:text-white dark:hover:bg-slate-800">
+                    <FormActions saved={false}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => router.visit(destino)}>
                             Cancelar
                         </Button>
-                    </div>
-                </form>
-            </div>
+                        <Button type="submit" size="sm" disabled={loading || excedeSaldo}>
+                            <Save className="h-4 w-4" />
+                            {loading ? 'Guardando…' : excedeSaldo ? (saldoCaja ? 'Saldo insuficiente' : 'Sin caja abierta') : 'Guardar egreso'}
+                        </Button>
+                    </FormActions>
+                </BentoGrid>
+            </form>
 
-            {/* ✅ Modal de selección de formato/acción para impresión */}
             {outputModal.egresoId && (
                 <OutputSelectionModal
                     isOpen={outputModal.isOpen}
                     onClose={() => {
                         setOutputModal({ isOpen: false });
-                        // ✅ Después de cerrar el modal, volver al listado
-                        setTimeout(() => router.visit('/egresos'), 500);
+                        setTimeout(() => router.visit(destino), 500);
                     }}
                     documentoId={outputModal.egresoId}
                     tipoDocumento="egreso"
-                    documentoInfo={{
-                        numero: `Egreso #${outputModal.egresoId}`,
-                        fecha: new Date().toLocaleDateString('es-BO'),
-                    }}
+                    documentoInfo={{ numero: `Egreso #${outputModal.egresoId}`, fecha: new Date().toLocaleDateString('es-BO') }}
                 />
             )}
         </AppLayout>

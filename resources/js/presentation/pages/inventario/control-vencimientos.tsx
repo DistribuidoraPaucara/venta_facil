@@ -1,68 +1,100 @@
+/**
+ * Página: Control de vencimientos (/inventario/control-vencimientos)
+ *
+ * Todos los lotes con fecha de vencimiento, con filtros, orden y paginación en el servidor.
+ * Estilo Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui).
+ */
 import { useAuth } from '@/application/hooks/use-auth';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
+import { PageHeader, StatTile, type StatAccent } from '@/presentation/components/bento/bento-ui';
 import { OutputSelectionModal } from '@/presentation/components/impresion/OutputSelectionModal';
 import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
 import { PageProps as InertiaPageProps } from '@inertiajs/core';
-import { Head, router, usePage } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
-import { useEffect, useState } from 'react';
-
-// ✨ NUEVO: Formatear números mostrando decimales solo si es necesario
-function formatearNumero(valor: number | undefined): string {
-    if (valor === undefined || valor === null) return '0';
-    const num = Number(valor);
-    // Si es un número entero, mostrar sin decimales
-    return Number.isInteger(num) ? num.toString() : num.toFixed(2);
-}
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    AlertOctagon,
+    AlertTriangle,
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    CalendarCheck,
+    CalendarClock,
+    CalendarX2,
+    ChevronLeft,
+    ChevronRight,
+    Loader2,
+    PackageSearch,
+    Printer,
+    Search,
+    X,
+    type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 type EstadoVencimiento = 'vencido' | 'critico' | 'urgente' | 'atencion' | 'vigente';
-
-// Etiquetas oficiales de cada estado (mismo texto en filtro, tabla y tarjetas)
-const ETIQUETAS_ESTADO: Record<EstadoVencimiento, string> = {
-    vencido: 'Vencido',
-    critico: 'Crítico (≤7 días)',
-    urgente: 'Urgente (8-15 días)',
-    atencion: 'Atención (16-30 días)',
-    vigente: 'Vigente (+30 días)',
-};
+type OrdenLista = 'vencimiento' | 'producto' | 'almacen' | 'stock';
 
 const ESTADOS_ORDEN: EstadoVencimiento[] = ['vencido', 'critico', 'urgente', 'atencion', 'vigente'];
 
+// Una sola fuente de etiquetas, colores e iconos: tarjetas, chips y filtro usan lo mismo
+const ESTADOS: Record<EstadoVencimiento, { titulo: string; rango: string; icon: LucideIcon; accent?: StatAccent; texto: string; chip: string }> = {
+    vencido: {
+        titulo: 'Vencidos',
+        rango: 'Fecha ya pasada',
+        icon: CalendarX2,
+        accent: 'red',
+        texto: 'text-red-600 dark:text-red-400',
+        chip: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300',
+    },
+    critico: {
+        titulo: 'Crítico',
+        rango: '0 a 7 días',
+        icon: AlertOctagon,
+        accent: 'rose',
+        texto: 'text-rose-600 dark:text-rose-400',
+        chip: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300',
+    },
+    urgente: {
+        titulo: 'Urgente',
+        rango: '8 a 15 días',
+        icon: AlertTriangle,
+        accent: 'orange',
+        texto: 'text-orange-600 dark:text-orange-400',
+        chip: 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-300',
+    },
+    atencion: {
+        titulo: 'Atención',
+        rango: '16 a 30 días',
+        icon: CalendarClock,
+        texto: 'text-amber-600 dark:text-amber-400',
+        chip: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
+    },
+    vigente: {
+        titulo: 'Vigente',
+        rango: 'Más de 30 días',
+        icon: CalendarCheck,
+        accent: 'emerald',
+        texto: 'text-muted-foreground',
+        chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
+    },
+};
+
 interface ProductoVencimiento {
     id: number;
-    producto: {
-        id: number;
-        nombre: string;
-        sku: string;
-        codigo_barra: string | null;
-        categoria: {
-            nombre: string;
-        };
-    };
-    almacen: {
-        id: number;
-        nombre: string;
-    };
-    sector: {
-        id: number;
-        nombre: string;
-    };
+    producto: { id: number; nombre: string; sku: string; codigo_barra: string | null; categoria: { nombre: string } };
+    almacen: { id: number; nombre: string };
+    sector: { id: number | null; nombre: string | null };
     lote: string | null;
     stock_actual: number;
     cantidad_disponible: number;
     cantidad_reservada: number;
     fecha_vencimiento: string;
     dias_para_vencer: number;
-    estado_vencimiento: 'vencido' | 'critico' | 'urgente' | 'atencion' | 'vigente';
+    estado_vencimiento: EstadoVencimiento;
 }
 
-interface Almacen {
-    id: number;
-    nombre: string;
-}
-
-interface Sector {
+interface Opcion {
     id: number;
     nombre: string;
 }
@@ -80,19 +112,11 @@ interface Paginacion<T> {
     next_page_url: string | null;
 }
 
-interface Estadisticas {
-    vencido: number;
-    critico: number;
-    urgente: number;
-    atencion: number;
-    vigente: number;
-}
-
 interface PageProps extends InertiaPageProps {
     productos: Paginacion<ProductoVencimiento>;
-    estadisticas: Estadisticas;
-    almacenes: Almacen[];
-    sectores: Sector[];
+    estadisticas: Record<EstadoVencimiento, number>;
+    almacenes: Opcion[];
+    sectores: Opcion[];
     filters: {
         almacen_id: number | null;
         sector_id: number | null;
@@ -105,18 +129,43 @@ interface PageProps extends InertiaPageProps {
     };
 }
 
-type OrdenLista = 'vencimiento' | 'producto' | 'almacen' | 'stock';
-
 const breadcrumbs = [
-    {
-        title: 'Inventario',
-        href: '/inventario',
-    },
-    {
-        title: 'Control de Vencimientos',
-        href: '/inventario/control-vencimientos',
-    },
+    { title: 'Inventario', href: '/inventario' },
+    { title: 'Control de vencimientos', href: '/inventario/control-vencimientos' },
 ];
+
+const inputDenso =
+    'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
+
+const cant = (n: number | string | undefined | null) => Number(n ?? 0).toLocaleString('es-BO', { maximumFractionDigits: 2 });
+
+// 'YYYY-MM-DD' se interpreta como fecha local (no UTC), así no se corre de día
+const formatearFecha = (fecha: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha);
+    const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(fecha);
+    return date.toLocaleDateString('es-ES', { year: 'numeric', month: 'short', day: 'numeric' });
+};
+
+// Días para vencer: negativos se leen como "hace N d" (no como "-N d")
+const textoDias = (dias: number) => {
+    const n = Math.round(dias);
+    if (n < 0) return `hace ${Math.abs(n)} d`;
+    if (n === 0) return 'hoy';
+    return `en ${n} d`;
+};
+
+function ChipEstado({ estado }: { estado: EstadoVencimiento }) {
+    const e = ESTADOS[estado];
+    if (!e) return <span className="text-muted-foreground">—</span>;
+    const Icon = e.icon;
+    return (
+        <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', e.chip)}>
+            <Icon className="h-3 w-3" />
+            {estado === 'vencido' ? 'Vencido' : e.titulo}
+        </span>
+    );
+}
 
 export default function ControlVencimientos() {
     const { props } = usePage<PageProps>();
@@ -125,14 +174,8 @@ export default function ControlVencimientos() {
     const { can } = useAuth();
 
     const [busqueda, setBusqueda] = useState(filters.busqueda || '');
-    const [almacenId, setAlmacenId] = useState<number | null>(filters.almacen_id || null);
-    const [sectorId, setSectorId] = useState<number | null>(filters.sector_id || null);
-    const [estado, setEstado] = useState(filters.estado || 'todos');
-    const [soloConStock, setSoloConStock] = useState(filters.solo_con_stock ?? true);
-    const [perPage, setPerPage] = useState<number>(filters.per_page || 25);
-    const [orden, setOrden] = useState<OrdenLista>(filters.orden || 'vencimiento');
-    const [direccion, setDireccion] = useState<'asc' | 'desc'>(filters.direccion || 'asc');
     const [cargando, setCargando] = useState(false);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     // Indicador mientras Inertia recarga la lista (filtros, orden, página)
     useEffect(() => {
@@ -143,115 +186,63 @@ export default function ControlVencimientos() {
             quitarFin();
         };
     }, []);
-    const [isModalOpen, setIsModalOpen] = useState(false);
 
     if (!can('inventario.proximos-vencer')) {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
-                <Head title="Acceso Denegado" />
-                <div className="py-12 text-center">
-                    <h3 className="mt-2 text-[13px] font-medium text-slate-900 dark:text-slate-100">No tienes permisos para acceder a esta página</h3>
-                </div>
+                <Head title="Acceso denegado" />
+                <div className="p-6 text-center text-sm text-muted-foreground">No tienes permisos para acceder a esta página.</div>
             </AppLayout>
         );
     }
 
-    const formatearFecha = (fecha: string) => {
-        // 'YYYY-MM-DD' se interpreta como fecha local (no UTC), así no se corre de día
-        const soloFecha = /^\d{4}-\d{2}-\d{2}/.exec(fecha);
-        const date = soloFecha
-            ? new Date(Number(soloFecha[0].slice(0, 4)), Number(soloFecha[0].slice(5, 7)) - 1, Number(soloFecha[0].slice(8, 10)))
-            : new Date(fecha);
-        return date.toLocaleDateString('es-ES', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-        });
-    };
+    // Los filtros vigentes salen de la URL (props); cada cambio visita la lista con los nuevos valores
+    const estado = filters.estado || 'todos';
+    const orden: OrdenLista = filters.orden || 'vencimiento';
+    const direccion = filters.direccion || 'asc';
+    const soloConStock = filters.solo_con_stock ?? true;
 
-    const obtenerClasesEstado = (estadoVenc: string) => {
-        switch (estadoVenc) {
-            case 'vencido':
-                // Sólido: vencido es más grave que crítico, que usa el tono suave
-                return 'bg-red-600 text-white dark:bg-red-700 dark:text-white';
-            case 'critico':
-                return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
-            case 'urgente':
-                return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200';
-            case 'atencion':
-                return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
-            case 'vigente':
-                return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
-            default:
-                return 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-200';
-        }
-    };
-
-    // Una sola fuente de etiquetas: filtro, columna Estado y tarjetas usan los mismos textos
-    const obtenerLabelEstado = (estadoVenc: string) => ETIQUETAS_ESTADO[estadoVenc as EstadoVencimiento] ?? 'Desconocido';
-
-    const estadosDisponibles = [
-        { value: 'todos', label: 'Todos' },
-        ...ESTADOS_ORDEN.map((valor) => ({ value: valor, label: ETIQUETAS_ESTADO[valor] })),
-    ];
-
-    // Días para vencer: negativos se leen como "hace N días" (no como "-N d")
-    const textoDias = (dias: number) => {
-        const n = Math.round(dias);
-        if (n < 0) return `hace ${Math.abs(n)} d`;
-        if (n === 0) return 'hoy';
-        return `${n} d`;
-    };
-
-    // Visita la lista con los filtros actuales; el estado se pasa explícito (las tarjetas lo usan sin esperar al setState)
-    const visitarConEstado = (
-        estadoAplicar: string,
-        ordenAplicar: OrdenLista = orden,
-        direccionAplicar: 'asc' | 'desc' = direccion,
-        almacenAplicar: number | null = almacenId,
-        sectorAplicar: number | null = sectorId,
+    const visitar = (
+        cambios: Partial<{
+            busqueda: string;
+            almacen_id: number | null;
+            sector_id: number | null;
+            estado: string;
+            solo_con_stock: boolean;
+            per_page: number;
+            orden: OrdenLista;
+            direccion: 'asc' | 'desc';
+        }>,
     ) => {
+        const f = {
+            busqueda: filters.busqueda || '',
+            almacen_id: filters.almacen_id,
+            sector_id: filters.sector_id,
+            estado,
+            solo_con_stock: soloConStock,
+            per_page: filters.per_page || 25,
+            orden,
+            direccion,
+            ...cambios,
+        };
         const params = new URLSearchParams();
-        if (busqueda) params.append('busqueda', busqueda);
-        if (almacenAplicar) params.append('almacen_id', almacenAplicar.toString());
-        if (sectorAplicar) params.append('sector_id', sectorAplicar.toString());
-        if (estadoAplicar) params.append('estado', estadoAplicar);
-        if (soloConStock) params.append('solo_con_stock', 'true');
-        params.append('per_page', String(perPage));
-        params.append('orden', ordenAplicar);
-        params.append('direccion', direccionAplicar);
-
-        const url = `/inventario/control-vencimientos${params.toString() ? '?' + params.toString() : ''}`;
-        router.get(
-            url,
-            {},
-            {
-                preserveState: true,
-                replace: true,
-            },
-        );
+        if (f.busqueda) params.append('busqueda', f.busqueda);
+        if (f.almacen_id) params.append('almacen_id', String(f.almacen_id));
+        if (f.sector_id) params.append('sector_id', String(f.sector_id));
+        if (f.estado && f.estado !== 'todos') params.append('estado', f.estado);
+        // El servidor toma "solo con stock" por defecto: hay que mandar false explícito para verlos todos
+        params.append('solo_con_stock', f.solo_con_stock ? '1' : '0');
+        params.append('per_page', String(f.per_page));
+        params.append('orden', f.orden);
+        params.append('direccion', f.direccion);
+        router.get(`/inventario/control-vencimientos?${params.toString()}`, {}, { preserveState: true, replace: true });
     };
-
-    const aplicarFiltros = () => visitarConEstado(estado);
 
     // Clic en una tarjeta: filtra por ese estado; si ya estaba activo, vuelve a "todos"
-    const filtrarPorTarjeta = (valor: string) => {
-        const nuevo = estado === valor ? 'todos' : valor;
-        setEstado(nuevo);
-        visitarConEstado(nuevo);
-    };
+    const filtrarPorEstado = (valor: EstadoVencimiento) => visitar({ estado: estado === valor ? 'todos' : valor });
 
     // Clic en un encabezado: ordena por esa columna; si ya era la activa, alterna asc/desc
-    const ordenarPor = (columna: OrdenLista) => {
-        const nuevaDireccion: 'asc' | 'desc' = orden === columna && direccion === 'asc' ? 'desc' : 'asc';
-        setOrden(columna);
-        setDireccion(nuevaDireccion);
-        visitarConEstado(estado, columna, nuevaDireccion);
-    };
-
-    // Indicador de la columna activa (▲ asc / ▼ desc); el resto muestra ↕
-    const indicadorOrden = (columna: OrdenLista) =>
-        orden === columna ? (direccion === 'asc' ? ' ▲' : ' ▼') : ' ↕';
+    const ordenarPor = (columna: OrdenLista) => visitar({ orden: columna, direccion: orden === columna && direccion === 'asc' ? 'desc' : 'asc' });
 
     // Enlace a merma o ajuste con el almacén y el producto ya preseleccionados.
     // El lote concreto lo elige la pantalla destino (no se preselecciona).
@@ -263,441 +254,331 @@ export default function ControlVencimientos() {
         return `${ruta}?${params.toString()}`;
     };
 
-    // Cambiar de página o de tamaño conserva los filtros actuales (vienen en la URL de Laravel)
+    // Cambiar de página conserva los filtros actuales (vienen en la URL de Laravel)
     const irAPagina = (url: string | null) => {
         if (!url) return;
         router.get(url, {}, { preserveState: true, preserveScroll: true, replace: true });
     };
 
-    const cambiarPorPagina = (valor: number) => {
-        setPerPage(valor);
-        const params = new URLSearchParams(window.location.search);
-        params.set('per_page', String(valor));
-        params.delete('page');
-        router.get(`/inventario/control-vencimientos?${params.toString()}`, {}, { preserveState: true, replace: true });
-    };
-
     const limpiarFiltros = () => {
         setBusqueda('');
-        setAlmacenId(null);
-        setSectorId(null);
-        setEstado('todos');
         router.get('/inventario/control-vencimientos');
+    };
+
+    const hayFiltros =
+        !!filters.busqueda || !!filters.almacen_id || !!filters.sector_id || estado !== 'todos' || !soloConStock;
+
+    const totalLotes = ESTADOS_ORDEN.reduce((s, k) => s + (estadisticas?.[k] ?? 0), 0);
+    const puedeMerma = can('inventario.mermas.registrar');
+    const puedeAjuste = can('inventario.ajuste.form');
+
+    const Encabezado = ({ columna, children, className }: { columna: OrdenLista; children: ReactNode; className?: string }) => {
+        const activa = orden === columna;
+        const Icono = activa ? (direccion === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
+        return (
+            <th className={cn(th, className)} aria-sort={activa ? (direccion === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                <button
+                    type="button"
+                    onClick={() => ordenarPor(columna)}
+                    className={cn('inline-flex items-center gap-1 uppercase hover:text-foreground', activa && 'text-foreground')}
+                >
+                    {children}
+                    <Icono className={cn('h-3 w-3', !activa && 'opacity-40')} />
+                </button>
+            </th>
+        );
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Control de Vencimientos" />
+            <Head title="Control de vencimientos" />
 
-            <div className="flex flex-col gap-3 p-3">
-                {/* Header */}
-                <div className="flex flex-col gap-2">
-                    <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">Control de Vencimientos</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Vista completa de todos los lotes con fecha de vencimiento</p>
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader
+                    title="Control de vencimientos"
+                    description="Todos los lotes con fecha de vencimiento, del más próximo al más lejano"
+                    actions={
+                        <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setIsModalOpen(true)}>
+                            <Printer className="h-3.5 w-3.5" /> Imprimir
+                        </Button>
+                    }
+                />
+
+                {/* Cada tarjeta filtra por su estado (clic de nuevo para quitar el filtro) */}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                    {ESTADOS_ORDEN.map((k) => {
+                        const e = ESTADOS[k];
+                        const valor = estadisticas?.[k] ?? 0;
+                        const activa = estado === k;
+                        return (
+                            <button
+                                key={k}
+                                type="button"
+                                aria-pressed={activa}
+                                onClick={() => filtrarPorEstado(k)}
+                                title={activa ? 'Quitar filtro' : `Ver solo ${e.titulo.toLowerCase()}`}
+                                className={cn(
+                                    'group relative rounded-lg text-left transition-shadow hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&>div]:h-full [&>div]:transition-colors hover:[&>div]:border-foreground/25',
+                                    activa && '[&>div]:border-foreground/60 [&>div]:ring-1 [&>div]:ring-foreground/20',
+                                )}
+                            >
+                                <StatTile
+                                    className="md:col-span-1"
+                                    label={e.titulo}
+                                    icon={e.icon}
+                                    accent={valor ? e.accent : undefined}
+                                    value={k === 'atencion' && valor ? <span className={e.texto}>{cant(valor)}</span> : cant(valor)}
+                                    hint={activa ? <span className="font-medium text-foreground">Filtrando · clic para quitar</span> : e.rango}
+                                />
+                            </button>
+                        );
+                    })}
                 </div>
 
-                {/* Filtros */}
-                <div className="space-y-3 rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-                    <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-5">
-                        {/* Búsqueda */}
-                        <div>
-                            <label htmlFor="filtro-busqueda" className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Buscar Producto</label>
-                            <Input
-                                id="filtro-busqueda"
-                                type="text"
-                                placeholder="Nombre, ID, SKU o código barra..." className="h-8 text-sm"
+                <div className={cn('overflow-hidden rounded-lg border bg-card shadow-xs')}>
+                    {/* Barra de filtros: búsqueda con Enter; selects y toggles se aplican al instante */}
+                    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+                        <form
+                            className="relative min-w-[14rem] flex-1"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                visitar({ busqueda: busqueda.trim() });
+                            }}
+                        >
+                            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="search"
                                 value={busqueda}
-                                onChange={(e) => setBusqueda(e.target.value)}
-                                onKeyPress={(e) => e.key === 'Enter' && aplicarFiltros()}
+                                onChange={(e) => {
+                                    setBusqueda(e.target.value);
+                                    // Al borrar con la "x" del buscador se quita el filtro sin esperar Enter
+                                    if (e.target.value === '' && filters.busqueda) visitar({ busqueda: '' });
+                                }}
+                                placeholder="ID, SKU, código o nombre · Enter para buscar"
+                                className={cn(inputDenso, 'w-full pl-8')}
+                                aria-label="Buscar producto"
                             />
-                        </div>
+                        </form>
 
-                        {/* Almacén */}
-                        <div>
-                            <label htmlFor="filtro-almacen" className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Almacén</label>
-                            <select
-                                id="filtro-almacen"
-                                value={almacenId || ''}
-                                onChange={(e) => {
-                                    const nuevo = e.target.value ? Number(e.target.value) : null;
-                                    setAlmacenId(nuevo);
-                                    visitarConEstado(estado, orden, direccion, nuevo, sectorId);
-                                }}
-                                className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                            >
-                                <option value="">Todos</option>
-                                {almacenes.map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                        {a.nombre}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        <select
+                            value={filters.almacen_id ?? ''}
+                            onChange={(e) => visitar({ almacen_id: e.target.value ? Number(e.target.value) : null })}
+                            className={cn(inputDenso, 'max-w-[11rem]')}
+                            aria-label="Almacén"
+                        >
+                            <option value="">Todos los almacenes</option>
+                            {almacenes.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                    {a.nombre}
+                                </option>
+                            ))}
+                        </select>
 
-                        {/* Sector */}
-                        <div>
-                            <label htmlFor="filtro-sector" className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Sector</label>
+                        {sectores.length > 0 && (
                             <select
-                                id="filtro-sector"
-                                value={sectorId || ''}
-                                onChange={(e) => {
-                                    // Los selects aplican al instante (no esperan al botón Filtrar)
-                                    const nuevo = e.target.value ? Number(e.target.value) : null;
-                                    setSectorId(nuevo);
-                                    visitarConEstado(estado, orden, direccion, almacenId, nuevo);
-                                }}
-                                className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                value={filters.sector_id ?? ''}
+                                onChange={(e) => visitar({ sector_id: e.target.value ? Number(e.target.value) : null })}
+                                className={cn(inputDenso, 'max-w-[11rem]')}
+                                aria-label="Sector"
                             >
-                                <option value="">Todos</option>
+                                <option value="">Todos los sectores</option>
                                 {sectores.map((s) => (
                                     <option key={s.id} value={s.id}>
                                         {s.nombre}
                                     </option>
                                 ))}
                             </select>
-                        </div>
+                        )}
 
-                        {/* Estado */}
-                        <div>
-                            <label htmlFor="filtro-estado" className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Estado</label>
-                            <select
-                                id="filtro-estado"
-                                value={estado}
-                                onChange={(e) => {
-                                    setEstado(e.target.value);
-                                    visitarConEstado(e.target.value);
-                                }}
-                                className="h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                            >
-                                {estadosDisponibles.map((s) => (
-                                    <option key={s.value} value={s.value}>
-                                        {s.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {/* Solo con stock */}
-                        <div>
-                            <label className="flex flex-wrap cursor-pointer items-center gap-2">
-                                <input
-                                    type="checkbox"
-                                    checked={soloConStock}
-                                    onChange={(e) => setSoloConStock(e.target.checked)}
-                                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
-                                />
-                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Solo con stock</span>
-                            </label>
-                        </div>
-                    </div>
-                    {/* Botones */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" size="sm" onClick={aplicarFiltros} className="h-8 bg-blue-600 text-white hover:bg-blue-700">
-                            Filtrar
-                        </Button>
-                        <Button type="button" size="sm" onClick={limpiarFiltros} variant="outline" className="h-8">
-                            Limpiar
-                        </Button>
-                        <Button
+                        <button
                             type="button"
-                            onClick={() => setIsModalOpen(true)}
-                            size="sm" className="h-8 items-center gap-2 bg-green-600 text-white hover:bg-green-700"
+                            aria-pressed={soloConStock}
+                            onClick={() => visitar({ solo_con_stock: !soloConStock })}
+                            className={cn(
+                                'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
+                                soloConStock ? 'border-foreground/30 bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                            )}
                         >
-                            <Printer className="h-4 w-4" />
-                            Imprimir
-                        </Button>
-                    </div>
-                </div>
+                            <span className={cn('h-2 w-2 rounded-full border', soloConStock ? 'border-emerald-500 bg-emerald-500' : 'border-muted-foreground')} />
+                            Solo con stock
+                        </button>
 
-                {/* Estadísticas */}
-                {/* Cada tarjeta filtra por su estado (clic de nuevo para quitar el filtro) */}
-                <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-                    {[
-                        { valor: 'vencido', titulo: 'Vencidos', cantidad: estadisticas.vencido, base: 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20', texto: 'text-red-600 dark:text-red-400', sub: 'text-red-700 dark:text-red-300', anillo: 'ring-red-500' },
-                        { valor: 'critico', titulo: ETIQUETAS_ESTADO.critico, cantidad: estadisticas.critico, base: 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20', texto: 'text-red-600 dark:text-red-400', sub: 'text-red-700 dark:text-red-300', anillo: 'ring-red-500' },
-                        { valor: 'urgente', titulo: ETIQUETAS_ESTADO.urgente, cantidad: estadisticas.urgente, base: 'border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-900/20', texto: 'text-orange-600 dark:text-orange-400', sub: 'text-orange-700 dark:text-orange-300', anillo: 'ring-orange-500' },
-                        { valor: 'atencion', titulo: ETIQUETAS_ESTADO.atencion, cantidad: estadisticas.atencion, base: 'border-yellow-200 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-900/20', texto: 'text-yellow-600 dark:text-yellow-400', sub: 'text-yellow-700 dark:text-yellow-300', anillo: 'ring-yellow-500' },
-                        { valor: 'vigente', titulo: ETIQUETAS_ESTADO.vigente, cantidad: estadisticas.vigente, base: 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20', texto: 'text-green-600 dark:text-green-400', sub: 'text-green-700 dark:text-green-300', anillo: 'ring-green-500' },
-                    ].map((t) => {
-                        const activa = estado === t.valor;
-                        return (
+                        {estado !== 'todos' && ESTADOS[estado as EstadoVencimiento] && (
                             <button
-                                key={t.valor}
                                 type="button"
-                                aria-pressed={activa}
-                                onClick={() => filtrarPorTarjeta(t.valor)}
-                                title={activa ? 'Quitar filtro' : `Ver solo ${t.titulo.toLowerCase()}`}
-                                className={`cursor-pointer rounded-md border px-3 py-2 text-left transition hover:brightness-95 focus:outline-none focus-visible:ring-2 ${t.base} ${
-                                    activa ? `ring-2 ${t.anillo}` : ''
-                                }`}
+                                onClick={() => visitar({ estado: 'todos' })}
+                                className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-xs text-foreground hover:bg-muted"
+                                title="Quitar filtro de estado"
                             >
-                                <div className={`text-xl font-semibold tabular-nums ${t.texto}`}>{t.cantidad}</div>
-                                <div className={`text-xs ${t.sub}`}>{t.titulo}{activa ? ' · filtrado' : ''}</div>
+                                Estado: {ESTADOS[estado as EstadoVencimiento].titulo}
+                                <X className="h-3.5 w-3.5 text-muted-foreground" />
                             </button>
-                        );
-                    })}
-                </div>
+                        )}
 
-                {/* Tabla */}
-                <div className={`overflow-hidden rounded-md border border-slate-200 bg-white transition-opacity dark:border-slate-800 dark:bg-slate-900 ${cargando ? 'opacity-60' : ''}`} aria-busy={cargando}>
-                    {productos.length === 0 ? (
-                        <div className="p-8 text-center">
-                            <svg className="mx-auto mb-4 h-12 w-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="2"
-                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
-                            <h3 className="mb-1 text-sm font-semibold text-slate-900 dark:text-slate-100">Sin resultados</h3>
-                            <p className="text-slate-500 dark:text-slate-400">No hay lotes que coincidan con los filtros seleccionados.</p>
+                        {hayFiltros && (
+                            <button
+                                type="button"
+                                onClick={limpiarFiltros}
+                                className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                                <X className="h-3.5 w-3.5" /> Limpiar
+                            </button>
+                        )}
+
+                        <div className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+                            {cargando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                            <span className="font-mono tabular-nums">{cant(paginacion?.total ?? 0)}</span> de{' '}
+                            <span className="font-mono tabular-nums">{cant(totalLotes)}</span> lotes
                         </div>
-                    ) : (
-                        <div className="flex flex-col">
-                            <div className="overflow-x-auto">
-                                <div className="h-2 bg-slate-200 dark:bg-slate-700"></div>
+                    </div>
+
+                    <div className={cn('overflow-x-auto transition-opacity', cargando && 'opacity-60')} aria-busy={cargando}>
+                        {productos.length === 0 ? (
+                            <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+                                <PackageSearch className="h-8 w-8 text-muted-foreground/60" />
+                                <p className="text-sm font-medium">Sin resultados</p>
+                                <p className="text-xs text-muted-foreground">No hay lotes que coincidan con los filtros seleccionados.</p>
+                                {hayFiltros && (
+                                    <Button type="button" variant="outline" size="sm" className="mt-1 h-7" onClick={limpiarFiltros}>
+                                        Limpiar filtros
+                                    </Button>
+                                )}
                             </div>
-                            <div className="overflow-x-auto overflow-y-auto" style={{ maxHeight: '600px' }}>
-                                <table className="w-full">
-                                    <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
-                                        <tr>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">ID</th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                <button type="button" onClick={() => ordenarPor('producto')} className="inline-flex items-center hover:text-slate-900 dark:hover:text-slate-100" title="Ordenar por producto">
-                                                    Producto
-                                                    <span className={orden === 'producto' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300 dark:text-slate-600'}>{indicadorOrden('producto')}</span>
-                                                </button>
-                                            </th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                Código Barra
-                                            </th>
-                                            {/* <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">
-                                            Categoría
-                                        </th> */}
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                <button type="button" onClick={() => ordenarPor('almacen')} className="inline-flex items-center hover:text-slate-900 dark:hover:text-slate-100" title="Ordenar por almacén">
-                                                    Almacén
-                                                    <span className={orden === 'almacen' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300 dark:text-slate-600'}>{indicadorOrden('almacen')}</span>
-                                                </button>
-                                            </th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                Sector
-                                            </th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                Lote
-                                            </th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                <button type="button" onClick={() => ordenarPor('stock')} className="inline-flex items-center hover:text-slate-900 dark:hover:text-slate-100" title="Ordenar por stock">
-                                                    Stock
-                                                    <span className={orden === 'stock' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300 dark:text-slate-600'}>{indicadorOrden('stock')}</span>
-                                                </button>
-                                            </th>
-                                            {/* <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                Disponible
-                                            </th> */}
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                <button type="button" onClick={() => ordenarPor('vencimiento')} className="inline-flex items-center hover:text-slate-900 dark:hover:text-slate-100" title="Ordenar por vencimiento">
-                                                    Vencimiento
-                                                    <span className={orden === 'vencimiento' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300 dark:text-slate-600'}>{indicadorOrden('vencimiento')}</span>
-                                                </button>
-                                            </th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                <button type="button" onClick={() => ordenarPor('vencimiento')} className="inline-flex items-center hover:text-slate-900 dark:hover:text-slate-100" title="Ordenar por días para vencer (más urgentes primero)">
-                                                    Días
-                                                    <span className={orden === 'vencimiento' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300 dark:text-slate-600'}>{indicadorOrden('vencimiento')}</span>
-                                                </button>
-                                            </th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                Estado
-                                            </th>
-                                            <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                Acciones
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
-                                        {productos.map((producto) => {
-                                            // Solo vencido y crítico llevan fondo; urgente y atención llevan una franja
-                                            // lateral de color; vigente no lleva marca (menos ruido visual).
-                                            const getRowBgColor = () => {
-                                                switch (producto.estado_vencimiento) {
-                                                    case 'vencido':
-                                                    case 'critico':
-                                                        return 'bg-red-50/70 hover:bg-red-100/70 dark:bg-red-950/25 dark:hover:bg-red-950/40';
-                                                    default:
-                                                        return 'hover:bg-slate-50 dark:hover:bg-slate-800/60';
-                                                }
-                                            };
-                                            const getFranjaColor = () => {
-                                                switch (producto.estado_vencimiento) {
-                                                    case 'vencido':
-                                                        return 'border-l-red-600';
-                                                    case 'critico':
-                                                        return 'border-l-red-500';
-                                                    case 'urgente':
-                                                        return 'border-l-orange-400';
-                                                    case 'atencion':
-                                                        return 'border-l-yellow-400';
-                                                    default:
-                                                        return 'border-l-transparent';
-                                                }
-                                            };
-                                            return (
-                                                <tr key={producto.id} className={`transition-colors ${getRowBgColor()}`}>
-                                                    <td className={`border-l-[3px] px-2 py-1.5 whitespace-nowrap text-[13px] ${getFranjaColor()}`}>
-                                                        {producto.producto.id}
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="text-[13px] font-medium text-slate-900 dark:text-slate-100">
-                                                            {producto.producto.nombre}
+                        ) : (
+                            <table className="min-w-full border-collapse text-[13px]">
+                                <thead className="border-b bg-muted/40">
+                                    <tr>
+                                        <Encabezado columna="producto">Producto</Encabezado>
+                                        <Encabezado columna="almacen">Almacén · sector</Encabezado>
+                                        <th className={th}>Lote</th>
+                                        <Encabezado columna="stock" className="text-right [&>button]:flex-row-reverse">
+                                            Stock
+                                        </Encabezado>
+                                        <Encabezado columna="vencimiento">Vence</Encabezado>
+                                        <th className={th}>Estado</th>
+                                        {(puedeMerma || puedeAjuste) && <th className={cn(th, 'text-right')}>Acciones</th>}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {productos.map((p) => {
+                                        const e = ESTADOS[p.estado_vencimiento];
+                                        return (
+                                            <tr key={p.id} className="hover:bg-muted/40">
+                                                <td className="px-3 py-1.5">
+                                                    <div className="font-medium">{p.producto.nombre}</div>
+                                                    <div className="font-mono text-[11px] text-muted-foreground">
+                                                        #{p.producto.id}
+                                                        {(p.producto.codigo_barra || p.producto.sku) && ` · ${p.producto.codigo_barra || p.producto.sku}`}
+                                                    </div>
+                                                </td>
+                                                <td className="px-3 py-1.5 whitespace-nowrap">
+                                                    <div>{p.almacen.nombre}</div>
+                                                    {p.sector?.nombre && <div className="text-[11px] text-muted-foreground">{p.sector.nombre}</div>}
+                                                </td>
+                                                <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">
+                                                    {p.lote || <span className="font-sans text-muted-foreground">Sin lote</span>}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                                                    <div className={cn('font-mono font-semibold tabular-nums', Number(p.stock_actual) <= 0 && 'text-muted-foreground')}>
+                                                        {cant(p.stock_actual)}
+                                                    </div>
+                                                    {Number(p.cantidad_reservada) > 0 && (
+                                                        <div className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                                                            disp. {cant(p.cantidad_disponible)} · res. {cant(p.cantidad_reservada)}
                                                         </div>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="font-mono text-xs text-slate-600 dark:text-slate-400">
-                                                            {producto.producto.codigo_barra || producto.producto.sku || '—'}
-                                                        </div>
-                                                    </td>
-                                                    {/* <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                <div className="text-sm text-slate-500 dark:text-slate-400">
-                                                    {producto.producto.categoria.nombre}
-                                                </div>
-                                            </td> */}
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="text-xs text-slate-500 dark:text-slate-400">{producto.almacen.nombre}</div>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="text-xs text-slate-600 dark:text-slate-400">{producto.sector?.nombre || '—'}</div>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="font-mono text-xs text-slate-900 dark:text-slate-100">
-                                                            {producto.lote || '—'}
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="text-[13px] font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                                                            {formatearNumero(producto.stock_actual)}
-                                                        {producto.cantidad_reservada > 0 && (
-                                                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                                                disp. {formatearNumero(producto.cantidad_disponible)} · res. {formatearNumero(producto.cantidad_reservada)}
-                                                            </div>
-                                                        )}
-                                                        </div>
-                                                    </td>
-                                                    {/* <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="text-sm text-slate-600 dark:text-slate-400">{formatearNumero(producto.cantidad_disponible)}</div>
-                                                    </td> */}
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="text-[13px] text-slate-900 dark:text-slate-100">
-                                                            {formatearFecha(producto.fecha_vencimiento)}
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div
-                                                            className={`text-[13px] font-medium tabular-nums ${
-                                                                producto.dias_para_vencer <= 7
-                                                                    ? 'text-red-600 dark:text-red-400'
-                                                                    : producto.dias_para_vencer <= 15
-                                                                      ? 'text-orange-600 dark:text-orange-400'
-                                                                      : producto.dias_para_vencer <= 30
-                                                                        ? 'text-yellow-600 dark:text-yellow-400'
-                                                                        : 'text-green-600 dark:text-green-400'
-                                                            }`}
-                                                        >
-                                                            {textoDias(producto.dias_para_vencer)}
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <span
-                                                            className={`inline-flex rounded px-1.5 py-px text-[11px] font-semibold ${obtenerClasesEstado(producto.estado_vencimiento)}`}
-                                                        >
-                                                            {obtenerLabelEstado(producto.estado_vencimiento)}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 whitespace-nowrap text-[13px]">
-                                                        <div className="flex gap-3">
-                                                            {can('inventario.mermas.registrar') && (
-                                                                <a
-                                                                    href={urlAccionLote(producto, 'merma')}
-                                                                    className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-1.5 whitespace-nowrap">
+                                                    <div className="tabular-nums">{formatearFecha(p.fecha_vencimiento)}</div>
+                                                    <div className={cn('text-[11px] font-medium tabular-nums', e?.texto ?? 'text-muted-foreground')}>
+                                                        {textoDias(p.dias_para_vencer)}
+                                                    </div>
+                                                </td>
+                                                <td className="px-3 py-1.5">
+                                                    <ChipEstado estado={p.estado_vencimiento} />
+                                                </td>
+                                                {(puedeMerma || puedeAjuste) && (
+                                                    <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                                                        <div className="inline-flex gap-1">
+                                                            {puedeMerma && (
+                                                                <Link
+                                                                    href={urlAccionLote(p, 'merma')}
+                                                                    className="rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                                                                     title="Registrar merma de este producto en el mismo almacén"
                                                                 >
                                                                     Merma
-                                                                </a>
+                                                                </Link>
                                                             )}
-                                                            {can('inventario.ajuste.form') && (
-                                                                <a
-                                                                    href={urlAccionLote(producto, 'ajuste')}
-                                                                    className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                                                            {puedeAjuste && (
+                                                                <Link
+                                                                    href={urlAccionLote(p, 'ajuste')}
+                                                                    className="rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                                                                     title="Ajustar stock de este producto en el mismo almacén"
                                                                 >
                                                                     Ajustar
-                                                                </a>
+                                                                </Link>
                                                             )}
                                                         </div>
                                                     </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className="overflow-x-auto">
-                                <div className="h-2 bg-slate-200 dark:bg-slate-700"></div>
+                                                )}
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        )}
+                    </div>
+
+                    {paginacion?.total > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+                            <span>
+                                <span className="font-mono tabular-nums">
+                                    {paginacion.from}–{paginacion.to}
+                                </span>{' '}
+                                de <span className="font-mono tabular-nums">{cant(paginacion.total)}</span>
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <label className="flex items-center gap-1.5">
+                                    Por página
+                                    <select
+                                        value={filters.per_page || 25}
+                                        onChange={(e) => visitar({ per_page: Number(e.target.value) })}
+                                        className={cn(inputDenso, 'h-7 px-1.5 text-xs md:text-xs!')}
+                                    >
+                                        <option value={25}>25</option>
+                                        <option value={50}>50</option>
+                                        <option value={100}>100</option>
+                                    </select>
+                                </label>
+                                <span className="font-mono tabular-nums">
+                                    {paginacion.current_page} / {paginacion.last_page}
+                                </span>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={() => irAPagina(paginacion.prev_page_url)}
+                                    disabled={!paginacion.prev_page_url}
+                                    aria-label="Página anterior"
+                                >
+                                    <ChevronLeft className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={() => irAPagina(paginacion.next_page_url)}
+                                    disabled={!paginacion.next_page_url}
+                                    aria-label="Página siguiente"
+                                >
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                </Button>
                             </div>
                         </div>
                     )}
                 </div>
-
-                {/* Info de resultados */}
-                {paginacion?.total > 0 && (
-                    <div className="flex flex-col items-center justify-between gap-2 text-xs text-slate-500 sm:flex-row dark:text-slate-400">
-                        <div>
-                            Mostrando <span className="font-medium">{paginacion.from}</span> a{' '}
-                            <span className="font-medium">{paginacion.to}</span> de{' '}
-                            <span className="font-medium">{paginacion.total}</span> lote{paginacion.total !== 1 ? 's' : ''}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <label htmlFor="por-pagina" className="text-xs">
-                                Por página
-                            </label>
-                            <select
-                                id="por-pagina"
-                                value={perPage}
-                                onChange={(e) => cambiarPorPagina(Number(e.target.value))}
-                                className="h-7 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                            >
-                                <option value={25}>25</option>
-                                <option value={50}>50</option>
-                                <option value={100}>100</option>
-                            </select>
-
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => irAPagina(paginacion.prev_page_url)}
-                                disabled={!paginacion.prev_page_url}
-                            >
-                                ← Anterior
-                            </Button>
-                            <span className="text-sm">
-                                Página <span className="font-semibold">{paginacion.current_page}</span> de{' '}
-                                <span className="font-semibold">{paginacion.last_page}</span>
-                            </span>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => irAPagina(paginacion.next_page_url)}
-                                disabled={!paginacion.next_page_url}
-                            >
-                                Siguiente →
-                            </Button>
-                        </div>
-                    </div>
-                )}
             </div>
 
             {/* Modal de impresión */}

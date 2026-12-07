@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
+use App\Exceptions\Caja\SaldoInsuficienteException;
+use App\Services\SaldoCajaService;
 
 class EgresosController extends Controller
 {
@@ -161,7 +163,15 @@ class EgresosController extends Controller
 
             // Calcular totales por detalle
             $totalEgreso = 0;
+            $tiposPermitidos = TipoOperacionCaja::paraEgresos()->pluck('id')->all();
             foreach ($validated['detalles'] as $detalle) {
+                if (! in_array((int) $detalle['tipo_operacion_caja_id'], $tiposPermitidos, true)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Detalle '{$detalle['concepto']}': el tipo de operación no es de egreso",
+                    ], 422);
+                }
+
                 $montoEfectivo = (float) ($detalle['monto_efectivo'] ?? 0);
                 $montoTransferencia = (float) ($detalle['monto_transferencia'] ?? 0);
                 $totalPago = $montoEfectivo + $montoTransferencia;
@@ -176,6 +186,22 @@ class EgresosController extends Controller
                 $totalEgreso += $totalPago;
             }
 
+            // El egreso sale de la caja abierta: sin caja no hay de dónde sacar el dinero
+            $cajaAbierta = AperturaCaja::where('user_id', Auth::id())
+                ->abiertas()
+                ->latest('fecha')
+                ->first();
+
+            if (! $cajaAbierta) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Debe tener una caja abierta para registrar egresos',
+                ], 422);
+            }
+
+            $totalEfectivo = collect($validated['detalles'])->sum(fn ($d) => (float) ($d['monto_efectivo'] ?? 0));
+            $totalTransferencia = collect($validated['detalles'])->sum(fn ($d) => (float) ($d['monto_transferencia'] ?? 0));
+
             $estadoAprobado = EstadoDocumento::obtenerEstadoAprobado();
 
             Log::info('💰 [EgresosController::store] Iniciando creación de egreso con detalles granulares', [
@@ -183,7 +209,22 @@ class EgresosController extends Controller
                 'total' => $totalEgreso,
             ]);
 
-            $egreso = DB::transaction(function () use ($validated, $totalEgreso, $estadoAprobado) {
+            $egreso = DB::transaction(function () use ($validated, $totalEgreso, $estadoAprobado, $cajaAbierta, $totalEfectivo, $totalTransferencia) {
+                // Bloquear la apertura para que dos egresos simultáneos no dejen la caja en negativo
+                AperturaCaja::whereKey($cajaAbierta->id)->lockForUpdate()->first();
+
+                $saldo = app(SaldoCajaService::class)->obtener($cajaAbierta);
+                $faltantes = [];
+                if ($totalEfectivo > 0 && round($totalEfectivo, 2) > $saldo['efectivo']) {
+                    $faltantes[] = sprintf('efectivo (disponible Bs. %.2f, solicitado Bs. %.2f)', max(0, $saldo['efectivo']), $totalEfectivo);
+                }
+                if ($totalTransferencia > 0 && round($totalTransferencia, 2) > $saldo['transferencia']) {
+                    $faltantes[] = sprintf('transferencia/QR (disponible Bs. %.2f, solicitado Bs. %.2f)', max(0, $saldo['transferencia']), $totalTransferencia);
+                }
+                if ($faltantes) {
+                    throw new SaldoInsuficienteException('Saldo insuficiente en caja: ' . implode('; ', $faltantes), $saldo);
+                }
+
                 // Obtener tipos de pago para efectivo y transferencia
                 $tipoPagoEfectivo = TipoPago::where('codigo', 'EFECTIVO')->first();
                 $tipoPagoTransferencia = TipoPago::where('codigo', 'TRANSFERENCIA/QR')->first();
@@ -218,12 +259,6 @@ class EgresosController extends Controller
                     'egreso_id' => $egreso->id,
                     'numero' => $egreso->numero,
                 ]);
-
-                // Obtener caja abierta una sola vez
-                $cajaAbierta = AperturaCaja::where('user_id', Auth::id())
-                    ->abiertas()
-                    ->latest('fecha')
-                    ->first();
 
                 // Procesar cada detalle
                 foreach ($validated['detalles'] as $detalle) {
@@ -327,6 +362,12 @@ class EgresosController extends Controller
                 'numero' => $egreso->numero,
                 'total' => $egreso->total,
             ], 201);
+        } catch (SaldoInsuficienteException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'saldo_caja' => $e->saldo,
+            ], 422);
         } catch (\Illuminate\Validation\ValidationException $e) {
             Log::warning('❌ [EgresosController::store] Validación fallida', [
                 'errors' => $e->errors(),

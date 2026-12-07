@@ -742,8 +742,6 @@ Route::middleware(['auth', 'verified', 'platform'])->group(function () {
         Route::post('/abrir', [\App\Http\Controllers\CajaController::class, 'abrirCaja'])->name('abrir');
         Route::post('/cerrar', [\App\Http\Controllers\CajaController::class, 'cerrarCaja'])->name('cerrar');
         Route::get('/movimientos', [\App\Http\Controllers\CajaController::class, 'movimientosDia'])->name('movimientos');
-        Route::post('/movimientos', [\App\Http\Controllers\CajaController::class, 'registrarMovimiento'])->name('registrar-movimiento');
-        Route::post('/movimientos-json', [\App\Http\Controllers\CajaController::class, 'registrarMovimientoJson'])->name('registrar-movimiento-json'); // ✅ NUEVO: Para retornar JSON con movimiento_id
 
         // Gastos del usuario
         Route::prefix('gastos')->name('gastos.')->middleware('permission:cajas.gastos')->group(function () {
@@ -897,6 +895,7 @@ Route::middleware(['auth', 'verified', 'platform'])->group(function () {
         Route::get('movimientos/kardex/exportar', [\App\Http\Controllers\InventarioController::class, 'exportarKardex'])->middleware('permission:inventario.movimientos')->name('movimientos.kardex.exportar');
         Route::get('productos-vendidos/imprimir', [\App\Http\Controllers\ImpresionProductosVendidosController::class, 'imprimir'])->middleware('permission:inventario.movimientos')->name('productos-vendidos.imprimir');
         Route::get('ajuste', [\App\Http\Controllers\InventarioController::class, 'ajusteForm'])->middleware('permission:inventario.ajuste.form')->name('ajuste.form');
+        Route::get('ajuste/nuevo', [\App\Http\Controllers\InventarioController::class, 'ajusteCrearForm'])->middleware('permission:inventario.ajuste.procesar')->name('ajuste.crear');
         Route::post('ajuste', [\App\Http\Controllers\InventarioController::class, 'procesarAjuste'])->middleware('permission:inventario.ajuste.procesar')->name('ajuste.procesar');
 
         // ✅ NUEVO (2026-09-10): Rutas para gestión de fraccionamientos

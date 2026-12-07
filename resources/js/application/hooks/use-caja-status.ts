@@ -7,6 +7,8 @@ export interface CajaStatus {
     numero_caja: string | null;
     monto_actual: number | null;
     apertura_id: number | null;
+    /** "Efectivo a contar en caja" por medio de pago (null sin caja abierta) */
+    saldo?: { efectivo: number; transferencia: number; total: number } | null;
 }
 
 /**
@@ -88,6 +90,7 @@ export function useCajaStatus() {
             numero: estado.numero_caja,
             monto: estado.monto_actual,
             aperturaId: estado.apertura_id,
+            saldo: estado.saldo ?? null,
         },
         abrirCaja,
         cerrarCaja,

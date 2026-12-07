@@ -1,6 +1,6 @@
 /**
  * Categorías de Gastos, Pagos de Sueldo y Anticipos
- * Compartidas entre RegistrarGastoModal y Egresos/Create
+ * Usadas en Egresos/Create
  */
 
 export const CATEGORIAS_GASTO = {

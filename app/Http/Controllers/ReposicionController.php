@@ -32,13 +32,40 @@ class ReposicionController extends Controller
     {
         $this->authorize('viewAny', Reposicion::class);
 
-        $reposiciones = Reposicion::with(['empresa', 'almacenOrigen', 'almacenDestino', 'usuario'])
-            ->where('empresa_id', auth()->user()->empresa_id)
+        $user     = auth()->user();
+        $estado   = in_array(request('estado'), ['BORRADOR', 'ENVIADO', 'RECIBIDO'], true) ? request('estado') : '';
+        $busqueda = trim((string) request('busqueda', ''));
+
+        $reposiciones = Reposicion::with(['almacenOrigen:id,nombre', 'almacenDestino:id,nombre', 'usuario:id,name'])
+            ->withCount('detalles')
+            ->withSum('detalles as unidades_solicitadas', 'cantidad_solicitada')
+            ->withSum('detalles as unidades_recibidas', 'cantidad_recibida')
+            ->where('empresa_id', $user->empresa_id)
+            ->when($estado, fn ($q) => $q->where('estado', $estado))
+            ->when($busqueda !== '', fn ($q) => $q->where('numero', 'ilike', "%{$busqueda}%"))
             ->latest()
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
+
+        // Cuántas hay en cada estado (sin filtros), para los indicadores y las pestañas
+        $porEstado = Reposicion::where('empresa_id', $user->empresa_id)
+            ->selectRaw('estado, count(*) as total')
+            ->groupBy('estado')
+            ->pluck('total', 'estado');
 
         return Inertia::render('reposiciones/Index', [
             'reposiciones' => $reposiciones,
+            'porEstado'    => [
+                'BORRADOR' => (int) ($porEstado['BORRADOR'] ?? 0),
+                'ENVIADO'  => (int) ($porEstado['ENVIADO'] ?? 0),
+                'RECIBIDO' => (int) ($porEstado['RECIBIDO'] ?? 0),
+            ],
+            'filtros' => ['estado' => $estado, 'busqueda' => $busqueda],
+            'puede'   => [
+                'crear'    => $user->can('inventario.reposiciones.create'),
+                'editar'   => $user->can('inventario.reposiciones.edit'),
+                'eliminar' => $user->can('inventario.reposiciones.delete'),
+            ],
         ]);
     }
 
@@ -181,6 +208,8 @@ class ReposicionController extends Controller
                     'reposicion_id' => $reposicion->id,
                     'producto_id' => $detalle['producto_id'],
                     'cantidad_solicitada' => $detalle['cantidad_solicitada'],
+                    // Se procesa completa en este mismo paso (o falla toda), así que se recibe lo solicitado
+                    'cantidad_recibida' => $detalle['cantidad_solicitada'],
                 ]);
             }
 
@@ -267,10 +296,24 @@ class ReposicionController extends Controller
     {
         $this->authorize('view', $reposicion);
 
-        $reposicion->load(['empresa', 'almacenOrigen', 'almacenDestino', 'usuario', 'detalles.producto']);
+        $reposicion->load([
+            'almacenOrigen:id,nombre',
+            'almacenDestino:id,nombre',
+            'usuario:id,name',
+            'detalles.producto:id,nombre,sku,unidad_medida_id',
+            'detalles.producto.unidad:id,nombre',
+        ]);
+
+        $user = auth()->user();
 
         return Inertia::render('reposiciones/Show', [
             'reposicion' => $reposicion,
+            'puede'      => [
+                'editar'   => $user->can('inventario.reposiciones.edit'),
+                'eliminar' => $user->can('inventario.reposiciones.delete'),
+                'enviar'   => $user->can('inventario.reposiciones.enviar'),
+                'recibir'  => $user->can('inventario.reposiciones.recibir'),
+            ],
         ]);
     }
 
@@ -285,7 +328,7 @@ class ReposicionController extends Controller
         $empresa = auth()->user()->empresa;
         $almacenes = Almacen::where('empresa_id', $empresa->id)->get();
 
-        $reposicion->load('detalles.producto');
+        $reposicion->load(['detalles.producto:id,nombre,sku,unidad_medida_id', 'detalles.producto.unidad:id,nombre']);
 
         return Inertia::render('reposiciones/Edit', [
             'reposicion' => $reposicion,
@@ -328,7 +371,7 @@ class ReposicionController extends Controller
             }
 
             DB::commit();
-            return redirect()->route('reposiciones.show', $reposicion)->with('success', 'Reposición actualizada correctamente');
+            return redirect()->route('inventario.reposiciones.show', $reposicion)->with('success', 'Reposición actualizada correctamente');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error actualizando reposición: ' . $e->getMessage());
@@ -345,189 +388,108 @@ class ReposicionController extends Controller
         }
 
         $reposicion->delete();
-        return redirect()->route('reposiciones.index')->with('success', 'Reposición eliminada correctamente');
+        return redirect()->route('inventario.reposiciones.index')->with('success', 'Reposición eliminada correctamente');
     }
 
+    /**
+     * BORRADOR → ENVIADO. Todavía no mueve stock (eso pasa al recibir), pero valida que el
+     * origen tenga hoy lo suficiente de cada producto, para no despachar algo que no existe.
+     * El permiso específico (inventario.reposiciones.enviar) lo exige la ruta.
+     */
     public function enviar(Reposicion $reposicion)
     {
-        $this->authorize('update', $reposicion);
+        $this->authorize('view', $reposicion);
 
-        if ($reposicion->estado !== 'BORRADOR') {
-            return back()->withErrors(['error' => 'Solo se pueden enviar reposiciones en estado BORRADOR']);
+        try {
+            DB::transaction(function () use ($reposicion) {
+                // Bloquea la fila: dos clics seguidos no la envían dos veces
+                $reposicion = Reposicion::whereKey($reposicion->id)->lockForUpdate()->firstOrFail();
+
+                if ($reposicion->estado !== 'BORRADOR') {
+                    throw new \RuntimeException('Solo se pueden enviar reposiciones en estado BORRADOR');
+                }
+                if ($reposicion->almacen_origen_id === $reposicion->almacen_destino_id) {
+                    throw new \RuntimeException('El almacén de origen y el de destino deben ser distintos');
+                }
+
+                $reposicion->load(['almacenOrigen:id,nombre', 'detalles.producto:id,nombre']);
+                if ($reposicion->detalles->isEmpty()) {
+                    throw new \RuntimeException('La reposición no tiene productos');
+                }
+
+                $faltantes = $this->faltantesEnOrigen($reposicion);
+                if ($faltantes) {
+                    throw new \RuntimeException("Stock insuficiente en {$reposicion->almacenOrigen->nombre}: " . implode('; ', $faltantes));
+                }
+
+                $reposicion->update(['estado' => 'ENVIADO', 'fecha_envio' => now()]);
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['error' => $e->getMessage()]);
         }
-
-        $reposicion->update([
-            'estado' => 'ENVIADO',
-            'fecha_envio' => now(),
-        ]);
 
         return back()->with('success', 'Reposición enviada correctamente');
     }
 
-    public function recibir(Reposicion $reposicion)
+    /**
+     * ENVIADO → RECIBIDO. Mueve el stock igual que al crear: lote por lote (primero el que vence
+     * antes), cada lote entra en destino al mismo lote y registra sus movimientos. Si a algún
+     * producto le falta stock en origen, no se mueve nada (todo o nada).
+     * El permiso específico (inventario.reposiciones.recibir) lo exige la ruta.
+     */
+    public function recibir(Reposicion $reposicion, TransferenciaProductoService $transferenciaService)
     {
-        $this->authorize('update', $reposicion);
+        $this->authorize('view', $reposicion);
 
-        if ($reposicion->estado !== 'ENVIADO') {
-            return back()->withErrors(['error' => 'Solo se pueden recibir reposiciones en estado ENVIADO']);
-        }
-
-        DB::beginTransaction();
         try {
-            foreach ($reposicion->detalles as $detalle) {
-                $cantidad = $detalle->cantidad_solicitada;
-                $productoId = $detalle->producto_id;
-                $almacenOrigenId = $reposicion->almacen_origen_id;
-                $almacenDestinoId = $reposicion->almacen_destino_id;
+            DB::transaction(function () use ($reposicion, $transferenciaService) {
+                $reposicion = Reposicion::whereKey($reposicion->id)->lockForUpdate()->firstOrFail();
 
-                // === SALIDA DEL ALMACÉN ORIGEN ===
-                $stockOrigen = DB::table('stock_productos')
-                    ->where('producto_id', $productoId)
-                    ->where('almacen_id', $almacenOrigenId)
-                    ->first();
-
-                if ($stockOrigen && $stockOrigen->cantidad_disponible >= $cantidad) {
-                    // Obtener TOTALES de disponible y reservada de TODOS los lotes ANTES
-                    $totalesAntesDESalida = DB::table('stock_productos')
-                        ->where('producto_id', $productoId)
-                        ->where('almacen_id', $almacenOrigenId)
-                        ->selectRaw('SUM(cantidad_disponible) as total_disponible, SUM(cantidad_reservada) as total_reservada')
-                        ->first();
-
-                    $cantidadAnteriorOrigen = [
-                        'total' => $stockOrigen->cantidad,
-                        'disponible' => $stockOrigen->cantidad_disponible,
-                        'reservada' => $stockOrigen->cantidad_reservada,
-                        'total_disponible' => $totalesAntesDESalida->total_disponible ?? 0,
-                        'total_reservada' => $totalesAntesDESalida->total_reservada ?? 0,
-                    ];
-
-                    // Disminuir stock en almacén origen
-                    DB::table('stock_productos')
-                        ->where('id', $stockOrigen->id)
-                        ->update([
-                            'cantidad_disponible' => DB::raw('cantidad_disponible - ' . $cantidad),
-                            'cantidad' => DB::raw('cantidad - ' . $cantidad),
-                        ]);
-
-                    // Registrar movimiento de SALIDA
-                    $stockOrigenDespues = DB::table('stock_productos')
-                        ->where('id', $stockOrigen->id)
-                        ->first();
-
-                    // Obtener TOTALES DESPUÉS
-                    $totalesDespuesDeSalida = DB::table('stock_productos')
-                        ->where('producto_id', $productoId)
-                        ->where('almacen_id', $almacenOrigenId)
-                        ->selectRaw('SUM(cantidad_disponible) as total_disponible, SUM(cantidad_reservada) as total_reservada')
-                        ->first();
-
-                    DB::table('movimientos_inventario')->insert([
-                        'stock_producto_id' => $stockOrigen->id,
-                        'cantidad_total_anterior' => $cantidadAnteriorOrigen['total'],
-                        'cantidad_total_posterior' => $stockOrigenDespues->cantidad,
-                        'cantidad_disponible_anterior' => $cantidadAnteriorOrigen['disponible'],
-                        'cantidad_disponible_posterior' => $stockOrigenDespues->cantidad_disponible,
-                        'cantidad_reservada_anterior' => $cantidadAnteriorOrigen['reservada'],
-                        'cantidad_reservada_posterior' => $stockOrigenDespues->cantidad_reservada,
-                        'disponible_total_anterior' => $cantidadAnteriorOrigen['total_disponible'],
-                        'disponible_total_posterior' => $totalesDespuesDeSalida->total_disponible ?? 0,
-                        'reservada_total_anterior' => $cantidadAnteriorOrigen['total_reservada'],
-                        'reservada_total_posterior' => $totalesDespuesDeSalida->total_reservada ?? 0,
-                        'cantidad' => -$cantidad,
-                        'tipo' => 'SALIDA_REPOSICION',
-                        'observacion' => 'Reposición a ' . $reposicion->almacenDestino->nombre,
-                        'numero_documento' => $reposicion->numero,
-                        'referencia_tipo' => 'REPOSICION',
-                        'referencia_id' => $reposicion->id,
-                        'user_id' => auth()->id(),
-                        'fecha' => now(),
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-
-                    // === ENTRADA AL ALMACÉN DESTINO ===
-                    $stockDestino = DB::table('stock_productos')
-                        ->where('producto_id', $productoId)
-                        ->where('almacen_id', $almacenDestinoId)
-                        ->first();
-
-                    if ($stockDestino) {
-                        // Obtener TOTALES de disponible y reservada de TODOS los lotes ANTES
-                        $totalesAntesDeEntrada = DB::table('stock_productos')
-                            ->where('producto_id', $productoId)
-                            ->where('almacen_id', $almacenDestinoId)
-                            ->selectRaw('SUM(cantidad_disponible) as total_disponible, SUM(cantidad_reservada) as total_reservada')
-                            ->first();
-
-                        $cantidadAnteriorDestino = [
-                            'total' => $stockDestino->cantidad,
-                            'disponible' => $stockDestino->cantidad_disponible,
-                            'reservada' => $stockDestino->cantidad_reservada,
-                            'total_disponible' => $totalesAntesDeEntrada->total_disponible ?? 0,
-                            'total_reservada' => $totalesAntesDeEntrada->total_reservada ?? 0,
-                        ];
-
-                        // Incrementar stock en almacén destino
-                        DB::table('stock_productos')
-                            ->where('id', $stockDestino->id)
-                            ->update([
-                                'cantidad_disponible' => DB::raw('cantidad_disponible + ' . $cantidad),
-                                'cantidad' => DB::raw('cantidad + ' . $cantidad),
-                            ]);
-
-                        // Registrar movimiento de ENTRADA
-                        $stockDestinoDespues = DB::table('stock_productos')
-                            ->where('id', $stockDestino->id)
-                            ->first();
-
-                        // Obtener TOTALES DESPUÉS
-                        $totalesDespuesDeEntrada = DB::table('stock_productos')
-                            ->where('producto_id', $productoId)
-                            ->where('almacen_id', $almacenDestinoId)
-                            ->selectRaw('SUM(cantidad_disponible) as total_disponible, SUM(cantidad_reservada) as total_reservada')
-                            ->first();
-
-                        DB::table('movimientos_inventario')->insert([
-                            'stock_producto_id' => $stockDestino->id,
-                            'cantidad_total_anterior' => $cantidadAnteriorDestino['total'],
-                            'cantidad_total_posterior' => $stockDestinoDespues->cantidad,
-                            'cantidad_disponible_anterior' => $cantidadAnteriorDestino['disponible'],
-                            'cantidad_disponible_posterior' => $stockDestinoDespues->cantidad_disponible,
-                            'cantidad_reservada_anterior' => $cantidadAnteriorDestino['reservada'],
-                            'cantidad_reservada_posterior' => $stockDestinoDespues->cantidad_reservada,
-                            'disponible_total_anterior' => $cantidadAnteriorDestino['total_disponible'],
-                            'disponible_total_posterior' => $totalesDespuesDeEntrada->total_disponible ?? 0,
-                            'reservada_total_anterior' => $cantidadAnteriorDestino['total_reservada'],
-                            'reservada_total_posterior' => $totalesDespuesDeEntrada->total_reservada ?? 0,
-                            'cantidad' => $cantidad,
-                            'tipo' => 'ENTRADA_REPOSICION',
-                            'observacion' => 'Reposición desde ' . $reposicion->almacenOrigen->nombre,
-                            'numero_documento' => $reposicion->numero,
-                            'referencia_tipo' => 'REPOSICION',
-                            'referencia_id' => $reposicion->id,
-                            'user_id' => auth()->id(),
-                            'fecha' => now(),
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]);
-                    }
-                } else {
-                    throw new \Exception("Stock insuficiente en almacén origen para producto ID {$productoId}");
+                if ($reposicion->estado !== 'ENVIADO') {
+                    throw new \RuntimeException('Solo se pueden recibir reposiciones en estado ENVIADO');
                 }
-            }
 
-            $reposicion->update([
-                'estado' => 'RECIBIDO',
-                'fecha_recepcion' => now(),
-            ]);
+                $reposicion->load(['almacenOrigen', 'almacenDestino', 'detalles']);
 
-            DB::commit();
-            return back()->with('success', 'Reposición recibida correctamente');
+                foreach ($reposicion->detalles as $detalle) {
+                    $cantidad = (float) $detalle->cantidad_solicitada;
+                    // Lanza excepción (y se revierte todo) si el origen no alcanza
+                    $this->moverStockPorLotes($reposicion, $detalle->producto_id, $cantidad, $transferenciaService);
+                    $detalle->update(['cantidad_recibida' => $cantidad]);
+                }
+
+                $reposicion->update(['estado' => 'RECIBIDO', 'fecha_recepcion' => now()]);
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('Error recibiendo reposición: ' . $e->getMessage());
+            Log::error('Error recibiendo reposición: ' . $e->getMessage(), ['reposicion_id' => $reposicion->id]);
             return back()->withErrors(['error' => $e->getMessage()]);
         }
+
+        return back()->with('success', 'Reposición recibida: el stock ya pasó a ' . ($reposicion->almacenDestino?->nombre ?? 'destino'));
+    }
+
+    /**
+     * Productos de la reposición a los que no les alcanza el stock disponible en el origen
+     * (sumando todos sus lotes). Devuelve textos "Producto (disponible X, solicitado Y)".
+     */
+    private function faltantesEnOrigen(Reposicion $reposicion): array
+    {
+        $disponibles = StockProducto::where('almacen_id', $reposicion->almacen_origen_id)
+            ->whereIn('producto_id', $reposicion->detalles->pluck('producto_id'))
+            ->groupBy('producto_id')
+            ->selectRaw('producto_id, SUM(cantidad_disponible) as total')
+            ->pluck('total', 'producto_id');
+
+        $faltantes = [];
+        foreach ($reposicion->detalles as $detalle) {
+            $disponible = (float) ($disponibles[$detalle->producto_id] ?? 0);
+            $solicitado = (float) $detalle->cantidad_solicitada;
+            if ($disponible < $solicitado) {
+                $nombre = $detalle->producto?->nombre ?? "ID {$detalle->producto_id}";
+                $faltantes[] = "{$nombre} (disponible " . (float) $disponible . ", solicitado " . (float) $solicitado . ')';
+            }
+        }
+
+        return $faltantes;
     }
 }
