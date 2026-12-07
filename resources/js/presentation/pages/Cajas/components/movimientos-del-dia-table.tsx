@@ -10,10 +10,10 @@
  */
 
 import type { AperturaCaja, MovimientoCaja } from '@/domain/entities/cajas';
-import { formatCurrency, formatDateTime, getMovimientoColor, getMovimientoIcon, toNumber } from '@/lib/cajas.utils';
+import { formatCurrency, formatDateTime, toNumber } from '@/lib/cajas.utils';
+import { cn } from '@/lib/utils';
 import { OutputSelectionModal } from '@/presentation/components/impresion/OutputSelectionModal';
-import { Printer } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
     AlertDialog,
@@ -32,7 +32,30 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/presentation/components/ui/dropdown-menu';
-import { Eye, Loader2, MoreVertical, Trash2 } from 'lucide-react';
+import {
+    AlertTriangle,
+    ArrowDownLeft,
+    ArrowUpRight,
+    Ban,
+    Banknote,
+    CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+    Clock,
+    CreditCard,
+    Download,
+    Eye,
+    Loader2,
+    MoreVertical,
+    Printer,
+    QrCode,
+    Search,
+    SlidersHorizontal,
+    Trash2,
+    X,
+} from 'lucide-react';
 
 interface Props {
     cajaAbiertaHoy: AperturaCaja | null;
@@ -73,52 +96,12 @@ const tieneDiscrepancia = (movimiento: MovimientoCaja): boolean => {
     return false;
 };
 
-// ✅ NUEVO: Función para obtener colores según el tipo de operación
-const getTipoOperacionColor = (codigo: string): string => {
-    switch (codigo.toUpperCase()) {
-        case 'VENTA':
-            return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
-        case 'PAGO':
-            return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-        case 'GASTOS':
-            return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
-        case 'APERTURA':
-            return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300';
-        case 'CIERRE':
-            return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300';
-        case 'AJUSTE':
-            return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-        case 'COMPRA':
-            return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300';
-        case 'ANULACION':
-            return 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300';
-        case 'CREDITO':
-            return 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-300';
-        case 'DEVOLUCION':
-            return 'bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-300';
-        case 'SERVICIO':
-            return 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-300';
-        default:
-            return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-    }
-};
-
 export function MovimientosDelDiaTable({
     cajaAbiertaHoy,
     movimientosHoy,
-    ventasPorTipoPago = [],
-    ventasPorEstado = [],
-    pagosPorTipoPago = [],
-    gastosPorTipoPago = [],
-    ventasTotales = 0,
     ventasAnuladas = 0,
-    ventasCredito = 0,
-    sumatorialCompras = 0,
-    sumatorialDevoluciones = 0,
-    sumatorialServicio = 0,
     detallesPagoDesglosado = [],
     totalDetallesPago = 0,
-    cargandoDatos = false,
 }: Props) {
     const [pagina, setPagina] = useState(1);
     const [exportando, setExportando] = useState(false); // Generando el Excel
@@ -158,16 +141,6 @@ export function MovimientosDelDiaTable({
     const [eliminandoMovimiento, setEliminandoMovimiento] = useState(false);
     const [mostrarModalVenta, setMostrarModalVenta] = useState(false);
     const [movimientoVentaSeleccionado, setMovimientoVentaSeleccionado] = useState<MovimientoCaja | null>(null);
-    const [movimientosExpandidos, setMovimientosExpandidos] = useState<Set<number>>(() => {
-        const expandidos = new Set<number>();
-        movimientosHoy.forEach((mov) => {
-            if (mov.venta) {
-                expandidos.add(mov.id);
-            }
-        });
-        return expandidos;
-    });
-
     // Al cambiar un filtro o el orden, volver a la primera página
     useEffect(() => {
         setPagina(1);
@@ -175,16 +148,11 @@ export function MovimientosDelDiaTable({
 
     if (!cajaAbiertaHoy || movimientosHoy.length === 0) {
         return (
-            <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-slate-800">
-                <div className="p-6">
-                    <div className="flex flex-col items-center justify-center py-12">
-                        <div className="mb-4 text-5xl opacity-50">📋</div>
-                        <p className="mb-2 text-lg font-medium text-slate-900 dark:text-slate-100">Aún no hay movimientos</p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            {!cajaAbiertaHoy ? 'Abra una caja para registrar movimientos' : 'Los movimientos aparecerán aquí cuando se registren'}
-                        </p>
-                    </div>
-                </div>
+            <div className="rounded-lg border bg-card px-6 py-12 text-center text-card-foreground shadow-xs">
+                <p className="text-sm font-medium">Aún no hay movimientos</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                    {!cajaAbiertaHoy ? 'Abra una caja para registrar movimientos' : 'Los movimientos aparecerán aquí cuando se registren'}
+                </p>
             </div>
         );
     }
@@ -282,22 +250,6 @@ export function MovimientosDelDiaTable({
         }
 
     }
-
-    // ✅ NUEVO: Agrupar movimientos por tipo de pago y calcular totales
-    const movimientosAgrupadosPorTipoPago = movimientosHoy.reduce((acc: Record<string, any[]>, mov: any) => {
-        const tipoPagoNombre = mov.tipo_pago?.nombre || 'Sin tipo de pago';
-        if (!acc[tipoPagoNombre]) {
-            acc[tipoPagoNombre] = [];
-        }
-        acc[tipoPagoNombre].push(mov);
-        return acc;
-    }, {});
-
-    const totalesPorTipoPago = Object.entries(movimientosAgrupadosPorTipoPago).map(([tipoPago, movs]: [string, any]) => ({
-        tipoPago,
-        total: movs.reduce((sum, m) => sum + m.monto, 0),
-        count: movs.length,
-    }));
 
     // ✅ MEJORADO: ventasPorTipoPago ahora viene del backend (MovimientoCajaService)
     // No calcular localmente, simplemente usar lo que viene en props
@@ -493,17 +445,6 @@ export function MovimientosDelDiaTable({
         }
     };
 
-    // ✅ NUEVO: Función para toggle expandir/contraer movimiento
-    const toggleMovimientoExpandido = (movimientoId: number) => {
-        const nuevoExpandidos = new Set(movimientosExpandidos);
-        if (nuevoExpandidos.has(movimientoId)) {
-            nuevoExpandidos.delete(movimientoId);
-        } else {
-            nuevoExpandidos.add(movimientoId);
-        }
-        setMovimientosExpandidos(nuevoExpandidos);
-    };
-
     // ✅ NUEVO: Función para eliminar movimiento
     const handleEliminarMovimiento = async () => {
         if (!movimientoAEliminar) return;
@@ -525,8 +466,6 @@ export function MovimientosDelDiaTable({
                 return;
             }
 
-            const data = await response.json();
-
             // Mostrar notificación de éxito
             alert('✅ Movimiento eliminado exitosamente');
 
@@ -542,121 +481,148 @@ export function MovimientosDelDiaTable({
         }
     };
 
+    const ESTADO_BADGE = 'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap';
+    const estadoChip = (codigo: string | undefined, nombre: string, titulo?: string) => {
+        const c = (codigo || '').toUpperCase();
+        const anulado = c === 'ANULADO';
+        const pendiente = c === 'PENDIENTE';
+        const ok = c === 'APROBADO' || c === 'REGISTRADO';
+        return (
+            <span
+                title={titulo}
+                className={cn(
+                    ESTADO_BADGE,
+                    anulado && 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300',
+                    pendiente && 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300',
+                )}
+            >
+                {anulado ? <Ban className="h-3 w-3" /> : pendiente ? <Clock className="h-3 w-3" /> : ok ? <CheckCircle2 className="h-3 w-3 text-green-600 dark:text-green-400" /> : null}
+                {nombre}
+            </span>
+        );
+    };
+    const iconoPago = (nombre?: string) => {
+        const n = (nombre || '').toUpperCase();
+        if (n === 'EFECTIVO') return <Banknote className="h-3.5 w-3.5 text-muted-foreground" />;
+        if (n.includes('TRANSFERENCIA') || n.includes('QR')) return <QrCode className="h-3.5 w-3.5 text-muted-foreground" />;
+        if (n === 'CREDITO' || n === 'CRÉDITO') return <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />;
+        return null;
+    };
+    const montoCls = (m: number) => (m < 0 ? 'text-red-600 dark:text-red-400' : m > 0 ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground');
+    const fmtSigno = (m: number) => `${m < 0 ? '−' : m > 0 ? '+' : ''}${formatCurrency(Math.abs(m))}`;
+    const avanzadosActivos = [horaDesde || horaHasta, montoMin || montoMax, filtroUsuario, filtroEstadoVenta !== 'todos', ordenarPor !== 'fecha'].filter(Boolean).length;
+    const inputDenso = 'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+    const th = 'h-8 px-3 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase';
+
     return (
-        <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-slate-800">
-            <div className="p-3">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100">Movimientos {etiquetaPeriodo}</h3>
+        <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+            <div>
+                {/* Encabezado: título + rango de ventas */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+                    <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold tracking-tight">Movimientos {etiquetaPeriodo.toLowerCase()}</h3>
+                        <span className="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">{movimientosHoy.length}</span>
                     </div>
-                    <br />
-                    {/* ✅ NUEVO: Rango de IDs de Venta */}
-                    <div className="display-block text-right">
-                        <p className="mb-1 text-xs text-slate-600 dark:text-slate-400">Rango de Ventas (ID)</p>
+                    <p className="text-xs text-muted-foreground" title="IDs de venta registrados en esta caja">
                         {rangoVentas ? (
                             <>
-                                <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                                    {rangoVentas.minId} - {rangoVentas.maxId}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                    {rangoVentas.totalVentas} venta{rangoVentas.totalVentas !== 1 ? 's' : ''}
-                                </p>
+                                Ventas{' '}
+                                <span className="font-mono text-foreground tabular-nums">
+                                    #{rangoVentas.minId}–#{rangoVentas.maxId}
+                                </span>{' '}
+                                · {rangoVentas.totalVentas} venta{rangoVentas.totalVentas !== 1 ? 's' : ''}
                             </>
                         ) : (
-                            <>
-                                <p className="text-lg font-bold text-slate-400 dark:text-slate-500">—</p>
-                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Sin ventas</p>
-                            </>
+                            'Sin ventas'
                         )}
-                    </div>
+                    </p>
                 </div>
 
-                {/* Filtros principales: buscador, tipo de operación, medio de pago y signo (siempre visibles) */}
-                <div className="mt-2 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative min-w-[220px] flex-1">
-                            <input
-                                type="search"
-                                value={busqueda}
-                                onChange={(e) => setBusqueda(e.target.value)}
-                                placeholder="🔍 Buscar folio, descripción, cliente, N° de venta o monto…"
-                                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white"
-                            />
-                        </div>
-                        <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm dark:border-slate-600">
-                            {(['todos', 'ingresos', 'egresos'] as const).map((signo) => (
+                {/* Barra de herramientas: buscador, signo, más filtros y Excel */}
+                <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+                    <div className="relative min-w-[220px] flex-1">
+                        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                            type="search"
+                            value={busqueda}
+                            onChange={(e) => setBusqueda(e.target.value)}
+                            placeholder="Buscar folio, descripción, cliente, N° de venta o monto…"
+                            aria-label="Buscar movimientos"
+                            className={cn(inputDenso, 'w-full pl-8')}
+                        />
+                    </div>
+                    <div className="flex items-center gap-0.5 rounded-md bg-muted/50 p-0.5" role="group" aria-label="Filtrar por entradas o salidas">
+                        {(['todos', 'ingresos', 'egresos'] as const).map((signo) => {
+                            const activo = filtroSigno === signo;
+                            const Icon = signo === 'ingresos' ? ArrowDownLeft : signo === 'egresos' ? ArrowUpRight : null;
+                            return (
                                 <button
                                     key={signo}
+                                    type="button"
                                     onClick={() => setFiltroSigno(signo)}
-                                    className={`px-3 py-1.5 font-medium transition ${
-                                        filtroSigno === signo
-                                            ? signo === 'egresos' ? 'bg-red-600 text-white' : signo === 'ingresos' ? 'bg-green-600 text-white' : 'bg-indigo-600 text-white'
-                                            : 'bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                                    }`}
+                                    aria-pressed={activo}
+                                    className={cn(
+                                        'flex h-7 items-center gap-1 rounded px-2.5 text-xs font-medium transition-colors',
+                                        activo ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                                    )}
                                 >
-                                    {signo === 'todos' ? 'Todos' : signo === 'ingresos' ? '📈 Ingresos' : '📉 Egresos'}
+                                    {Icon && <Icon className={cn('h-3.5 w-3.5', signo === 'ingresos' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')} />}
+                                    {signo === 'todos' ? 'Todos' : signo === 'ingresos' ? 'Entradas' : 'Salidas'}
                                 </button>
-                            ))}
-                        </div>
-                        <button
-                            onClick={() => setFiltrosVisibles(!filtrosVisibles)}
-                            className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
-                        >
-                            {filtrosVisibles ? '🔼 Menos filtros' : '🔽 Más filtros'}
-                        </button>
-                        <button
-                            onClick={exportarExcel}
-                            disabled={movimientosAMostrar.length === 0 || exportando}
-                            className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:opacity-50"
-                            title="Descarga en Excel los movimientos que se ven (con los filtros aplicados)"
-                        >
-                            {exportando ? '⏳ Generando…' : '📥 Excel'}
-                        </button>
+                            );
+                        })}
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setFiltrosVisibles(!filtrosVisibles)}
+                        aria-expanded={filtrosVisibles}
+                        className={cn(
+                            'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors hover:bg-muted',
+                            filtrosVisibles && 'bg-muted',
+                        )}
+                    >
+                        <SlidersHorizontal className="h-3.5 w-3.5" /> Filtros
+                        {avanzadosActivos > 0 && <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{avanzadosActivos}</span>}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={exportarExcel}
+                        disabled={movimientosAMostrar.length === 0 || exportando}
+                        className="flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+                        title="Descarga en Excel los movimientos que se ven (con los filtros aplicados)"
+                    >
+                        {exportando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                        {exportando ? 'Generando…' : 'Excel'}
+                    </button>
+                </div>
 
-                    {/* Tipo de operación: cada tarjeta muestra el resumen y filtra al hacer clic (antes eran chips + tarjetas) */}
-                    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+                <div className="space-y-2 px-3 py-2">
+                    {/* Resumen por tipo de operación: cada recuadro filtra al hacer clic */}
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                         <button
                             type="button"
                             onClick={() => setFiltroTipo(null)}
                             aria-pressed={!filtroTipo}
-                            className={`rounded-lg border-l-4 border-indigo-400 bg-indigo-50 p-2 text-left transition hover:shadow-md dark:bg-indigo-900/20 ${
-                                !filtroTipo ? 'ring-2 ring-indigo-500' : 'opacity-80 hover:opacity-100'
-                            }`}
+                            className={cn(
+                                'rounded-md border px-2.5 py-1.5 text-left transition-colors hover:bg-muted/40',
+                                !filtroTipo ? 'border-foreground ring-1 ring-foreground' : 'opacity-80 hover:opacity-100',
+                            )}
                         >
-                            <p className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-slate-600 uppercase dark:text-slate-400">
+                            <p className="flex items-center justify-between gap-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                                 <span>Todos · neto</span>
-                                <span className="normal-case">{movimientosHoy.length} mov.</span>
+                                <span className="font-mono normal-case tabular-nums">{movimientosHoy.length}</span>
                             </p>
-                            <p className={`mt-1 text-lg font-bold ${getMovimientoColor(netoDia)}`}>
-                                {netoDia < 0 ? '-' : ''}
-                                {formatCurrency(Math.abs(netoDia))}
-                            </p>
+                            <p className={cn('font-mono text-base font-semibold tabular-nums', montoCls(netoDia))}>{fmtSigno(netoDia)}</p>
                         </button>
                         {totalesPorTipo.map(({ tipo, total }) => {
-                            // Color según el código del tipo de operación
-                            const codigo = movimientosHoy.find((m) => m.tipo_operacion.nombre === tipo)?.tipo_operacion.codigo || tipo.toUpperCase();
-                            const color = getTipoOperacionColor(codigo);
-                            const estilo = color.includes('bg-green')
-                                ? 'border-green-400 bg-green-50 dark:bg-green-900/20'
-                                : color.includes('bg-red')
-                                  ? 'border-red-400 bg-red-50 dark:bg-red-900/20'
-                                  : color.includes('bg-blue')
-                                    ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                                    : color.includes('bg-yellow')
-                                      ? 'border-yellow-400 bg-yellow-50 dark:bg-yellow-900/20'
-                                      : color.includes('bg-orange')
-                                        ? 'border-orange-400 bg-orange-50 dark:bg-orange-900/20'
-                                        : color.includes('bg-purple')
-                                          ? 'border-purple-400 bg-purple-50 dark:bg-purple-900/20'
-                                          : color.includes('bg-indigo')
-                                            ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20'
-                                            : 'border-slate-400 bg-slate-50 dark:bg-slate-900/20';
                             const seleccionado = filtroTipo === tipo;
-                            // ✅ ACTUALIZADO (2026-04-30): Para VENTA, mostrar desglose de tipos de pago
                             const esVenta = tipo === 'Venta' || tipo === 'VENTA';
-                            const mostrarDesglose = esVenta && detallesPagoDesglosado && detallesPagoDesglosado.length > 0;
-
+                            const desglose = esVenta
+                                ? detallesPagoDesglosado.filter((d) => {
+                                      const c = String((d as { codigo?: string }).codigo ?? d.tipo).toUpperCase();
+                                      return c === 'EFECTIVO' || c === 'TRANSFERENCIA/QR';
+                                  })
+                                : [];
                             return (
                                 <button
                                     type="button"
@@ -664,30 +630,24 @@ export function MovimientosDelDiaTable({
                                     onClick={() => setFiltroTipo(seleccionado ? null : tipo)}
                                     aria-pressed={seleccionado}
                                     title={seleccionado ? 'Quitar filtro' : `Ver solo: ${tipo}`}
-                                    className={`rounded-lg border-l-4 p-2 text-left transition hover:shadow-md ${estilo} ${
-                                        seleccionado ? 'ring-2 ring-indigo-500' : filtroTipo ? 'opacity-60 hover:opacity-100' : ''
-                                    }`}
+                                    className={cn(
+                                        'rounded-md border px-2.5 py-1.5 text-left transition-colors hover:bg-muted/40',
+                                        seleccionado ? 'border-foreground ring-1 ring-foreground' : filtroTipo ? 'opacity-60 hover:opacity-100' : '',
+                                    )}
                                 >
-                                    <p className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-slate-600 uppercase dark:text-slate-400">
+                                    <p className="flex items-center justify-between gap-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                                         <span className="truncate">{tipo}</span>
-                                        <span className="shrink-0 normal-case">{movimientosAgrupados[tipo]?.length ?? 0} mov.</span>
+                                        <span className="shrink-0 font-mono normal-case tabular-nums">{movimientosAgrupados[tipo]?.length ?? 0}</span>
                                     </p>
-                                    <p className={`mt-1 text-lg font-bold ${getMovimientoColor(total)}`}>{formatCurrency(Math.abs(total))}</p>
-
-                                    {/* ✅ ACTUALIZADO (2026-05-03): SOLO EFECTIVO + TRANSFERENCIA (CRÉDITO tiene su propio card) */}
-                                    {mostrarDesglose && (
-                                        <div className="mt-1 space-y-0.5 border-t border-slate-300 pt-1 dark:border-slate-600">
-                                            {detallesPagoDesglosado
-                                                .filter((detalle) => {
-                                                    const c = String((detalle as { codigo?: string }).codigo ?? detalle.tipo).toUpperCase();
-                                                    return c === 'EFECTIVO' || c === 'TRANSFERENCIA/QR';
-                                                })
-                                                .map((detalle) => (
-                                                    <div key={detalle.tipo_pago_id} className="flex items-center justify-between text-xs">
-                                                        <span className="text-slate-600 dark:text-slate-400">{detalle.tipo}</span>
-                                                        <span className="font-semibold text-slate-700 dark:text-slate-300">{formatCurrency(detalle.total)}</span>
-                                                    </div>
-                                                ))}
+                                    <p className={cn('font-mono text-base font-semibold tabular-nums', montoCls(total))}>{fmtSigno(total)}</p>
+                                    {desglose.length > 0 && (
+                                        <div className="mt-1 space-y-0.5 border-t pt-1">
+                                            {desglose.map((d) => (
+                                                <div key={d.tipo_pago_id} className="flex items-center justify-between text-[11px]">
+                                                    <span className="text-muted-foreground">{d.tipo}</span>
+                                                    <span className="font-mono tabular-nums">{formatCurrency(d.total)}</span>
+                                                </div>
+                                            ))}
                                         </div>
                                     )}
                                 </button>
@@ -697,408 +657,301 @@ export function MovimientosDelDiaTable({
 
                     {/* Medio de pago: clave para cuadrar el efectivo al cerrar */}
                     {mediosPago.length > 1 && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Pago:</span>
-                            {mediosPago.map((medio) => (
-                                <button
-                                    key={medio}
-                                    onClick={() => setFiltroPago(filtroPago === medio ? '' : medio)}
-                                    className={`rounded-full px-3 py-1 text-sm font-medium transition ${filtroPago === medio ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600'}`}
-                                >
-                                    {medio} ({movimientosHoy.filter((m) => nombrePago(m) === medio).length})
-                                </button>
+                        <div className="flex flex-wrap items-center gap-1">
+                            <span className="mr-1 text-[11px] text-muted-foreground">Medio de pago:</span>
+                            {mediosPago.map((medio) => {
+                                const activo = filtroPago === medio;
+                                return (
+                                    <button
+                                        key={medio}
+                                        type="button"
+                                        onClick={() => setFiltroPago(activo ? '' : medio)}
+                                        aria-pressed={activo}
+                                        className={cn(
+                                            'flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs transition-colors',
+                                            activo ? 'border-foreground bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                                        )}
+                                    >
+                                        {!activo && iconoPago(medio)}
+                                        {medio}
+                                        <span className="font-mono text-[11px] tabular-nums opacity-70">{movimientosHoy.filter((m) => nombrePago(m) === medio).length}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* Filtros avanzados */}
+                    {filtrosVisibles && (
+                        <div className="grid grid-cols-1 gap-3 rounded-md border bg-muted/30 p-3 sm:grid-cols-2 xl:grid-cols-5">
+                            <div className="grid gap-1">
+                                <span className="text-xs font-medium text-muted-foreground">Hora (turno)</span>
+                                <div className="flex items-center gap-1">
+                                    <input type="time" value={horaDesde} onChange={(e) => setHoraDesde(e.target.value)} className={cn(inputDenso, 'w-full')} aria-label="Desde la hora" />
+                                    <span className="text-muted-foreground">–</span>
+                                    <input type="time" value={horaHasta} onChange={(e) => setHoraHasta(e.target.value)} className={cn(inputDenso, 'w-full')} aria-label="Hasta la hora" />
+                                </div>
+                            </div>
+                            <div className="grid gap-1">
+                                <span className="text-xs font-medium text-muted-foreground">Monto (Bs.)</span>
+                                <div className="flex items-center gap-1">
+                                    <input type="number" min={0} placeholder="Mín." value={montoMin} onChange={(e) => setMontoMin(e.target.value)} className={cn(inputDenso, 'w-full font-mono')} aria-label="Monto mínimo" />
+                                    <span className="text-muted-foreground">–</span>
+                                    <input type="number" min={0} placeholder="Máx." value={montoMax} onChange={(e) => setMontoMax(e.target.value)} className={cn(inputDenso, 'w-full font-mono')} aria-label="Monto máximo" />
+                                </div>
+                            </div>
+                            <label className="grid gap-1">
+                                <span className="text-xs font-medium text-muted-foreground">Usuario</span>
+                                <select value={filtroUsuario} onChange={(e) => setFiltroUsuario(e.target.value)} className={cn(inputDenso, 'w-full')}>
+                                    <option value="">Todos</option>
+                                    {usuariosUnicos.map((u) => (
+                                        <option key={u} value={u}>{u}</option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="grid gap-1">
+                                <span className="text-xs font-medium text-muted-foreground">Estado de venta</span>
+                                <select value={filtroEstadoVenta} onChange={(e) => setFiltroEstadoVenta(e.target.value as 'todos' | 'APROBADO' | 'ANULADO')} className={cn(inputDenso, 'w-full')}>
+                                    <option value="todos">Todas</option>
+                                    <option value="APROBADO">Aprobadas</option>
+                                    <option value="ANULADO">Anuladas</option>
+                                </select>
+                            </label>
+                            <label className="grid gap-1">
+                                <span className="text-xs font-medium text-muted-foreground">Ordenar por</span>
+                                <select value={ordenarPor} onChange={(e) => setOrdenarPor(e.target.value as 'fecha' | 'monto' | 'tipo')} className={cn(inputDenso, 'w-full')}>
+                                    <option value="fecha">Más reciente</option>
+                                    <option value="monto">Mayor monto</option>
+                                    <option value="tipo">Tipo de operación</option>
+                                </select>
+                            </label>
+                        </div>
+                    )}
+
+                    {/* Filtros activos y totales de lo filtrado */}
+                    {filtrosActivos.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1.5 text-xs">
+                            {filtrosActivos.map((f) => (
+                                <span key={f.etiqueta} className="inline-flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-[11px] font-medium">
+                                    {f.etiqueta}
+                                    <button type="button" onClick={f.quitar} className="text-muted-foreground hover:text-foreground" aria-label={`Quitar filtro ${f.etiqueta}`}>
+                                        <X className="h-3 w-3" />
+                                    </button>
+                                </span>
                             ))}
+                            {filtrosActivos.length > 1 && (
+                                <button type="button" onClick={limpiarFiltros} className="text-[11px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                                    Limpiar todo
+                                </button>
+                            )}
+                            <span className="ml-auto text-muted-foreground">
+                                <span className="font-mono text-foreground tabular-nums">{movimientosAMostrar.length}</span> de{' '}
+                                <span className="font-mono tabular-nums">{movimientosHoy.length}</span>
+                                {movimientosAMostrar.length > 0 && (
+                                    <>
+                                        {' · '}Entradas <span className="font-mono text-green-700 tabular-nums dark:text-green-400">{formatCurrency(totalesFiltrados.entradas)}</span>
+                                        {' · '}Salidas <span className="font-mono text-red-600 tabular-nums dark:text-red-400">{formatCurrency(totalesFiltrados.salidas)}</span>
+                                        {' · '}Neto <span className="font-mono font-semibold text-foreground tabular-nums">{formatCurrency(totalesFiltrados.entradas - totalesFiltrados.salidas)}</span>
+                                    </>
+                                )}
+                            </span>
                         </div>
                     )}
                 </div>
 
-                {/* Filtros avanzados */}
-                {filtrosVisibles && (
-                    <div className="mt-3 grid grid-cols-1 gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-2 xl:grid-cols-5 dark:bg-slate-700">
-                        <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Hora (turno)</p>
-                            <div className="flex items-center gap-1">
-                                <input type="time" value={horaDesde} onChange={(e) => setHoraDesde(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white" aria-label="Desde la hora" />
-                                <span className="text-slate-500">–</span>
-                                <input type="time" value={horaHasta} onChange={(e) => setHoraHasta(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white" aria-label="Hasta la hora" />
-                            </div>
-                        </div>
-                        <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Monto (Bs.)</p>
-                            <div className="flex items-center gap-1">
-                                <input type="number" min={0} placeholder="Mín." value={montoMin} onChange={(e) => setMontoMin(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-24" />
-                                <span className="text-slate-500">–</span>
-                                <input type="number" min={0} placeholder="Máx." value={montoMax} onChange={(e) => setMontoMax(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-24" />
-                            </div>
-                        </div>
-                        <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Usuario</p>
-                            <select value={filtroUsuario} onChange={(e) => setFiltroUsuario(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-full">
-                                <option value="">Todos</option>
-                                {usuariosUnicos.map((u) => (
-                                    <option key={u} value={u}>
-                                        {u}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Estado de venta</p>
-                            <select
-                                value={filtroEstadoVenta}
-                                onChange={(e) => setFiltroEstadoVenta(e.target.value as 'todos' | 'APROBADO' | 'ANULADO')}
-                                className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-full"
-                            >
-                                <option value="todos">Todas</option>
-                                <option value="APROBADO">✅ Aprobadas</option>
-                                <option value="ANULADO">❌ Anuladas</option>
-                            </select>
-                        </div>
-                        <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Ordenar por</p>
-                            <select
-                                value={ordenarPor}
-                                onChange={(e) => setOrdenarPor(e.target.value as 'fecha' | 'monto' | 'tipo')}
-                                className="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white w-full"
-                            >
-                                <option value="fecha">📅 Más reciente</option>
-                                <option value="monto">💰 Mayor monto</option>
-                                <option value="tipo">📋 Tipo de operación</option>
-                            </select>
-                        </div>
-                    </div>
-                )}
-
-                {/* Resultado: solo con filtros activos (sin filtros repetía lo de las tarjetas): chips con ✕ y totales de lo filtrado */}
-                {filtrosActivos.length > 0 && (
-                <div className="mt-2 mb-2 flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-900/40">
-                    {filtrosActivos.map((f) => (
-                        <span key={f.etiqueta} className="inline-flex items-center gap-1 rounded bg-indigo-100 px-1.5 py-px text-[11px] font-medium text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">
-                            {f.etiqueta}
-                            <button onClick={f.quitar} className="ml-0.5 hover:text-indigo-950 dark:hover:text-white" aria-label={`Quitar filtro ${f.etiqueta}`}>
-                                ✕
-                            </button>
-                        </span>
-                    ))}
-                    {filtrosActivos.length > 1 && (
-                        <button onClick={limpiarFiltros} className="text-xs font-medium text-red-600 hover:underline dark:text-red-400">
-                            Limpiar todo
-                        </button>
-                    )}
-                    <span className="text-slate-600 dark:text-slate-300">
-                        <strong>{movimientosAMostrar.length}</strong> de {movimientosHoy.length} movimientos
-                        {movimientosAMostrar.length > 0 && (
-                            <>
-                                {' · '}
-                                <span className="text-green-700 dark:text-green-400">Entradas {formatCurrency(totalesFiltrados.entradas)}</span>
-                                {' · '}
-                                <span className="text-red-700 dark:text-red-400">Salidas {formatCurrency(totalesFiltrados.salidas)}</span>
-                                {' · '}
-                                <strong>Neto {formatCurrency(totalesFiltrados.entradas - totalesFiltrados.salidas)}</strong>
-                            </>
-                        )}
-                    </span>
-                </div>
-                )}
-                {movimientosAMostrar.length === 0 && (
-                    <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Ningún movimiento coincide con los filtros.</p>
-                )}
-
-                <div className="overflow-x-auto mt-2 rounded-md border border-slate-200 dark:border-slate-800">
-                    <table className="min-w-full border-collapse text-[13px]">
-                        <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
-                            <tr>
-                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Id</th>
-                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Tipo Operación</th>
-                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Estado</th>
-                                {/* <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Estado Pago</th> */}
-                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Pago</th>
-                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Monto</th>
-                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Fecha</th>
-                                <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Descripcion</th>
-                                <th className="h-8 px-2 text-center text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">-</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
-                            {movimientosPagina.map((movimiento) => (
-                                <React.Fragment key={movimiento.id}>
-                                    <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
-                                        <td className="px-2 py-1.5 text-[13px] text-slate-900 dark:text-slate-100">
-                                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">#{movimiento.id}</p>
-                                        </td>
-                                        <td className="px-2 py-1.5 text-left text-sm">
-                                            <span
-                                                className={`inline-flex items-center rounded px-1.5 py-px text-left text-[11px] ${getTipoOperacionColor(movimiento.tipo_operacion.codigo)}`}
-                                            >
-                                                {movimiento.tipo_operacion.nombre}{' '}
+                {movimientosAMostrar.length === 0 ? (
+                    <p className="border-t px-3 py-10 text-center text-sm text-muted-foreground">Ningún movimiento coincide con los filtros.</p>
+                ) : (
+                    <div className="overflow-x-auto border-t">
+                        <table className="w-full min-w-[900px] text-sm">
+                            <thead className="sticky top-0 z-10 border-b bg-muted/40 backdrop-blur">
+                                <tr>
+                                    <th className={th}>#</th>
+                                    <th className={th}>Tipo de operación</th>
+                                    <th className={th}>Estado</th>
+                                    <th className={th}>Pago</th>
+                                    <th className={cn(th, 'text-right')}>Monto</th>
+                                    <th className={th}>Hora</th>
+                                    <th className={th}>Descripción</th>
+                                    <th className="w-16" />
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {movimientosPagina.map((movimiento) => {
+                                    const monto = toNumber(movimiento.monto);
+                                    const fecha = new Date(movimiento.fecha);
+                                    const mismoDia = fecha.toDateString() === new Date().toDateString();
+                                    const discrepancia = tieneDiscrepancia(movimiento);
+                                    return (
+                                        <tr key={movimiento.id} className="hover:bg-muted/30">
+                                            <td className="px-3 py-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">#{movimiento.id}</td>
+                                            <td className="px-3 py-1.5">
+                                                <div className="text-xs font-medium">{movimiento.tipo_operacion.nombre}</div>
                                                 {(movimiento.venta_id || movimiento.pago_id || movimiento.egreso_id) && (
-                                                    <div className="ml-1 text-xs text-slate-500 dark:text-slate-400">
+                                                    <div className="flex flex-wrap gap-x-2 font-mono text-[11px] text-muted-foreground">
                                                         {movimiento.venta_id && (
-                                                            <span className="mr-2 inline-block">
-                                                                {' '}
-                                                                {/* Abre la venta (ventas.show) en otra pestaña */}
-                                                                <a
-                                                                    href={`/ventas/${movimiento.venta_id}`}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    onClick={(e) => e.stopPropagation()}
-                                                                    className="font-semibold text-blue-700 hover:underline dark:text-blue-300"
-                                                                    title="Ver la venta en otra pestaña"
-                                                                >
-                                                                    Vta #{movimiento.venta_id} ↗
-                                                                </a>
-                                                            </span>
+                                                            <a
+                                                                href={`/ventas/${movimiento.venta_id}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="hover:text-foreground hover:underline"
+                                                                title="Ver la venta en otra pestaña"
+                                                            >
+                                                                Vta #{movimiento.venta_id} ↗
+                                                            </a>
                                                         )}
-                                                        {movimiento.pago_id && (
-                                                            <span className="mr-2 inline-block">
-                                                                {' '}
-                                                                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                                                                    Pgo #{movimiento.pago_id}
-                                                                </span>
-                                                            </span>
-                                                        )}
+                                                        {movimiento.pago_id && <span>Pgo #{movimiento.pago_id}</span>}
                                                         {movimiento.egreso_id && (
-                                                            <span className="inline-block">
-                                                                {' '}
-                                                                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                                                                    Egr #{movimiento.egreso_id}
-                                                                </span>
-                                                            </span>
+                                                            <a href={`/egresos/${movimiento.egreso_id}`} className="hover:text-foreground hover:underline" title="Ver el egreso">
+                                                                Egr #{movimiento.egreso_id}
+                                                            </a>
                                                         )}
                                                     </div>
                                                 )}
-                                            </span>
-                                        </td>
-
-                                        <td className="px-2 py-1.5 text-[13px]">
-                                            {movimiento.venta?.estado_documento && (
-                                                <span
-                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
-                                                        movimiento.venta.estado_documento.codigo === 'APROBADO'
-                                                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-                                                            : movimiento.venta.estado_documento.codigo === 'ANULADO'
-                                                              ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                                                              : movimiento.venta.estado_documento.codigo === 'PENDIENTE'
-                                                                ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
-                                                                : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                                                    }`}
-                                                >
-                                                    {movimiento.venta.estado_documento.nombre}
-                                                </span>
-                                            )}
-                                            {movimiento.pago?.estado && (
-                                                <span
-                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
-                                                        movimiento.pago.estado.toUpperCase() === 'REGISTRADO'
-                                                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
-                                                            : movimiento.pago.estado.toUpperCase() === 'ANULADO'
-                                                              ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                                                              : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                                                    }`}
-                                                    title={`Estado de pago: ${movimiento.pago.estado}`}
-                                                >
-                                                    {movimiento.pago.estado}
-                                                </span>
-                                            )}
-                                            {movimiento.egreso?.estado_documento && (
-                                                <span
-                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
-                                                        movimiento.egreso.estado_documento.codigo === 'APROBADO'
-                                                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-                                                            : movimiento.egreso.estado_documento.codigo === 'ANULADO'
-                                                              ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                                                              : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                                                    }`}
-                                                    title={`Estado de egreso: ${movimiento.egreso.estado_documento.nombre}`}
-                                                >
-                                                    {movimiento.egreso.estado_documento.nombre}
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className="px-2 py-1.5 text-[13px]">
-                                            {movimiento.tipo_pago?.nombre ? (
-                                                <span
-                                                    className={`inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ${
-                                                        movimiento.tipo_pago.nombre.toUpperCase() === 'EFECTIVO'
-                                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300'
-                                                            : movimiento.tipo_pago.nombre.toUpperCase() === 'TRANSFERENCIA/QR'
-                                                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
-                                                              : movimiento.tipo_pago.nombre.toUpperCase() === 'CHEQUE'
-                                                                ? 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300'
-                                                                : movimiento.tipo_pago.nombre.toUpperCase() === 'CREDITO'
-                                                                  ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-300'
-                                                                  : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                                                    }`}
-                                                >
-                                                    {movimiento.tipo_pago.nombre}
-                                                </span>
-                                            ) : (
-                                                <span className="text-slate-400 dark:text-slate-500">—</span>
-                                            )}
-                                        </td>
-                                        <td className="px-2 py-1.5 text-[13px]">
-                                            {/* Monto */}
-                                            <div className="flex items-center">
-                                                {getMovimientoIcon(toNumber(movimiento.monto))}
-                                                <span className={`ml-1 font-semibold tabular-nums ${getMovimientoColor(toNumber(movimiento.monto))}`}>
-                                                    {formatCurrency(Math.abs(toNumber(movimiento.monto)))}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="px-2 py-1.5 text-left text-xs text-slate-500 dark:text-slate-400">
-                                            {formatDateTime(movimiento.fecha)}
-                                        </td>
-                                        <td className="max-w-[180px] px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100">
-                                            {movimiento.observaciones ? (
-                                                <div className="truncate" title={movimiento.observaciones}>
-                                                    {movimiento.observaciones.length > 25
-                                                        ? `${movimiento.observaciones.slice(0, 25)}...`
-                                                        : movimiento.observaciones}
+                                            </td>
+                                            <td className="px-3 py-1.5">
+                                                <div className="flex flex-wrap gap-1">
+                                                    {movimiento.venta?.estado_documento && estadoChip(movimiento.venta.estado_documento.codigo, movimiento.venta.estado_documento.nombre)}
+                                                    {movimiento.pago?.estado && estadoChip(movimiento.pago.estado, movimiento.pago.estado, `Estado de pago: ${movimiento.pago.estado}`)}
+                                                    {movimiento.egreso?.estado_documento &&
+                                                        estadoChip(movimiento.egreso.estado_documento.codigo, movimiento.egreso.estado_documento.nombre, `Estado de egreso: ${movimiento.egreso.estado_documento.nombre}`)}
+                                                    {discrepancia && (
+                                                        <span className={cn(ESTADO_BADGE, 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300')} title="El monto del movimiento no coincide con la venta">
+                                                            <AlertTriangle className="h-3 w-3" /> Revisar
+                                                        </span>
+                                                    )}
                                                 </div>
-                                            ) : (
-                                                <span className="text-slate-400 dark:text-slate-500">—</span>
-                                            )}
-                                        </td>
-                                        <td className="px-2 py-1.5 text-right">
-                                            {/* ✅ MENÚ DROPDOWN DE ACCIONES */}
-                                            <div className="flex items-center justify-end">
-                                                {/* Imprimir Movimiento Individual */}
-                                                {movimiento.venta_id === null && movimiento.pago_id === null && (
-                                                    <button
-                                                        onClick={() => {
-                                                            setMovimientoSeleccionado(movimiento);
-                                                            setMostrarModalMovimientoIndividual(true);
-                                                        }}
-                                                        disabled={movimiento.venta_id !== null}
-                                                    title={
-                                                        movimiento.venta_id !== null
-                                                            ? 'No se puede imprimir movimientos vinculados a ventas'
-                                                            : 'Imprimir este movimiento'
-                                                    }
-                                                >
-                                                    <Printer className="h-4 w-4" />
-                                                </button> )}
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
+                                            </td>
+                                            <td className="px-3 py-1.5 text-xs">
+                                                {movimiento.tipo_pago?.nombre ? (
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        {iconoPago(movimiento.tipo_pago.nombre)}
+                                                        {movimiento.tipo_pago.nombre}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-muted-foreground">—</span>
+                                                )}
+                                            </td>
+                                            <td className={cn('px-3 py-1.5 text-right font-mono text-sm font-semibold whitespace-nowrap tabular-nums', montoCls(monto))}>{fmtSigno(monto)}</td>
+                                            <td className="px-3 py-1.5 whitespace-nowrap" title={formatDateTime(movimiento.fecha)}>
+                                                <span className="font-mono text-xs tabular-nums">{horaDe(movimiento)}</span>
+                                                {!mismoDia && (
+                                                    <span className="ml-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+                                                        {fecha.toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit' })}
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="max-w-[16rem] truncate px-3 py-1.5 text-xs text-muted-foreground" title={movimiento.observaciones ?? ''}>
+                                                {movimiento.observaciones || '—'}
+                                            </td>
+                                            <td className="px-2 py-1.5">
+                                                <div className="flex items-center justify-end gap-0.5">
+                                                    {movimiento.venta_id === null && movimiento.pago_id === null && (
                                                         <button
-                                                            className="inline-flex items-center justify-center rounded-lg p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800"
-                                                            title="Acciones"
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setMovimientoSeleccionado(movimiento);
+                                                                setMostrarModalMovimientoIndividual(true);
+                                                            }}
+                                                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                            title="Imprimir este movimiento"
+                                                            aria-label={`Imprimir movimiento #${movimiento.id}`}
                                                         >
-                                                            <MoreVertical className="h-4 w-4" />
+                                                            <Printer className="h-3.5 w-3.5" />
                                                         </button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-48">
-                                                        {/* Ver Detalles de Venta */}
-                                                        {movimiento.venta && (
-                                                            <>
+                                                    )}
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <button
+                                                                type="button"
+                                                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                                title="Acciones"
+                                                                aria-label={`Acciones del movimiento #${movimiento.id}`}
+                                                            >
+                                                                <MoreVertical className="h-3.5 w-3.5" />
+                                                            </button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end" className="w-52">
+                                                            {movimiento.venta && (
                                                                 <DropdownMenuItem
                                                                     onClick={() => {
                                                                         setMovimientoVentaSeleccionado(movimiento);
                                                                         setMostrarModalVenta(true);
                                                                     }}
-                                                                    className={
-                                                                        tieneDiscrepancia(movimiento)
-                                                                            ? 'text-orange-600 dark:text-orange-400'
-                                                                            : 'text-purple-600 dark:text-purple-400'
-                                                                    }
+                                                                    className={discrepancia ? 'text-amber-700 dark:text-amber-400' : undefined}
                                                                 >
-                                                                    <Eye className="h-4 w-4" />
-                                                                    {tieneDiscrepancia(movimiento)
-                                                                        ? '⚠️ Ver detalles (Discrepancia)'
-                                                                        : 'Ver detalles de venta'}
+                                                                    {discrepancia ? <AlertTriangle className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                                    {discrepancia ? 'Ver detalles (discrepancia)' : 'Ver detalles de venta'}
                                                                 </DropdownMenuItem>
-                                                                <DropdownMenuSeparator />
-                                                            </>
-                                                        )}
-
-                                                        {/* Eliminar (para cualquier movimiento menos VENTA/PAGO) */}
-                                                        {movimiento.tipo_operacion.codigo !== 'VENTA' &&
-                                                            movimiento.tipo_operacion.codigo !== 'PAGO' && (
+                                                            )}
+                                                            {movimiento.tipo_operacion.codigo !== 'VENTA' && movimiento.tipo_operacion.codigo !== 'PAGO' && (
                                                                 <>
-                                                                    <DropdownMenuSeparator />
+                                                                    {movimiento.venta && <DropdownMenuSeparator />}
                                                                     <DropdownMenuItem
                                                                         onClick={() => {
                                                                             setMovimientoAEliminar(movimiento);
                                                                             setMostrarDialogoEliminacion(true);
                                                                         }}
                                                                         variant="destructive"
-                                                                        title="Eliminar este movimiento"
                                                                     >
                                                                         <Trash2 className="h-4 w-4" />
                                                                         Eliminar
                                                                     </DropdownMenuItem>
                                                                 </>
                                                             )}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </React.Fragment>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                                                            {!movimiento.venta && (movimiento.tipo_operacion.codigo === 'VENTA' || movimiento.tipo_operacion.codigo === 'PAGO') && (
+                                                                <DropdownMenuItem disabled>Sin acciones disponibles</DropdownMenuItem>
+                                                            )}
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
 
                 {/* Paginación */}
                 {movimientosAMostrar.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-300">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
                         <div className="flex items-center gap-2">
                             <span>
-                                {(paginaActual - 1) * porPagina + 1}–{Math.min(paginaActual * porPagina, movimientosAMostrar.length)} de{' '}
-                                <strong>{movimientosAMostrar.length}</strong>
+                                <span className="font-mono tabular-nums">
+                                    {(paginaActual - 1) * porPagina + 1}–{Math.min(paginaActual * porPagina, movimientosAMostrar.length)}
+                                </span>{' '}
+                                de <span className="font-mono text-foreground tabular-nums">{movimientosAMostrar.length}</span>
                             </span>
-                            <select
-                                value={porPagina}
-                                onChange={(e) => cambiarPorPagina(Number(e.target.value))}
-                                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100"
-                                aria-label="Movimientos por página"
-                            >
+                            <select value={porPagina} onChange={(e) => cambiarPorPagina(Number(e.target.value))} className={cn(inputDenso, 'h-7 text-xs')} aria-label="Movimientos por página">
                                 {[10, 25, 50, 100].map((n) => (
-                                    <option key={n} value={n}>
-                                        {n} por página
-                                    </option>
+                                    <option key={n} value={n}>{n} por página</option>
                                 ))}
                             </select>
                         </div>
                         {totalPaginas > 1 && (
-                            <div className="flex items-center gap-1">
-                                <button
-                                    onClick={() => setPagina(1)}
-                                    disabled={paginaActual === 1}
-                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
-                                    aria-label="Primera página"
-                                >
-                                    «
-                                </button>
-                                <button
-                                    onClick={() => setPagina(paginaActual - 1)}
-                                    disabled={paginaActual === 1}
-                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
-                                    aria-label="Página anterior"
-                                >
-                                    ‹ Anterior
-                                </button>
+                            <nav className="flex items-center gap-1" aria-label="Paginación">
+                                {[
+                                    { label: <ChevronsLeft className="h-3.5 w-3.5" />, ir: 1, off: paginaActual === 1, aria: 'Primera página' },
+                                    { label: <ChevronLeft className="h-3.5 w-3.5" />, ir: paginaActual - 1, off: paginaActual === 1, aria: 'Página anterior' },
+                                ].map((b) => (
+                                    <button key={b.aria} type="button" onClick={() => setPagina(b.ir)} disabled={b.off} aria-label={b.aria} className="flex h-7 w-7 items-center justify-center rounded-md border hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40">
+                                        {b.label}
+                                    </button>
+                                ))}
                                 <span className="px-2">
-                                    Página <strong>{paginaActual}</strong> de {totalPaginas}
+                                    Página <span className="font-mono text-foreground tabular-nums">{paginaActual}</span> de <span className="font-mono tabular-nums">{totalPaginas}</span>
                                 </span>
-                                <button
-                                    onClick={() => setPagina(paginaActual + 1)}
-                                    disabled={paginaActual === totalPaginas}
-                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
-                                    aria-label="Página siguiente"
-                                >
-                                    Siguiente ›
-                                </button>
-                                <button
-                                    onClick={() => setPagina(totalPaginas)}
-                                    disabled={paginaActual === totalPaginas}
-                                    className="rounded-md px-2 py-1 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
-                                    aria-label="Última página"
-                                >
-                                    »
-                                </button>
-                            </div>
+                                {[
+                                    { label: <ChevronRight className="h-3.5 w-3.5" />, ir: paginaActual + 1, off: paginaActual === totalPaginas, aria: 'Página siguiente' },
+                                    { label: <ChevronsRight className="h-3.5 w-3.5" />, ir: totalPaginas, off: paginaActual === totalPaginas, aria: 'Última página' },
+                                ].map((b) => (
+                                    <button key={b.aria} type="button" onClick={() => setPagina(b.ir)} disabled={b.off} aria-label={b.aria} className="flex h-7 w-7 items-center justify-center rounded-md border hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40">
+                                        {b.label}
+                                    </button>
+                                ))}
+                            </nav>
                         )}
                     </div>
                 )}

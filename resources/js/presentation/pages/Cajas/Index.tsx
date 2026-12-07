@@ -14,19 +14,21 @@
  * - Components: Sub-components from ./components/
  */
 
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import AppLayout from '@/layouts/app-layout';
 import AperturaCajaModal from '@/presentation/components/AperturaCajaModal';
 import CierreCajaModal from '@/presentation/components/CierreCajaModal';
-import RegistrarMovimientoModal from '@/presentation/components/RegistrarGastoModal';
 import { OutputSelectionModal, type TipoDocumento } from '@/presentation/components/impresion/OutputSelectionModal';
-import { CajaEstadoCard, MovimientosDelDiaTable, HistorialAperturasTable, DesglosePageosCard } from './components';
-import { ResumenCajaCard } from './components/resumen-caja-card';
+import { CajaEstadoCard, MovimientosDelDiaTable } from './components';
 import { useCajas } from '@/application/hooks/use-cajas';
-import { formatCurrency } from '@/lib/cajas.utils';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/presentation/components/ui/tabs';
+import { useAuth } from '@/application/hooks/use-auth';
+import { formatCurrency, formatTime } from '@/lib/cajas.utils';
+import { cn } from '@/lib/utils';
+import { PageHeader } from '@/presentation/components/bento/bento-ui';
+import { Button } from '@/presentation/components/ui/button';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, History, List, Lock, Printer, RefreshCw } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -35,21 +37,46 @@ import {
     AlertDialogDescription,
     AlertDialogTitle,
 } from '@/presentation/components/ui/alert-dialog';
-import type { AperturaHistorico, CajasIndexProps } from '@/domain/entities/cajas';
+import type { AperturaCaja, AperturaHistorico, CajasIndexProps } from '@/domain/entities/cajas';
 
 
 
-// Respuesta del modal de movimientos: uno o varios (pago mixto efectivo + transferencia)
-interface MovimientoRegistrado {
-    ids?: number[];
-    movimientos_count?: number;
-}
-
-const CLAVE_PESTANA = 'cajas.pestana';
 const REFRESCO_MS = 2 * 60 * 1000; // Recarga automática de los totales de la caja
 
 // Monto en bolivianos, igual que el resto de la caja (decimales solo si los tiene)
 const bs = (monto: unknown) => formatCurrency(Number(monto || 0));
+
+/** true si la caja se abrió antes de hoy (comparando solo la fecha) */
+const esDeDiaAnterior = (fecha: string) => {
+    const f = new Date(fecha);
+    const hoy = new Date();
+    return new Date(f.getFullYear(), f.getMonth(), f.getDate()) < new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+};
+
+/** Estado de la caja en una etiqueta compacta (color solo para estado, siempre con texto) */
+function EstadoCajaBadge({ caja }: { caja: AperturaCaja }) {
+    const base = 'inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium';
+    if (caja.cierre) {
+        return (
+            <span className={base}>
+                <Lock className="h-3 w-3" /> Cerrada {formatTime(caja.cierre.created_at)}
+            </span>
+        );
+    }
+    if (esDeDiaAnterior(caja.fecha)) {
+        const dia = new Date(caja.fecha).toLocaleDateString('es-BO', { weekday: 'short', day: 'numeric', month: 'short' });
+        return (
+            <span className={cn(base, 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300')}>
+                <AlertTriangle className="h-3 w-3" /> Abierta desde {dia}, {formatTime(caja.fecha)}
+            </span>
+        );
+    }
+    return (
+        <span className={base}>
+            <span className="h-1.5 w-1.5 rounded-full bg-green-500" aria-hidden /> Abierta hoy {formatTime(caja.fecha)}
+        </span>
+    );
+}
 
 export default function Index(props: CajasIndexProps) {
     const {
@@ -63,38 +90,20 @@ export default function Index(props: CajasIndexProps) {
         cajas
     } = useCajas(props);
 
-    const [showMovimientoModal, setShowMovimientoModal] = useState(false);
     const [isConsolidating, setIsConsolidating] = useState(false);
     const [showConsolidateDialog, setShowConsolidateDialog] = useState(false);
     const [outputModal, setOutputModal] = useState<{ isOpen: boolean; printType?: 'cierre' | 'movimientos'; movimientoId?: number }>({ isOpen: false });
-
-    // Pestaña activa recordada en este navegador
-    const [pestana, setPestana] = useState<string>(() => {
-        try {
-            return localStorage.getItem(CLAVE_PESTANA) || 'movimientos';
-        } catch {
-            return 'movimientos';
-        }
-    });
-    const cambiarPestana = (valor: string) => {
-        setPestana(valor);
-        try {
-            localStorage.setItem(CLAVE_PESTANA, valor);
-        } catch {
-            // Sin almacenamiento: no se recuerda
-        }
-    };
 
     // Totales al día: si se vende en otra pestaña o caja, aquí quedaban viejos hasta recargar la página.
     // Se recargan solo los datos de la caja (no catálogos ni historial) con el botón o cada REFRESCO_MS.
     const [actualizando, setActualizando] = useState(false);
     const [ultimaActualizacion, setUltimaActualizacion] = useState(() => new Date());
-    const hayModalAbierto = showAperturaModal || showCierreModal || showMovimientoModal || showConsolidateDialog || outputModal.isOpen;
+    const hayModalAbierto = showAperturaModal || showCierreModal || showConsolidateDialog || outputModal.isOpen;
     const actualizarDatos = () => {
         if (actualizando) return;
         setActualizando(true);
         router.reload({
-            except: ['tiposOperacion', 'tiposOperacionClasificados', 'tiposPago', 'cajas', 'historicoAperturas', 'historialFiltro'],
+            except: ['cajas', 'historicoAperturas', 'historialFiltro'],
             onSuccess: () => setUltimaActualizacion(new Date()),
             onFinish: () => setActualizando(false),
         });
@@ -107,43 +116,10 @@ export default function Index(props: CajasIndexProps) {
         return () => window.clearInterval(id);
     }, [hayModalAbierto, actualizando]);
 
-    const { movimientosHoy, totalMovimientos, esVistaAdmin = false, usuarioDestino, historicoAperturas, ventasCreditoTotales } = props;
-
-    // ✅ NUEVO: Callback cuando se registra exitosamente un movimiento (puede ser 1 o múltiples)
-    const handleMovimientoRegistrado = (movimiento: MovimientoRegistrado | null | undefined) => {
-        // ✅ Obtener array de IDs (nuevo formato multi-pago)
-        const movimientosIds = movimiento?.ids || [];
-
-        if (!movimientosIds || movimientosIds.length === 0) {
-            console.error('❌ [Cajas/Index] No se pudo obtener IDs de movimiento(s)');
-            toast.error('Error: No se pudo obtener ID de movimiento');
-            return;
-        }
-
-        // ✅ Usar el primer ID para impresión (todos son del mismo tipo de operación)
-        const primerMovimientoId = Number(movimientosIds[0]);
-
-        // Solo descartar IDs que no sean un número entero positivo (antes también rechazaba los mayores a 1.000.000)
-        if (!Number.isInteger(primerMovimientoId) || primerMovimientoId <= 0) {
-            console.error('❌ [Cajas/Index] ID de movimiento inválido:', movimientosIds[0]);
-            toast.error('Error: ID de movimiento inválido');
-            return;
-        }
-
-        // ✅ Mostrar notificación según cantidad de movimientos
-        const cantidad = movimiento?.movimientos_count ?? 1;
-        const mensaje = cantidad > 1
-            ? `${cantidad} movimientos registrados (Efectivo + Transferencia)`
-            : 'Movimiento registrado';
-        toast.success(mensaje);
-
-        // ✅ NUEVO: Abrir OutputSelectionModal para que el usuario seleccione formato
-        setOutputModal({
-            isOpen: true,
-            printType: 'movimientos',
-            movimientoId: primerMovimientoId,
-        });
-    };
+    const { movimientosHoy, totalMovimientos, esVistaAdmin = false, usuarioDestino, historicoAperturas } = props;
+    const { can } = useAuth();
+    // El propio cajero opera su caja abierta (el admin solo la ve y consolida)
+    const puedeOperar = !esVistaAdmin && Boolean(cajaAbiertaHoy) && !cajaAbiertaHoy?.cierre;
 
     // ✅ Título dinámico según contexto
     const titulo = esVistaAdmin ? `Caja de ${usuarioDestino?.name}` : 'Gestión de Cajas';
@@ -229,92 +205,120 @@ export default function Index(props: CajasIndexProps) {
             ]}>
             <Head title={titulo} />
 
-            <div className="px-3 py-2">
-                <div className="space-y-2">
-                    {/* ✅ NUEVO: Banner si es vista admin */}
-                    {esVistaAdmin && (
-                        <div className="rounded-md border border-blue-200 bg-blue-50 p-2.5 dark:border-blue-800 dark:bg-blue-950/40">
-                            <p className="text-sm text-blue-800 dark:text-blue-300">
-                                👤 Visualizando caja de: <strong>{usuarioDestino?.name}</strong> ({usuarioDestino?.email})
-                            </p>
+            <div className="mx-auto w-full max-w-7xl px-4 py-5">
+                <PageHeader
+                    title={esVistaAdmin ? `Caja de ${usuarioDestino?.name ?? ''}` : 'Mi caja'}
+                    description={
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            {esVistaAdmin && usuarioDestino?.email && <span>{usuarioDestino.email} ·</span>}
+                            {cajaAbiertaHoy ? (
+                                <>
+                                    <span className="font-medium text-foreground">{cajaAbiertaHoy.caja?.nombre}</span>
+                                    <EstadoCajaBadge caja={cajaAbiertaHoy} />
+                                </>
+                            ) : (
+                                <span>Sin caja abierta</span>
+                            )}
+                        </span>
+                    }
+                    actions={
+                        <>
+                            {puedeOperar && can('ingresos.create') && (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href="/ingresos/create?volver=cajas">
+                                        <ArrowDownLeft className="h-4 w-4 text-green-600 dark:text-green-400" /> Ingreso
+                                    </Link>
+                                </Button>
+                            )}
+                            {puedeOperar && can('egresos.create') && (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href="/egresos/create?volver=cajas">
+                                        <ArrowUpRight className="h-4 w-4 text-red-600 dark:text-red-400" /> Egreso
+                                    </Link>
+                                </Button>
+                            )}
+                            {puedeOperar && (
+                                <Button variant="destructive" size="sm" onClick={handleAbrirCierreModal}>
+                                    <Lock className="h-4 w-4" /> Cerrar caja
+                                </Button>
+                            )}
+                            {esVistaAdmin && cierresPendientes > 0 && (
+                                <Button size="sm" onClick={handleConsolidarCaja} disabled={isConsolidating}>
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    {isConsolidating ? 'Consolidando…' : `Consolidar (${cierresPendientes})`}
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
+
+                <div className="space-y-3">
+                    {/* Caja de un día anterior: hay que cerrarla para empezar la de hoy */}
+                    {cajaAbiertaHoy && !cajaAbiertaHoy.cierre && esDeDiaAnterior(cajaAbiertaHoy.fecha) && (
+                        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                            <AlertTriangle className="h-4 w-4 shrink-0" />
+                            Esta caja es de un día anterior: ciérrala para empezar la caja de hoy.
                         </div>
                     )}
 
-                    {/* <CajaHeader cajaAbiertaHoy={cajaAbiertaHoy} esVistaAdmin={esVistaAdmin} usuarioDestino={usuarioDestino} /> */}
-
                     <CajaEstadoCard
                         cajaAbiertaHoy={cajaAbiertaHoy}
-                        totalMovimientos={totalMovimientos}
                         datosActualizados={props.datosResumen}
-                        cargandoDatos={false}
-                        ventasCreditoTotales={ventasCreditoTotales}
-                        desgloseIngresos={props.desgloseIngresos}  // ✅ NUEVO (2026-06-20)
-                        desgloseEgresos={props.desgloseEgresos}   // ✅ NUEVO (2026-06-20)
-                        ventasPorTipoPago={props.ventasPorTipoPago} // ✅ NUEVO: Resumen de ventas por tipo de pago
-                        desgloseMovimientos={props.desgloseMovimientos} // ✅ NUEVO (2026-07-24): Desglose por tipo de pago
+                        desgloseIngresos={props.desgloseIngresos}
+                        desgloseEgresos={props.desgloseEgresos}
+                        desgloseMovimientos={props.desgloseMovimientos}
                         detallesPagoDesglosado={props.detallesPagoDesglosado}
                         onAbrirClick={handleAbrirModal}
-                        onCerrarClick={handleAbrirCierreModal}
-                        onGastoClick={() => setShowMovimientoModal(true)}
-                        onConsolidarClick={handleConsolidarCaja}
                         cierreDatos={cajaAbiertaHoy?.cierre || undefined}
                         esVistaAdmin={esVistaAdmin}
-                        cierresPendientes={cierresPendientes}
-                        isConsolidating={isConsolidating}
                     />
 
-                    {/* Tabs: Movimientos del Día vs Historial de Cajas */}
-                    <Tabs value={pestana} onValueChange={cambiarPestana} className="space-y-2">
-                        <div className="rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                            <div className="px-2 pb-0 flex justify-between items-center">
-                                <TabsList className="bg-transparent border-slate-200 dark:border-slate-700">
-                                    <TabsTrigger value="movimientos" className="text-xs dark:text-slate-300 dark:hover:text-slate-100">
-                                        📊 Movimientos del Día
-                                    </TabsTrigger>
-                                    <TabsTrigger value="historial" className="text-xs dark:text-slate-300 dark:hover:text-slate-100">
-                                        📋 Historial de Cajas
-                                    </TabsTrigger>
-                                </TabsList>
+                    {/* Movimientos del día + acceso al historial (Reportes Diarios, filtrado por este usuario) */}
+                    <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-2 py-1.5 shadow-xs">
+                            <div className="flex items-center gap-1 rounded-md bg-muted/50 p-0.5">
+                                <span className="flex h-7 items-center gap-1.5 rounded bg-background px-2.5 text-xs font-medium text-foreground shadow-xs">
+                                    <List className="h-3.5 w-3.5" /> Movimientos del día
+                                    {totalMovimientos > 0 && <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{totalMovimientos}</span>}
+                                </span>
+                                <Link
+                                    href={`/cajas/admin/reportes-diarios${usuarioDestino?.id ? `?usuario_id=${usuarioDestino.id}` : ''}`}
+                                    className="flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                                    title="Ver los cierres anteriores en Reportes Diarios"
+                                >
+                                    <History className="h-3.5 w-3.5" /> Historial de cajas
+                                    <ArrowUpRight className="h-3 w-3" />
+                                </Link>
+                            </div>
 
-                                {/* ✅ NUEVO: Botones de impresión */}
-                                <div className="flex items-center gap-2">
-                                    <span className="hidden text-xs text-slate-500 sm:inline dark:text-slate-400" title="Se actualiza sola cada 2 minutos">
-                                        Actualizado {ultimaActualizacion.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })}
-                                    </span>
-                                    <button
-                                        onClick={actualizarDatos}
-                                        disabled={actualizando}
-                                        className="h-8 px-2.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md transition disabled:opacity-60 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
-                                        title="Traer los totales y movimientos más recientes"
-                                    >
-                                        {actualizando ? '⏳ Actualizando…' : '🔄 Actualizar'}
-                                    </button>
-
-                                    {/* Impresión de movimientos */}
-                                    {cajaAbiertaHoy && movimientosHoy && movimientosHoy.length > 0 && (
-                                        <button
-                                            onClick={() => setOutputModal({ isOpen: true, printType: 'movimientos' })}
-                                            className="h-8 px-2.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-md transition"
-                                        >
-                                            📊 Movimientos
-                                        </button>
-                                    )}
-
-                                    {/* Impresión de cierre */}
-                                    {cajaAbiertaHoy?.cierre && (
-                                        <button
-                                            onClick={() => setOutputModal({ isOpen: true, printType: 'cierre' })}
-                                            className="h-8 px-2.5 text-xs bg-green-600 hover:bg-green-700 text-white rounded-md transition"
-                                        >
-                                            🔒 Cierre de Caja
-                                        </button>
-                                    )}
-                                </div>
+                            <div className="flex items-center gap-1.5">
+                                <span className="hidden text-[11px] text-muted-foreground sm:inline" title="Se actualiza sola cada 2 minutos">
+                                    Actualizado <span className="font-mono tabular-nums">{ultimaActualizacion.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })}</span>
+                                </span>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-7 px-2 text-xs"
+                                    onClick={actualizarDatos}
+                                    disabled={actualizando}
+                                    title="Traer los totales y movimientos más recientes"
+                                >
+                                    <RefreshCw className={cn('h-3.5 w-3.5', actualizando && 'animate-spin')} />
+                                    <span className="hidden sm:inline">{actualizando ? 'Actualizando…' : 'Actualizar'}</span>
+                                </Button>
+                                {cajaAbiertaHoy && movimientosHoy && movimientosHoy.length > 0 && (
+                                    <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setOutputModal({ isOpen: true, printType: 'movimientos' })}>
+                                        <Printer className="h-3.5 w-3.5" /> Movimientos
+                                    </Button>
+                                )}
+                                {cajaAbiertaHoy?.cierre && (
+                                    <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setOutputModal({ isOpen: true, printType: 'cierre' })}>
+                                        <Printer className="h-3.5 w-3.5" /> Cierre
+                                    </Button>
+                                )}
                             </div>
                         </div>
 
-                        {/* Tab: Movimientos del Día */}
-                        <TabsContent value="movimientos">
                             <MovimientosDelDiaTable
                                 cajaAbiertaHoy={cajaAbiertaHoy}
                                 movimientosHoy={movimientosHoy}
@@ -332,23 +336,7 @@ export default function Index(props: CajasIndexProps) {
                                 totalDetallesPago={props.totalDetallesPago}
                                 cargandoDatos={false}
                             />
-                        </TabsContent>
-
-                        {/* Tab: Historial de Aperturas */}
-                        <TabsContent value="historial">
-                            {props.historicoAperturas && (
-                                <HistorialAperturasTable
-                                    historicoAperturas={props.historicoAperturas}
-                                    historialFiltro={props.historialFiltro}
-                                />
-                            )}
-                            {!props.historicoAperturas && (
-                                <div className="rounded-md border border-slate-200 bg-white p-4 text-center dark:border-slate-800 dark:bg-slate-900">
-                                    <p className="text-slate-500 dark:text-slate-400">No hay historial de cajas disponible</p>
-                                </div>
-                            )}
-                        </TabsContent>
-                    </Tabs>
+                    </div>
                 </div>
             </div>
 
@@ -366,14 +354,6 @@ export default function Index(props: CajasIndexProps) {
                 cajaAbierta={cajaAbiertaHoy}
             />
 
-            <RegistrarMovimientoModal
-                show={showMovimientoModal}
-                onClose={() => setShowMovimientoModal(false)}
-                tiposOperacion={props.tiposOperacion || []}
-                tiposOperacionClasificados={props.tiposOperacionClasificados || { ENTRADA: [], SALIDA: [], AJUSTE: [] }}
-                tiposPago={props.tiposPago || []}
-                onSuccessWithMovement={handleMovimientoRegistrado} // ✅ NUEVO: Callback para abrir print modal
-            />
 
             {/* ✅ NUEVO: Diálogo de confirmación para consolidación - Mejorado */}
             <AlertDialog open={showConsolidateDialog} onOpenChange={setShowConsolidateDialog}>

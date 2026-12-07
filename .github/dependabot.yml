@@ -1,0 +1,62 @@
+# Dependabot: abre PRs con actualizaciones de dependencias.
+# - Las alertas de seguridad abren PR apenas se publica el parche.
+# - Las actualizaciones normales se agrupan una vez por semana para no llenar de PRs.
+# - target-branch dev: los PRs van a dev; main solo recibe merges probados (Railway despliega main).
+#   Ojo: los PRs de *alertas de seguridad* GitHub siempre los abre contra la rama por defecto (main).
+# - cooldown: espera 7 días antes de proponer una versión recién publicada
+#   (los paquetes comprometidos suelen detectarse en esos días). No aplica a parches de seguridad.
+version: 2
+
+updates:
+  - package-ecosystem: composer
+    directory: /
+    target-branch: dev
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/La_Paz
+    open-pull-requests-limit: 5
+    groups:
+      # Los paquetes de Laravel se actualizan juntos: framework y sanctum
+      # deben ir a la par (si no, la sesión se cierra en la API).
+      laravel:
+        patterns: ["laravel/*"]
+      php-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/La_Paz
+    open-pull-requests-limit: 5
+    groups:
+      npm-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    target-branch: dev
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/La_Paz
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -8,7 +8,11 @@ import EstadisticasVentasComponent from '@/presentation/components/ventas/estadi
 import TablaVentas from '@/presentation/components/ventas/tabla-ventas';
 import { AlertSinCaja } from '@/presentation/components/cajas/alert-sin-caja';
 import { ImprimirVentasButton } from '@/presentation/components/impresion/ImprimirVentasButton';
-import { Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { BentoCard, PageHeader } from '@/presentation/components/bento/bento-ui';
+import { estadoCompraUI } from '@/presentation/components/compras/estado-compra';
+import { Button } from '@/presentation/components/ui/button';
+import { Plus, Receipt } from 'lucide-react';
 
 // Importar tipos del domain
 import type {
@@ -32,16 +36,7 @@ export default function VentasIndex() {
     const { shouldShowBanner } = useCajaWarning();
 
     const ventas = props.ventas;
-    console.log('🚀 ~ file: index.tsx:26 ~ VentasIndex ~ ventas:', ventas);
     const filtros = props.filtros || {};
-    console.log('🔍 [Index.tsx] Filtros que llegan del backend:', {
-        filtros_raw: props.filtros,
-        filtros_parsed: filtros,
-        tiene_filtros_activos: Object.values(filtros).some(v => v !== undefined && v !== null && v !== ''),
-        filtros_activos: Object.fromEntries(
-            Object.entries(filtros).filter(([_, v]) => v !== undefined && v !== null && v !== '')
-        ),
-    });
     const estadisticas = props.estadisticas;
     const datosParaFiltros = props.datosParaFiltros || {
         clientes: [],
@@ -73,7 +68,6 @@ export default function VentasIndex() {
 
     // 🔍 Handler para cambios en filtros
     const handleFiltrosChange = (nuevosFiltros: FiltrosVentas) => {
-        console.log('🔄 [Index] Filtros cambiados:', nuevosFiltros);
         const params = new URLSearchParams();
 
         // ✅ Búsqueda por ID o Número
@@ -104,95 +98,92 @@ export default function VentasIndex() {
         const queryString = params.toString();
         const url = queryString ? `/ventas?${queryString}` : '/ventas';
 
-        console.log('📍 Navegando a:', url);
         router.visit(url);
     };
+
+    const pestanas = [
+        { id: '', codigo: '', nombre: 'Todas', cantidad: totalTodas },
+        ...estadosConConteo.map((e) => ({ id: String(e.id), codigo: e.codigo ?? '', nombre: e.nombre, cantidad: cantidadDe(e) })),
+    ];
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Ventas', href: '/ventas' }]}>
             <Head title="Ventas" />
 
-            <div className="space-y-2 p-2">
-                {/* Banner de advertencia - caja sin abrir */}
-                {shouldShowBanner && (
-                    <div className="mb-4">
-                        <AlertSinCaja
-                            onAbrir={() => router.visit('/cajas')}
-                            onVerCajas={() => router.visit('/cajas')}
-                        />
-                    </div>
-                )}
+            <div className="space-y-3 p-3 md:p-4">
+                {/* Aviso: caja sin abrir */}
+                {shouldShowBanner && <AlertSinCaja onAbrir={() => router.visit('/cajas')} onVerCajas={() => router.visit('/cajas')} />}
 
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Ventas</h1>
-                        <p className="text-gray-600 dark:text-gray-400">
-                            {ventas.total > 0
-                                ? `${ventas.from}-${ventas.to} de ${ventas.total} ventas`
-                                : 'No se encontraron ventas'}
-                        </p>
-                    </div>
+                <PageHeader
+                    title="Ventas"
+                    description="Ventas registradas. Por defecto se muestran las de hoy; usa «Todas» o un rango de fechas para ver más."
+                    actions={
+                        <>
+                            {ventas.data && ventas.data.length > 0 && <ImprimirVentasButton ventas={ventas.data} filtros={filtros} className="h-8 text-sm" />}
+                            {can('ventas.create') && (
+                                <Button asChild size="sm" className="h-8 gap-1.5">
+                                    <Link href="/ventas/create">
+                                        <Plus className="h-3.5 w-3.5" /> Nueva venta
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
-                    <div className="flex items-center gap-1">
-                        {ventas.data && ventas.data.length > 0 && (
-                            <ImprimirVentasButton
-                                ventas={ventas.data}
-                                filtros={filtros}
-                            />
-                        )}
-                        {can('ventas.create') && (
-                            <Link
-                                href="/ventas/create"
-                                className="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:bg-blue-700 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition ease-in-out duration-150"
-                            >
-                                <Plus className="w-4 h-4 mr-2" />
-                                Nueva venta
-                            </Link>
-                        )}
-                    </div>
-                </div>
-
-                {/* Estadísticas */}
-                {estadisticas && estadisticas.total_ventas !== undefined && (
-                    <EstadisticasVentasComponent estadisticas={estadisticas} />
-                )}
+                {/* Indicadores */}
+                {estadisticas && estadisticas.total_ventas !== undefined && <EstadisticasVentasComponent estadisticas={estadisticas} />}
 
                 {/* Filtros */}
-                <FiltrosVentasComponent
-                    filtros={filtros}
-                    datosParaFiltros={datosParaFiltros}
-                    onFiltrosChange={handleFiltrosChange}
-                />
+                <FiltrosVentasComponent filtros={filtros} datosParaFiltros={datosParaFiltros} onFiltrosChange={handleFiltrosChange} />
 
-                {/* Pestañas de estado con conteo */}
-                {estadosConConteo.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2">
-                        {[
-                            { id: '', nombre: 'Todas', cantidad: totalTodas },
-                            ...estadosConConteo.map((e) => ({ id: String(e.id), nombre: e.nombre, cantidad: cantidadDe(e) })),
-                        ].map((pestana) => (
-                            <button
-                                key={pestana.id || 'todas'}
-                                type="button"
-                                onClick={() => elegirEstado(pestana.id)}
-                                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                                    estadoActivo === pestana.id
-                                        ? 'border-blue-600 bg-blue-600 text-white'
-                                        : 'border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800'
-                                }`}
-                            >
-                                {pestana.nombre} ({pestana.cantidad})
-                            </button>
-                        ))}
-                    </div>
-                )}
+                <BentoCard
+                    title="Listado"
+                    icon={Receipt}
+                    accent="emerald"
+                    bodyClassName="p-0"
+                    aside={
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                            {ventas.total > 0 ? `${ventas.from}–${ventas.to} de ${ventas.total}` : 'Sin resultados'}
+                        </span>
+                    }
+                >
+                    {/* Pestañas de estado: color del estado cuando está activa; contador con los demás filtros aplicados */}
+                    {estadosConConteo.length > 0 && (
+                        <div role="tablist" aria-label="Filtrar por estado" className="flex flex-wrap items-center gap-1.5 border-b px-3 py-2">
+                            {pestanas.map((pestana) => {
+                                const activa = estadoActivo === pestana.id;
+                                const ui = pestana.codigo ? estadoCompraUI(pestana.codigo) : null;
+                                const Icono = ui?.icon;
+                                return (
+                                    <button
+                                        key={pestana.id || 'todas'}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activa}
+                                        onClick={() => elegirEstado(pestana.id)}
+                                        className={cn(
+                                            'inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors',
+                                            activa
+                                                ? ui
+                                                    ? ui.className
+                                                    : 'border-transparent bg-primary text-primary-foreground'
+                                                : 'border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                                        )}
+                                    >
+                                        {Icono && <Icono className="h-3 w-3" />}
+                                        {pestana.nombre}
+                                        <span className={cn('rounded px-1 font-mono text-[10px] tabular-nums', activa ? 'bg-background/60 text-foreground' : 'bg-muted')}>
+                                            {pestana.cantidad}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
 
-                {/* Tabla de ventas */}
-                <TablaVentas
-                    ventas={ventas}
-                    filtros={filtros}
-                />
+                    <TablaVentas ventas={ventas} filtros={filtros} />
+                </BentoCard>
             </div>
         </AppLayout>
     );

@@ -25,15 +25,18 @@ interface BentoCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
     aside?: ReactNode;
     /** Tono de la tarjeta. `danger` solo para acciones destructivas. */
     tone?: 'default' | 'danger';
+    /** Color identificativo de la sección (borde superior + icono). Opcional: sin él la tarjeta es neutra. */
+    accent?: StatAccent;
     bodyClassName?: string;
 }
 
-export function BentoCard({ title, description, icon: Icon, aside, tone = 'default', className, bodyClassName, children, ...props }: BentoCardProps) {
+export function BentoCard({ title, description, icon: Icon, aside, tone = 'default', accent, className, bodyClassName, children, ...props }: BentoCardProps) {
     return (
         <section
             className={cn(
                 'flex flex-col rounded-lg border bg-card text-card-foreground shadow-xs md:col-span-6',
                 tone === 'danger' && 'border-red-200 dark:border-red-900/60',
+                accent && cn('border-t-2', STAT_ACCENTS[accent].top),
                 className,
             )}
             {...props}
@@ -46,6 +49,7 @@ export function BentoCard({ title, description, icon: Icon, aside, tone = 'defau
                                 className={cn(
                                     'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border bg-muted/50 text-muted-foreground',
                                     tone === 'danger' && 'border-red-200 bg-red-50 text-red-600 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400',
+                                    accent && tone !== 'danger' && cn('border-transparent', STAT_ACCENTS[accent].chip),
                                 )}
                             >
                                 <Icon className="h-3.5 w-3.5" />
@@ -164,15 +168,58 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
     );
 }
 
-/** Métrica compacta para filas de KPIs dentro de un BentoGrid. */
-export function StatTile({ label, value, hint, icon: Icon, className }: { label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; className?: string }) {
+/**
+ * Colores identificativos para métricas (siempre acompañados de etiqueta + icono, nunca solo color).
+ * bar: barra lateral · chip: fondo del icono · text: cifra.
+ */
+export const STAT_ACCENTS = {
+    emerald: { bar: 'before:bg-emerald-500', top: 'border-t-emerald-500', chip: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', text: 'text-emerald-700 dark:text-emerald-400' },
+    cyan: { bar: 'before:bg-cyan-500', top: 'border-t-cyan-500', chip: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400', text: 'text-cyan-700 dark:text-cyan-400' },
+    violet: { bar: 'before:bg-violet-500', top: 'border-t-violet-500', chip: 'bg-violet-500/10 text-violet-600 dark:text-violet-400', text: 'text-violet-700 dark:text-violet-400' },
+    blue: { bar: 'before:bg-blue-500', top: 'border-t-blue-500', chip: 'bg-blue-500/10 text-blue-600 dark:text-blue-400', text: 'text-blue-700 dark:text-blue-400' },
+    rose: { bar: 'before:bg-rose-500', top: 'border-t-rose-500', chip: 'bg-rose-500/10 text-rose-600 dark:text-rose-400', text: 'text-rose-700 dark:text-rose-400' },
+    orange: { bar: 'before:bg-orange-500', top: 'border-t-orange-500', chip: 'bg-orange-500/10 text-orange-600 dark:text-orange-400', text: 'text-orange-700 dark:text-orange-400' },
+    red: { bar: 'before:bg-red-500', top: 'border-t-red-500', chip: 'bg-red-500/10 text-red-600 dark:text-red-400', text: 'text-red-600 dark:text-red-400' },
+} as const;
+export type StatAccent = keyof typeof STAT_ACCENTS;
+
+/** Métrica compacta para filas de KPIs dentro de un BentoGrid. `accent` le da un color identificativo. */
+export function StatTile({
+    label,
+    value,
+    hint,
+    icon: Icon,
+    className,
+    accent,
+}: {
+    label: string;
+    value: ReactNode;
+    hint?: ReactNode;
+    icon?: LucideIcon;
+    className?: string;
+    accent?: StatAccent;
+}) {
+    const a = accent ? STAT_ACCENTS[accent] : null;
     return (
-        <div className={cn('flex flex-col justify-between gap-1 rounded-lg border bg-card px-4 py-3 shadow-xs md:col-span-2', className)}>
+        <div
+            className={cn(
+                'relative flex flex-col justify-between gap-1 overflow-hidden rounded-lg border bg-card px-4 py-3 shadow-xs md:col-span-2',
+                a && ['before:absolute before:inset-y-0 before:left-0 before:w-1', a.bar],
+                className,
+            )}
+        >
             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>{label}</span>
-                {Icon && <Icon className="h-3.5 w-3.5" />}
+                <span className={cn(a && 'font-medium')}>{label}</span>
+                {Icon &&
+                    (a ? (
+                        <span className={cn('flex h-6 w-6 items-center justify-center rounded-md', a.chip)}>
+                            <Icon className="h-3.5 w-3.5" />
+                        </span>
+                    ) : (
+                        <Icon className="h-3.5 w-3.5" />
+                    ))}
             </div>
-            <div className="font-mono text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+            <div className={cn('font-mono text-2xl font-semibold tracking-tight tabular-nums', a?.text)}>{value}</div>
             {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
         </div>
     );

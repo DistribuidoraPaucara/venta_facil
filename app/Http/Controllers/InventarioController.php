@@ -111,15 +111,10 @@ class InventarioController extends Controller
         $totalProductos          = Producto::where('activo', true)
             ->where('empresa_id', $userEmpresaId)  // ✅ CRÍTICO: Filtrar por empresa
             ->count();
-        $productosStockBajo      = Producto::where('activo', true)
-            ->where('empresa_id', $userEmpresaId)  // ✅ CRÍTICO: Filtrar por empresa
-            ->stockBajo()->count();
-        $productosProximosVencer = Producto::where('activo', true)
-            ->where('empresa_id', $userEmpresaId)  // ✅ CRÍTICO: Filtrar por empresa
-            ->proximosVencer(30)->count();
-        $productosVencidos       = Producto::where('activo', true)
-            ->where('empresa_id', $userEmpresaId)  // ✅ CRÍTICO: Filtrar por empresa
-            ->vencidos()->count();
+        // Mismas consultas que los listados a los que llevan los indicadores (cuentan filas de stock)
+        $productosStockBajo      = $this->consultaStockBajo()->count();
+        $productosProximosVencer = $this->consultaProximosVencer(30)->count();
+        $productosVencidos       = $this->consultaVencidos()->count();
 
         // El listado de stock ya no se carga aquí: StockYProductos lo pide paginado a /api/inventario/stock-filtrado
 
@@ -238,6 +233,40 @@ class InventarioController extends Controller
     }
 
     /**
+     * Filas de stock (lote por almacén) con cantidad hasta el mínimo del producto.
+     * La usan el listado "stock bajo" y su indicador del dashboard, para que coincidan.
+     * La empresa la filtra el scope global de Producto (whereHas).
+     */
+    private function consultaStockBajo()
+    {
+        return StockProducto::query()
+            ->where('cantidad', '>', 0)
+            ->whereHas('producto', fn ($q) => $q->where('activo', true)->where('stock_minimo', '>', 0))
+            ->whereRaw('cantidad <= (SELECT stock_minimo FROM productos WHERE productos.id = stock_productos.producto_id)');
+    }
+
+    /** Filas de stock que vencen después de hoy y dentro de $dias días (listado + indicador). */
+    private function consultaProximosVencer(int $dias = 30)
+    {
+        return StockProducto::query()
+            ->whereNotNull('fecha_vencimiento')
+            ->where('fecha_vencimiento', '>', now()->toDateString())
+            ->where('fecha_vencimiento', '<=', now()->addDays($dias)->toDateString())
+            ->where('cantidad', '>', 0)
+            ->whereHas('producto', fn ($q) => $q->where('activo', true));
+    }
+
+    /** Filas de stock ya vencidas con cantidad (listado + indicador). */
+    private function consultaVencidos()
+    {
+        return StockProducto::query()
+            ->whereNotNull('fecha_vencimiento')
+            ->where('fecha_vencimiento', '<', now()->toDateString())
+            ->where('cantidad', '>', 0)
+            ->whereHas('producto', fn ($q) => $q->where('activo', true));
+    }
+
+    /**
      * Productos con stock bajo
      */
     public function stockBajo(Request $request): Response
@@ -246,19 +275,17 @@ class InventarioController extends Controller
         $almacenId = $request->integer('almacen_id');
 
         // Obtener productos con stock bajo directamente desde StockProducto
-        $query = StockProducto::with(['producto.categoria', 'producto.marca', 'almacen'])
-            ->withoutTrashed() // Excluir registros soft deleted
-            ->where('cantidad', '>', 0)
-            ->whereHas('producto', function ($q) {
-                $q->where('activo', true)
-                    ->where('stock_minimo', '>', 0);
-            })
-            ->whereRaw('cantidad <= (SELECT stock_minimo FROM productos WHERE productos.id = stock_productos.producto_id)');
+        $query = $this->consultaStockBajo()->with(['producto.categoria', 'producto.marca', 'producto.unidad:id,nombre', 'almacen']);
 
+        // Búsqueda por nombre, SKU o ID del producto
         if ($q) {
             $query->whereHas('producto', function ($productQuery) use ($q) {
-                $searchLower = strtolower($q);
-                $productQuery->whereRaw('LOWER(nombre) like ?', ["%$searchLower%"]);
+                $productQuery->where(function ($w) use ($q) {
+                    $w->where('nombre', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%");
+                    if (ctype_digit($q)) {
+                        $w->orWhere('id', (int) $q);
+                    }
+                });
             });
         }
 
@@ -273,6 +300,9 @@ class InventarioController extends Controller
                     'producto'          => [
                         'id'        => $stock->producto->id,
                         'nombre'    => $stock->producto->nombre,
+                        'sku'       => $stock->producto->sku,
+                        'marca'     => $stock->producto->marca?->nombre,
+                        'unidad'    => $stock->producto->unidad?->nombre,
                         'categoria' => [
                             'nombre' => $stock->producto->categoria->nombre ?? 'Sin categoría',
                         ],
@@ -281,9 +311,11 @@ class InventarioController extends Controller
                         'id'     => $stock->almacen->id,
                         'nombre' => $stock->almacen->nombre,
                     ],
-                    'stock_actual'      => $stock->cantidad,
-                    'stock_minimo'      => $stock->producto->stock_minimo,
-                    'fecha_vencimiento' => $stock->fecha_vencimiento,
+                    'lote'              => $stock->lote,
+                    // Como números (antes llegaban como texto "3.0000")
+                    'stock_actual'      => (float) $stock->cantidad,
+                    'stock_minimo'      => (float) $stock->producto->stock_minimo,
+                    'fecha_vencimiento' => $stock->fecha_vencimiento?->format('d/m/Y'),
                 ];
             });
 
@@ -307,18 +339,8 @@ class InventarioController extends Controller
         $diasAnticipacion = $request->integer('dias', 30);
         $almacenId        = $request->integer('almacen_id');
 
-        // Obtener productos próximos a vencer directamente desde StockProducto
-        $fechaLimite = now()->addDays($diasAnticipacion);
-
-        $query = StockProducto::with(['producto.categoria', 'producto.marca', 'almacen'])
-            ->withoutTrashed() // Excluir registros soft deleted
-            ->whereNotNull('fecha_vencimiento')
-            ->where('fecha_vencimiento', '>', now()->toDateString())
-            ->where('fecha_vencimiento', '<=', $fechaLimite)
-            ->where('cantidad', '>', 0)
-            ->whereHas('producto', function ($q) {
-                $q->where('activo', true);
-            });
+        // Lotes que vencen después de hoy y dentro de los días pedidos
+        $query = $this->consultaProximosVencer($diasAnticipacion)->with(['producto.categoria', 'producto.marca', 'almacen']);
 
         if ($almacenId) {
             $query->where('almacen_id', $almacenId);
@@ -367,14 +389,7 @@ class InventarioController extends Controller
         $almacenId = $request->integer('almacen_id');
 
         // Obtener productos vencidos directamente desde StockProducto
-        $query = StockProducto::with(['producto.categoria', 'producto.marca', 'almacen'])
-            ->withoutTrashed() // Excluir registros soft deleted
-            ->whereNotNull('fecha_vencimiento')
-            ->where('fecha_vencimiento', '<', now()->toDateString())
-            ->where('cantidad', '>', 0)
-            ->whereHas('producto', function ($q) {
-                $q->where('activo', true);
-            });
+        $query = $this->consultaVencidos()->with(['producto.categoria', 'producto.marca', 'almacen']);
 
         if ($almacenId) {
             $query->where('almacen_id', $almacenId);
@@ -457,8 +472,10 @@ class InventarioController extends Controller
         // Filtro por búsqueda de producto (nombre, código de barra, SKU o ID)
         if ($busqueda) {
             $query->whereHas('producto', function ($q) use ($busqueda) {
-                $q->where('nombre', 'like', "%{$busqueda}%")
-                  ->orWhere('sku', 'like', "%{$busqueda}%");
+                // ilike: Postgres distingue mayúsculas con like
+                $q->where('nombre', 'ilike', "%{$busqueda}%")
+                  ->orWhere('sku', 'ilike', "%{$busqueda}%")
+                  ->orWhereHas('codigosBarra', fn ($c) => $c->where('codigo', 'ilike', "%{$busqueda}%"));
 
                 // Si la búsqueda es un número, también buscar por ID
                 if (is_numeric($busqueda)) {
@@ -1062,142 +1079,212 @@ class InventarioController extends Controller
      */
     public function ajusteForm(Request $request): Response
     {
-        // ✅ CRÍTICO: Obtener empresa del usuario
-        $userEmpresaId = auth()->user()?->empresa_id;
+        $empresaId = auth()->user()?->empresa_id;
+        $perPage = in_array($request->integer('per_page', 15), [15, 30, 50], true) ? $request->integer('per_page', 15) : 15;
+        $deEmpresa = fn () => AjusteInventario::whereHas('almacen', fn ($q) => $q->where('empresa_id', $empresaId));
 
-        $almacenId = $request->integer('almacen_id');
-        $tipoAjuste = $request->string('tipo_ajuste'); // 'entrada', 'salida', o vacío para todos
-        $perPage = $request->integer('per_page', 15);
+        $query = $deEmpresa()->with(['almacen:id,nombre', 'user:id,name']);
 
-        $stockProductos = collect();
-        if ($almacenId) {
-            $stockProductos = StockProducto::where('almacen_id', $almacenId)
-                ->withoutTrashed() // Excluir registros soft deleted
-                ->with(['producto:id,nombre,sku,codigo_barras,codigo_qr', 'producto.codigosBarra', 'almacen:id,nombre'])
-                ->orderBy('cantidad_disponible', 'desc')
-                ->get();
+        if ($request->integer('almacen_id')) {
+            $query->where('almacen_id', $request->integer('almacen_id'));
+        }
+        $estado = strtolower((string) $request->string('estado'));
+        if (in_array($estado, [AjusteInventario::ESTADO_PROCESADO, AjusteInventario::ESTADO_ANULADO], true)) {
+            $query->where('estado', $estado);
+        }
+        // Sentido neto: solo con entradas / solo con salidas
+        if ($request->string('sentido') == 'entrada') {
+            $query->where('cantidad_entradas', '>', 0);
+        } elseif ($request->string('sentido') == 'salida') {
+            $query->where('cantidad_salidas', '>', 0);
+        }
+        if ($request->filled('fecha_desde')) {
+            $query->whereDate('created_at', '>=', $request->date('fecha_desde'));
+        }
+        if ($request->filled('fecha_hasta')) {
+            $query->whereDate('created_at', '<=', $request->date('fecha_hasta'));
+        }
+        if ($request->filled('search')) {
+            $t = trim((string) $request->string('search'));
+            $query->where(fn ($q) => $q->where('numero', 'ilike', "%{$t}%")
+                ->orWhere('observacion', 'ilike', "%{$t}%")
+                ->orWhereHas('movimientos.stockProductoHistorico.producto', fn ($p) => $p->where('nombre', 'ilike', "%{$t}%")->orWhere('sku', 'ilike', "%{$t}%")));
         }
 
-        // Obtener ajustes realizados desde tabla maestra AjusteInventario
-        $query = AjusteInventario::with([
-            'almacen:id,nombre',
-            'user:id,name',
-        ])
-            ->whereHas('almacen', function ($q) use ($userEmpresaId) {
-                // ✅ CRÍTICO: Filtrar solo ajustes de almacenes de la empresa del usuario
-                if ($userEmpresaId) {
-                    $q->where('empresa_id', $userEmpresaId);
-                }
-            });
+        $ajustes = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
 
-        // Filtrar por almacén si se proporciona
-        if ($almacenId) {
-            $query->where('almacen_id', $almacenId);
-        }
+        // Productos de cada ajuste de la página (para mostrarlos en la fila)
+        $ids = $ajustes->getCollection()->pluck('id');
+        $productos = MovimientoInventario::whereIn('ajuste_inventario_id', $ids)
+            ->with(['stockProductoHistorico:id,producto_id', 'stockProductoHistorico.producto:id,nombre', 'tipoAjusteInventario:id,label'])
+            ->get(['id', 'ajuste_inventario_id', 'stock_producto_id', 'tipo_ajuste_inventario_id'])
+            ->groupBy('ajuste_inventario_id');
 
-        $ajustesInventario = $query
-            ->orderBy('created_at', 'desc')
-            ->paginate($perPage);
+        $ajustes->getCollection()->transform(function ($a) use ($productos) {
+            $movs = $productos->get($a->id, collect());
+            $nombres = $movs->map(fn ($m) => $m->stockProductoHistorico?->producto?->nombre)->filter()->unique()->values();
+            // La observación guarda "texto | Tipos: A, B" (y "| [ANULADO] ..." al anular)
+            $partes = array_map('trim', explode(' | ', (string) $a->observacion));
 
-        // ✅ Transformar datos del ajuste maestro para presentación
-        $ajustesInventario->getCollection()->transform(function ($ajuste) {
             return [
-                'id' => $ajuste->id,
-                'numero' => $ajuste->numero,
-                'almacen_id' => $ajuste->almacen_id,
-                'user_id' => $ajuste->user_id,
-                'cantidad_entradas' => $ajuste->cantidad_entradas,
-                'cantidad_salidas' => $ajuste->cantidad_salidas,
-                'cantidad_productos' => $ajuste->cantidad_productos,
-                'observacion' => $ajuste->observacion,
-                'estado' => $ajuste->estado,
-                'created_at' => $ajuste->created_at,
-                'updated_at' => $ajuste->updated_at,
-                // ✅ Relaciones explícitamente incluidas
-                'almacen' => $ajuste->almacen ? [
-                    'id' => $ajuste->almacen->id,
-                    'nombre' => $ajuste->almacen->nombre,
-                ] : null,
-                'user' => $ajuste->user ? [
-                    'id' => $ajuste->user->id,
-                    'name' => $ajuste->user->name,
-                ] : null,
+                'id'                 => $a->id,
+                'numero'             => $a->numero,
+                'estado'             => $a->estado,
+                'observacion'        => $partes[0] !== '' ? $partes[0] : null,
+                'tipos'              => $movs->map(fn ($m) => $m->tipoAjusteInventario?->label)->filter()->unique()->values()
+                    ->whenEmpty(fn () => collect(preg_match('/Tipos: ([^|]+)/', (string) $a->observacion, $mm) ? array_map('trim', explode(',', $mm[1])) : [])),
+                'cantidad_productos' => (int) $a->cantidad_productos,
+                'cantidad_entradas'  => (float) $a->cantidad_entradas,
+                'cantidad_salidas'   => (float) $a->cantidad_salidas,
+                'productos'          => $nombres->take(2)->values(),
+                'productos_mas'      => max(0, $nombres->count() - 2),
+                'created_at'         => $a->created_at?->toIso8601String(),
+                'almacen'            => $a->almacen?->only(['id', 'nombre']),
+                'user'               => $a->user?->only(['id', 'name']),
             ];
         });
 
-        // ✅ CRÍTICO: Obtener solo almacenes de la empresa del usuario
-        $almacenes = Almacen::where('empresa_id', $userEmpresaId)
-            ->where('activo', true)
-            ->orderBy('nombre')
-            ->get(['id', 'nombre']);
+        $inicioMes = now()->startOfMonth();
+        $delMes = fn () => $deEmpresa()->where('estado', AjusteInventario::ESTADO_PROCESADO)->where('created_at', '>=', $inicioMes);
 
         return Inertia::render('inventario/ajuste', [
-            'almacenes'            => $almacenes,
-            'stock_productos'      => $stockProductos,
-            'almacen_seleccionado' => $almacenId,
-            'tipo_ajuste_filtro'   => $tipoAjuste,
-            'ajustes_inventario'   => $ajustesInventario,
+            'ajustes'      => $ajustes,
+            'almacenes'    => Almacen::where('empresa_id', $empresaId)->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']),
+            'estadisticas' => [
+                'mes'          => $delMes()->count(),
+                'entradas_mes' => (float) $delMes()->sum('cantidad_entradas'),
+                'salidas_mes'  => (float) $delMes()->sum('cantidad_salidas'),
+                'anulados'     => $deEmpresa()->where('estado', AjusteInventario::ESTADO_ANULADO)->count(),
+            ],
+            'filtros'      => (object) array_filter([
+                'search'      => (string) $request->string('search'),
+                'almacen_id'  => $request->integer('almacen_id') ?: null,
+                'estado'      => $estado ?: null,
+                'sentido'     => (string) $request->string('sentido'),
+                'fecha_desde' => (string) $request->string('fecha_desde'),
+                'fecha_hasta' => (string) $request->string('fecha_hasta'),
+                'per_page'    => $perPage !== 15 ? $perPage : null,
+            ]),
+            'puede_anular' => (bool) auth()->user()?->hasAnyRole(['admin', 'Super Admin']),
         ]);
     }
 
     /**
-     * Ver detalle de un ajuste de inventario
+     * Formulario para registrar un ajuste (los productos se buscan con /api/productos/buscar)
+     * GET /inventario/ajuste/nuevo
+     */
+    public function ajusteCrearForm(): Response
+    {
+        return Inertia::render('inventario/ajustes/crear', [
+            'almacenes' => Almacen::where('empresa_id', auth()->user()?->empresa_id)->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']),
+            'tipos'     => TipoAjusteInventario::where('activo', true)->orderBy('label')->get(['id', 'label', 'descripcion', 'tipo_operacion']),
+        ]);
+    }
+
+    /**
+     * Ver detalle de un ajuste de inventario: por producto, de qué lotes entró/salió y el stock antes → después.
+     * Si fue anulado, incluye la reversión (movimientos {numero}-REV).
      * GET /inventario/ajustes/{ajuste}
      */
     public function verAjuste($id): Response
     {
         // ✅ CRÍTICO: Solo ajustes de almacenes de la empresa del usuario
-        $ajuste = AjusteInventario::whereHas('almacen', fn($q) => $q->where('empresa_id', auth()->user()?->empresa_id))
+        $ajuste = AjusteInventario::whereHas('almacen', fn ($q) => $q->where('empresa_id', auth()->user()?->empresa_id))
             ->with([
                 'almacen:id,nombre',
                 'user:id,name',
                 'userAnulacion:id,name',
-                'movimientos' => fn($q) => $q->with([
-                    'stockProductoHistorico:id,producto_id,lote,fecha_vencimiento',
-                    'stockProductoHistorico.producto:id,nombre,sku',
-                    'tipoAjusteInventario:id,label',
-                ])->orderBy('id'),
+                'movimientos' => fn ($q) => $q->with(['tipoAjusteInventario:id,label'])->orderBy('id'),
             ])
             ->findOrFail($id);
 
-        $detalles = $ajuste->movimientos->map(function ($mov) {
-            $stock = $mov->stockProductoHistorico;
-            $esEntrada = (float) $mov->cantidad >= 0;
+        $reversion = MovimientoInventario::where('numero_documento', $ajuste->numero . '-REV')->orderBy('id')->get();
+
+        // Lotes que tocó cada movimiento (observacion.detalles_lotes); si no hay, el lote del movimiento
+        $lotesDe = function ($mov) {
+            $obs = json_decode((string) $mov->observacion, true) ?: [];
+            $lotes = collect($obs['detalles_lotes'] ?? [])->filter(fn ($d) => ! empty($d['stock_producto_id']));
+
+            return $lotes->isNotEmpty()
+                ? $lotes->map(fn ($d) => [
+                    'stock_producto_id' => (int) $d['stock_producto_id'],
+                    'cantidad'          => (float) ($d['cantidad'] ?? 0),
+                    'antes'             => isset($d['cantidad_total_anterior']) ? (float) $d['cantidad_total_anterior'] : (isset($d['cantidad_anterior']) ? (float) $d['cantidad_anterior'] : null),
+                    'despues'           => isset($d['cantidad_total_posterior']) ? (float) $d['cantidad_total_posterior'] : (isset($d['cantidad_posterior']) ? (float) $d['cantidad_posterior'] : null),
+                ])->values()
+                : collect([['stock_producto_id' => (int) $mov->stock_producto_id, 'cantidad' => (float) $mov->cantidad, 'antes' => (float) $mov->cantidad_anterior, 'despues' => (float) $mov->cantidad_posterior]]);
+        };
+
+        $todos = $ajuste->movimientos->concat($reversion);
+        $idsStock = $todos->flatMap(fn ($m) => $lotesDe($m)->pluck('stock_producto_id'))->merge($todos->pluck('stock_producto_id'))->filter()->unique();
+        $stocks = StockProducto::withTrashed()->with(['producto:id,nombre,sku', 'sector:id,nombre'])->whereIn('id', $idsStock)
+            ->get(['id', 'producto_id', 'sector_id', 'lote', 'fecha_vencimiento'])->keyBy('id');
+
+        $loteInfo = fn ($l) => [
+            'lote'     => $stocks->get($l['stock_producto_id'])?->lote,
+            'vence'    => $stocks->get($l['stock_producto_id'])?->fecha_vencimiento?->format('Y-m-d'),
+            'sector'   => $stocks->get($l['stock_producto_id'])?->sector?->nombre,
+            'cantidad' => $l['cantidad'],
+            'antes'    => $l['antes'],
+            'despues'  => $l['despues'],
+        ];
+
+        // Stock del producto en el almacén (todos sus lotes): disponible_total + reservada_total; en registros viejos, cantidad_total
+        $totalProducto = fn ($mov, $cuando) => $mov->{"disponible_total_{$cuando}"} !== null
+            ? (float) $mov->{"disponible_total_{$cuando}"} + (float) $mov->{"reservada_total_{$cuando}"}
+            : (float) ($mov->{"cantidad_total_{$cuando}"} ?? $mov->{"cantidad_{$cuando}"} ?? 0);
+
+        // Ajustes viejos no guardaban el tipo en el movimiento: si la observación tiene un único "Tipos: X", se usa ese
+        $tiposObs = preg_match('/Tipos: ([^|]+)/', (string) $ajuste->observacion, $mm) ? array_map('trim', explode(',', $mm[1])) : [];
+        $tipoRespaldo = count($tiposObs) === 1 ? $tiposObs[0] : null;
+
+        $detalles = $ajuste->movimientos->map(function ($mov) use ($lotesDe, $stocks, $loteInfo, $totalProducto, $tipoRespaldo) {
+            $producto = $stocks->get($mov->stock_producto_id)?->producto;
+            $obs = json_decode((string) $mov->observacion, true) ?: [];
 
             return [
-                'id'               => $mov->id,
-                'producto_id'      => $stock?->producto?->id,
-                'producto_nombre'  => $stock?->producto?->nombre ?? 'Producto desconocido',
-                'producto_sku'     => $stock?->producto?->sku,
-                'lote'             => $stock?->lote,
-                'fecha_vencimiento' => $stock?->fecha_vencimiento?->format('Y-m-d'),
-                'tipo'             => $esEntrada ? 'entrada' : 'salida',
-                'tipo_ajuste'      => $mov->tipoAjusteInventario?->label,
-                'cantidad'         => abs((float) $mov->cantidad),
-                // Totales del producto en el almacén (todos sus lotes); si no existen, los del lote
-                'stock_anterior'   => (float) ($mov->cantidad_total_anterior ?? $mov->cantidad_anterior ?? 0),
-                'stock_posterior'  => (float) ($mov->cantidad_total_posterior ?? $mov->cantidad_posterior ?? 0),
-                'anulado'          => (bool) $mov->anulado,
+                'id'          => $mov->id,
+                'producto'    => $producto?->only(['id', 'nombre', 'sku']) ?? ['id' => $obs['producto_id'] ?? null, 'nombre' => $obs['producto_nombre'] ?? 'Producto eliminado', 'sku' => null],
+                'tipo_ajuste' => $mov->tipoAjusteInventario?->label ?? $tipoRespaldo,
+                'diferencia'  => (float) $mov->cantidad,
+                // Totales del producto en el almacén (todos sus lotes)
+                'antes'       => $totalProducto($mov, 'anterior'),
+                'despues'     => $totalProducto($mov, 'posterior'),
+                'lotes'       => $lotesDe($mov)->map($loteInfo)->values(),
             ];
         })->values();
+
+        $reversionDetalles = $reversion->map(fn ($mov) => [
+            'id'         => $mov->id,
+            'producto'   => $stocks->get($mov->stock_producto_id)?->producto?->nombre ?? 'Producto',
+            'diferencia' => (float) $mov->cantidad,
+            'antes'      => $totalProducto($mov, 'anterior'),
+            'despues'    => $totalProducto($mov, 'posterior'),
+            'fecha'      => $mov->created_at?->toIso8601String(),
+        ])->values();
+
+        // La observación guarda "texto | Tipos: A, B | [ANULADO] por: ..."
+        $partes = array_map('trim', explode(' | ', (string) $ajuste->observacion));
 
         return Inertia::render('inventario/ajustes/ver', [
             'ajuste' => [
                 'id'                 => $ajuste->id,
                 'numero'             => $ajuste->numero,
                 'estado'             => $ajuste->estado,
-                'observacion'        => $ajuste->observacion,
+                'observacion'        => $partes[0] !== '' ? $partes[0] : null,
                 'created_at'         => $ajuste->created_at?->toIso8601String(),
-                'cantidad_productos' => $ajuste->cantidad_productos,
-                'cantidad_entradas'  => $ajuste->cantidad_entradas,
-                'cantidad_salidas'   => $ajuste->cantidad_salidas,
-                'almacen'            => $ajuste->almacen ? ['id' => $ajuste->almacen->id, 'nombre' => $ajuste->almacen->nombre] : null,
-                'user'               => $ajuste->user ? ['id' => $ajuste->user->id, 'name' => $ajuste->user->name] : null,
+                'cantidad_productos' => (int) $ajuste->cantidad_productos,
+                'cantidad_entradas'  => (float) $ajuste->cantidad_entradas,
+                'cantidad_salidas'   => (float) $ajuste->cantidad_salidas,
+                'almacen'            => $ajuste->almacen?->only(['id', 'nombre']),
+                'user'               => $ajuste->user?->only(['id', 'name']),
                 'fecha_anulacion'    => $ajuste->fecha_anulacion?->toIso8601String(),
                 'motivo_anulacion'   => $ajuste->motivo_anulacion,
-                'user_anulacion'     => $ajuste->userAnulacion ? ['id' => $ajuste->userAnulacion->id, 'name' => $ajuste->userAnulacion->name] : null,
+                'user_anulacion'     => $ajuste->userAnulacion?->only(['id', 'name']),
                 'detalles'           => $detalles,
+                'reversion'          => $reversionDetalles,
             ],
+            'puede_anular' => $ajuste->estado === AjusteInventario::ESTADO_PROCESADO && (bool) auth()->user()?->hasAnyRole(['admin', 'Super Admin']),
         ]);
     }
 
@@ -1301,30 +1388,49 @@ class InventarioController extends Controller
     /**
      * Procesar ajuste de inventario (Web)
      */
-    public function procesarAjuste(StoreAjusteInventarioRequest $request): RedirectResponse
+    public function procesarAjuste(StoreAjusteInventarioRequest $request): RedirectResponse|JsonResponse
     {
+        $ajustes = $request->validated()['ajustes'];
+
         try {
-            $resultado = $this->procesarAjustesInventario($request->validated()['ajustes']);
-            $movimientos = $resultado['movimientos'];
-            $ajusteId = $resultado['ajuste_inventario_id'];
+            // El almacén es el de los lotes ajustados (antes se usaba siempre el principal de la empresa y fallaba en los demás)
+            $resultado = $this->procesarAjustesInventario($ajustes, $this->almacenDeAjustes($ajustes));
+            $total = count($resultado['movimientos']);
+            $numero = AjusteInventario::whereKey($resultado['ajuste_inventario_id'])->value('numero');
+            $mensaje = "Ajuste {$numero} registrado: {$total} producto(s)";
+
+            if ($request->wantsJson()) {
+                return ApiResponse::success(['ajuste_inventario_id' => $resultado['ajuste_inventario_id'], 'numero' => $numero], $mensaje);
+            }
 
             return redirect()->route('inventario.ajuste.form')
-                ->with('success', 'Se procesaron ' . count($movimientos) . ' ajustes de inventario')
-                ->with('ajuste_inventario_id', $ajusteId);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return redirect()->back()
-                ->withInput()
-                ->withErrors(['error' => 'El producto no existe. Por favor, recarga la página e intenta nuevamente.']);
+                ->with('success', $mensaje)
+                ->with('ajuste_inventario_id', $resultado['ajuste_inventario_id']);
         } catch (\Exception $e) {
-            \Log::error('Error al procesar ajuste de inventario: ' . $e->getMessage(), [
-                'exception' => $e,
-                'ajustes'   => $request->validated()['ajustes'],
-            ]);
+            Log::error('Error al procesar ajuste de inventario: ' . $e->getMessage(), ['ajustes' => $ajustes]);
+            $mensaje = $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
+                ? 'El producto no existe. Recarga la página e intenta nuevamente.'
+                : $e->getMessage();
 
-            return redirect()->back()
-                ->withInput()
-                ->withErrors(['error' => 'Error al procesar ajustes: ' . $e->getMessage()]);
+            if ($request->wantsJson()) {
+                return ApiResponse::error($mensaje, 422);
+            }
+
+            return redirect()->back()->withInput()->withErrors(['error' => $mensaje]);
         }
+    }
+
+    /**
+     * Almacén de un grupo de ajustes (todos deben ser del mismo)
+     */
+    private function almacenDeAjustes(array $ajustes): int
+    {
+        $almacenes = StockProducto::whereIn('id', array_column($ajustes, 'stock_producto_id'))->distinct()->pluck('almacen_id');
+        if ($almacenes->count() !== 1) {
+            throw new \RuntimeException('Todos los productos del ajuste deben ser del mismo almacén.');
+        }
+
+        return (int) $almacenes->first();
     }
 
     /**
@@ -1333,7 +1439,8 @@ class InventarioController extends Controller
     public function procesarAjusteApi(StoreAjusteInventarioRequest $request): JsonResponse
     {
         try {
-            $resultado = $this->procesarAjustesInventario($request->validated()['ajustes']);
+            $ajustes = $request->validated()['ajustes'];
+            $resultado = $this->procesarAjustesInventario($ajustes, $this->almacenDeAjustes($ajustes));
             $movimientos = $resultado['movimientos'];
             $ajusteId = $resultado['ajuste_inventario_id'];
 
@@ -1518,7 +1625,7 @@ class InventarioController extends Controller
 
             // ✅ Recolectar tipos de ajuste desde los detalles originales para observación
             foreach ($ajustes as $ajusteItem) {
-                $tipoAjusteInventarioId = $ajusteItem['tipo_ajuste_inventario_id'] ?? null;
+                $tipoAjusteInventarioId = $ajusteItem['tipo_ajuste_inventario_id'] ?? $ajusteItem['tipo_ajuste_id'] ?? null;
                 if ($tipoAjusteInventarioId) {
                     $tipoAjuste = TipoAjusteInventario::find($tipoAjusteInventarioId);
                     if ($tipoAjuste && !in_array($tipoAjuste->label, $tiposAjusteResumen)) {
@@ -1730,54 +1837,93 @@ class InventarioController extends Controller
      */
     public function transferencias(Request $request): Response
     {
-        // Obtener empresa_id del usuario autenticado
         $empresaId = auth()->user()->empresa_id;
 
-        // ✅ CRÍTICO: Filtrar transferencias por empresa del usuario
-        // Solo mostrar transferencias entre almacenes que pertenecen a su empresa
-        $query = TransferenciaInventario::with([
-            'almacenOrigen:id,nombre,empresa_id',
-            'almacenDestino:id,nombre,empresa_id',
+        // Solo transferencias entre almacenes de la empresa del usuario
+        $deLaEmpresa = fn () => TransferenciaInventario::query()
+            ->whereHas('almacenOrigen', fn ($q) => $q->where('empresa_id', $empresaId))
+            ->whereHas('almacenDestino', fn ($q) => $q->where('empresa_id', $empresaId));
+
+        // Filtros comunes (todo menos el estado, para que los contadores por estado respeten el resto)
+        $aplicarFiltros = function ($query) use ($request) {
+            if ($request->filled('search')) {
+                $t = trim((string) $request->string('search'));
+                $query->where(function ($q) use ($t) {
+                    $q->where('numero', 'ilike', "%{$t}%")
+                      ->orWhere('observaciones', 'ilike', "%{$t}%")
+                      ->orWhereHas('detalles.producto', fn ($p) => $p->where('nombre', 'ilike', "%{$t}%")->orWhere('sku', 'ilike', "%{$t}%"));
+                });
+            }
+            if ($request->filled('almacen_origen')) {
+                $query->where('almacen_origen_id', $request->integer('almacen_origen'));
+            }
+            if ($request->filled('almacen_destino')) {
+                $query->where('almacen_destino_id', $request->integer('almacen_destino'));
+            }
+            if ($request->filled('almacen_id')) {
+                $query->porAlmacen($request->integer('almacen_id'));
+            }
+            if ($request->filled('fecha_desde')) {
+                $query->whereDate('fecha', '>=', (string) $request->string('fecha_desde'));
+            }
+            if ($request->filled('fecha_hasta')) {
+                $query->whereDate('fecha', '<=', (string) $request->string('fecha_hasta'));
+            }
+
+            return $query;
+        };
+
+        $query = $aplicarFiltros($deLaEmpresa())->with([
+            'almacenOrigen:id,nombre',
+            'almacenDestino:id,nombre',
             'usuario:id,name',
-            'vehiculo:id,placa',
-            'chofer:id,licencia',
-        ])
-        ->whereHas('almacenOrigen', fn($q) => $q->where('empresa_id', $empresaId))
-        ->whereHas('almacenDestino', fn($q) => $q->where('empresa_id', $empresaId));
+        ]);
 
-        if ($request->filled('estado')) {
-            $query->porEstado($request->string('estado'));
-        }
+        $porEstado = $aplicarFiltros($deLaEmpresa())
+            ->selectRaw('estado, count(*) as total')
+            ->groupBy('estado')
+            ->pluck('total', 'estado');
 
-        if ($request->filled('almacen_id')) {
-            $query->porAlmacen($request->integer('almacen_id'));
-        }
-
-        if ($request->filled('fecha_inicio')) {
-            $query->porFecha($request->date('fecha_inicio'), $request->date('fecha_fin'));
+        $estado = (string) $request->string('estado');
+        if ($estado !== '' && $estado !== 'todos') {
+            $query->porEstado($estado);
         }
 
         $transferencias = $query->orderByDesc('fecha')
+            ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
-        // ✅ CRÍTICO: Filtrar almacenes por empresa_id del usuario
         $almacenes = Almacen::where('empresa_id', $empresaId)
             ->where('activo', true)
+            ->orderBy('nombre')
             ->get(['id', 'nombre']);
-
-        $vehiculos = Vehiculo::activos()->get(['id', 'placa']);
-        $choferes  = User::role('Chofer')->get(['id', 'name'])->map(fn($user) => ['id' => $user->id, 'name' => $user->name]);
-        $estados   = TransferenciaInventario::getEstados();
 
         return Inertia::render('inventario/transferencias/index', [
             'transferencias' => $transferencias,
             'almacenes'      => $almacenes,
-            'vehiculos'      => $vehiculos,
-            'choferes'       => $choferes,
-            'estados'        => $estados,
-            'filtros'        => $request->only(['estado', 'almacen_id', 'fecha_inicio', 'fecha_fin']),
+            'porEstado'      => [
+                'BORRADOR'  => (int) ($porEstado['BORRADOR'] ?? 0),
+                'ENVIADO'   => (int) ($porEstado['ENVIADO'] ?? 0),
+                'RECIBIDO'  => (int) ($porEstado['RECIBIDO'] ?? 0),
+                'CANCELADO' => (int) ($porEstado['CANCELADO'] ?? 0),
+            ],
+            'filtros'        => $request->only(['search', 'estado', 'almacen_origen', 'almacen_destino', 'fecha_desde', 'fecha_hasta']),
         ]);
+    }
+
+    /**
+     * La transferencia debe ser entre almacenes de la empresa del usuario (si no, 404: no revelar que existe)
+     */
+    private function asegurarTransferenciaDeLaEmpresa(TransferenciaInventario $transferencia): void
+    {
+        $empresaId = auth()->user()?->empresa_id;
+        $propios = Almacen::whereIn('id', [$transferencia->almacen_origen_id, $transferencia->almacen_destino_id])
+            ->where('empresa_id', $empresaId)
+            ->count();
+
+        $esperados = $transferencia->almacen_origen_id === $transferencia->almacen_destino_id ? 1 : 2;
+        abort_unless($propios === $esperados, 404);
     }
 
     /**
@@ -1997,17 +2143,47 @@ class InventarioController extends Controller
      */
     public function verTransferencia(TransferenciaInventario $transferencia): Response
     {
+        $this->asegurarTransferenciaDeLaEmpresa($transferencia);
+
         $transferencia->load([
-            'almacenOrigen',
-            'almacenDestino',
-            'vehiculo',
-            'chofer.user',
-            'creadoPor',
-            'detalles.producto',
+            'almacenOrigen:id,nombre',
+            'almacenDestino:id,nombre',
+            'creadoPor:id,name',
+            'detalles.producto:id,nombre,sku,unidad_medida_id',
+            'detalles.producto.unidad:id,nombre,codigo',
         ]);
+
+        // Movimientos de stock que generó (de qué lote/sector salió y a cuál entró), incluida la devolución si se canceló
+        // withTrashed: el registro de stock pudo borrarse después (p. ej. al quedar en cero) y el historial debe verse igual
+        $movimientos = MovimientoInventario::with(['stockProducto' => fn ($q) => $q->withTrashed()->select('id', 'producto_id', 'almacen_id', 'sector_id', 'lote', 'fecha_vencimiento'), 'stockProducto.almacen:id,nombre', 'stockProducto.sector:id,nombre', 'stockProducto.producto:id,nombre'])
+            ->whereIn('numero_documento', [$transferencia->numero, "CANCEL-{$transferencia->numero}"])
+            ->orderBy('fecha')
+            ->orderBy('id')
+            ->get()
+            ->map(fn ($m) => [
+                'id'       => $m->id,
+                'tipo'     => $m->tipo,
+                'cantidad' => (float) $m->cantidad,
+                'fecha'    => $m->fecha,
+                'producto' => $m->stockProducto?->producto?->nombre,
+                'almacen'  => $m->stockProducto?->almacen?->nombre,
+                'sector'   => $m->stockProducto?->sector?->nombre,
+                'lote'     => $m->stockProducto?->lote,
+                'vence'    => $m->stockProducto?->fecha_vencimiento?->format('Y-m-d'),
+            ]);
+
+        $user = auth()->user();
+        $estado = $transferencia->estado;
 
         return Inertia::render('inventario/transferencias/ver', [
             'transferencia' => $transferencia,
+            'movimientos'   => $movimientos,
+            'puede'         => [
+                'editar'   => $estado === TransferenciaInventario::ESTADO_BORRADOR && $user->can('inventario.transferencias.edit'),
+                'enviar'   => $estado === TransferenciaInventario::ESTADO_BORRADOR && $user->can('inventario.transferencias.enviar'),
+                'recibir'  => $estado === TransferenciaInventario::ESTADO_ENVIADO && $user->can('inventario.transferencias.recibir'),
+                'cancelar' => in_array($estado, [TransferenciaInventario::ESTADO_BORRADOR, TransferenciaInventario::ESTADO_ENVIADO], true) && $user->can('inventario.transferencias.cancelar'),
+            ],
         ]);
     }
 
@@ -2016,6 +2192,8 @@ class InventarioController extends Controller
      */
     public function enviarTransferencia(Request $request, TransferenciaInventario $transferencia): JsonResponse
     {
+        $this->asegurarTransferenciaDeLaEmpresa($transferencia);
+
         try {
             $transferencia->enviar();
 
@@ -2037,6 +2215,8 @@ class InventarioController extends Controller
      */
     public function recibirTransferencia(Request $request, TransferenciaInventario $transferencia): JsonResponse
     {
+        $this->asegurarTransferenciaDeLaEmpresa($transferencia);
+
         try {
             $transferencia->recibir();
 
@@ -2058,6 +2238,8 @@ class InventarioController extends Controller
      */
     public function cancelarTransferencia(Request $request, TransferenciaInventario $transferencia): JsonResponse
     {
+        $this->asegurarTransferenciaDeLaEmpresa($transferencia);
+
         $data = $request->validate([
             'motivo_cancelacion' => ['required', 'string', 'max:500'],
         ]);
@@ -2086,42 +2268,31 @@ class InventarioController extends Controller
         $almacenId = $request->integer('almacen_id', 0);
         $tipoMerma = (string) $request->string('tipo_merma', '');
         $perPage   = $request->integer('per_page', 15);
+        $perPage   = in_array($perPage, [15, 30, 50], true) ? $perPage : 15;
 
-        // ✅ CRÍTICO: Obtener empresa del usuario para filtrar mermas y almacenes
+        // Solo mermas de almacenes de la empresa del usuario
         $userEmpresaId = auth()->user()?->empresa_id;
         $mermasEmpresa = fn() => MermaInventario::whereHas('almacen', function ($q) use ($userEmpresaId) {
             $q->where('empresa_id', $userEmpresaId);
         });
 
-        // 🔍 DEBUG: Verificar estado de la tabla
-        $totalMermasEnBD = $mermasEmpresa()->count();
-        Log::info('🔍 [MERMAS] DEBUG', [
-            'total_mermas_en_bd' => $totalMermasEnBD,
-            'filtro_almacen' => $almacenId,
-            'filtro_tipo' => $tipoMerma,
-            'tipo_merma_object_class' => class_exists(\Illuminate\Support\Stringable::class) ? 'Stringable' : 'string',
-        ]);
-
-        // Obtener mermas realizadas desde tabla maestra MermaInventario
         $query = $mermasEmpresa()->with([
             'almacen:id,nombre',
             'user:id,name',
             'movimientos' => function ($q) {
-                $q->with(['stockProducto.producto:id,nombre,sku']);
+                $q->with(['stockProducto' => fn ($s) => $s->withTrashed()->select('id', 'producto_id'), 'stockProducto.producto:id,nombre,sku']);
             },
         ]);
 
-        // Filtrar por almacén si se proporciona
         if ($almacenId > 0) {
             $query->where('almacen_id', $almacenId);
         }
 
-        // Filtrar por tipo de merma si se proporciona (y no es vacío)
-        if (!empty($tipoMerma) && $tipoMerma !== '') {
+        if ($tipoMerma !== '') {
             $query->where('tipo_merma', $tipoMerma);
         }
 
-        // Filtrar por estado (PENDIENTE / APROBADO / RECHAZADO)
+        // Estado (PENDIENTE / APROBADO / RECHAZADO)
         $estadoFiltro = match (strtoupper((string) $request->string('estado', ''))) {
             'PENDIENTE' => MermaInventario::ESTADO_PENDIENTE,
             'APROBADO'  => MermaInventario::ESTADO_PROCESADO,
@@ -2132,7 +2303,6 @@ class InventarioController extends Controller
             $query->where('estado', $estadoFiltro);
         }
 
-        // Filtrar por rango de fechas de registro
         if ($request->filled('fecha_desde')) {
             $query->whereDate('created_at', '>=', $request->date('fecha_desde'));
         }
@@ -2140,82 +2310,95 @@ class InventarioController extends Controller
             $query->whereDate('created_at', '<=', $request->date('fecha_hasta'));
         }
 
-        $mermasData = $query
-            ->orderBy('created_at', 'desc')
-            ->paginate($perPage);
+        // Búsqueda: número, motivo/observación o producto (de los movimientos o de los productos pendientes)
+        if ($request->filled('search')) {
+            $t = trim((string) $request->string('search'));
+            $query->where(function ($q) use ($t) {
+                $q->where('numero', 'ilike', "%{$t}%")
+                  ->orWhere('observacion', 'ilike', "%{$t}%")
+                  ->orWhereHas('movimientos.stockProducto.producto', fn ($p) => $p->where('nombre', 'ilike', "%{$t}%")->orWhere('sku', 'ilike', "%{$t}%"));
+                $ids = Producto::where('empresa_id', auth()->user()?->empresa_id)
+                    ->where(fn ($p) => $p->where('nombre', 'ilike', "%{$t}%")->orWhere('sku', 'ilike', "%{$t}%"))
+                    ->limit(200)->pluck('id');
+                foreach ($ids as $id) {
+                    $q->orWhereJsonContains('productos_pendientes', [['producto_id' => (int) $id]]);
+                }
+            });
+        }
 
-        // ✅ Transformar datos de la merma maestra para presentación
-        $mermasData->getCollection()->transform(function ($merma) {
-            if (!$merma) {
-                return null;
+        $mermasData = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        // Nombres de los productos de las pendientes (aún sin movimientos)
+        $idsPendientes = $mermasData->getCollection()
+            ->flatMap(fn ($m) => collect($m->productos_pendientes ?? [])->pluck('producto_id'))
+            ->unique()->filter()->values();
+        $nombresPendientes = $idsPendientes->isEmpty() ? collect() : Producto::whereIn('id', $idsPendientes)->pluck('nombre', 'id');
+
+        $mermasData->getCollection()->transform(function ($merma) use ($nombresPendientes) {
+            $pendiente = $merma->estado === MermaInventario::ESTADO_PENDIENTE && ! empty($merma->productos_pendientes);
+
+            // Productos y unidades: de los movimientos (aprobada) o de lo registrado (pendiente)
+            if ($pendiente) {
+                $items = collect($merma->productos_pendientes);
+                $unidades = (float) $items->sum(fn ($p) => (float) ($p['cantidad'] ?? 0));
+                $nombres = $items->map(fn ($p) => $nombresPendientes[$p['producto_id'] ?? 0] ?? null)->filter()->unique()->values();
+            } else {
+                $unidades = (float) $merma->movimientos->sum(fn ($m) => abs((float) $m->cantidad));
+                $nombres = $merma->movimientos->map(fn ($m) => $m->stockProducto?->producto?->nombre)->filter()->unique()->values();
             }
 
+            // La observación guarda "motivo" + "\n\n📝 Observaciones adicionales:\n..."; en el listado va solo el motivo
+            $motivo = trim(explode("\n\n📝", (string) $merma->observacion)[0]);
+
             return [
-                'id'                  => $merma->id ?? null,
-                'numero'              => $merma->numero ?? 'SIN NÚMERO',
-                'almacen_id'          => $merma->almacen_id ?? null,
-                'user_id'             => $merma->user_id ?? null,
-                'tipo_merma'          => $merma->tipo_merma ?? 'SIN TIPO',
-                'cantidad_productos'  => $merma->cantidad_productos ?? 0,
-                'costo_total'         => (float) ($merma->costo_total ?? 0),
-                'observacion'         => $merma->observacion ?? null,
-                'estado'              => $merma->estadoClave(),
-                'created_at'          => $merma->created_at ? $merma->created_at->toIso8601String() : now()->toIso8601String(),
-                'updated_at'          => $merma->updated_at ? $merma->updated_at->toIso8601String() : now()->toIso8601String(),
-                'almacen'             => $merma->almacen ? [
-                    'id'    => $merma->almacen->id,
-                    'nombre' => $merma->almacen->nombre,
-                ] : null,
-                'user'                => $merma->user ? [
-                    'id'   => $merma->user->id,
-                    'name' => $merma->user->name,
-                ] : null,
-                'movimientos'         => $merma->movimientos ? $merma->movimientos->map(function ($mov) {
-                    return [
-                        'id'            => $mov->id ?? null,
-                        'cantidad'      => (float) ($mov->cantidad ?? 0),
-                        'numero_documento' => $mov->numero_documento ?? '-',
-                        'producto'      => $mov->stockProducto?->producto ? [
-                            'id'     => $mov->stockProducto->producto->id,
-                            'nombre' => $mov->stockProducto->producto->nombre,
-                            'sku'    => $mov->stockProducto->producto->sku,
-                        ] : null,
-                    ];
-                })->toArray() : [],
+                'id'                 => $merma->id,
+                'numero'             => $merma->numero ?? 'SIN NÚMERO',
+                'tipo_merma'         => $merma->tipo_merma,
+                'cantidad_productos' => (int) ($merma->cantidad_productos ?? 0),
+                'unidades'           => $unidades,
+                'productos'          => $nombres->take(2)->values(),
+                'productos_mas'      => max(0, $nombres->count() - 2),
+                'costo_total'        => (float) ($merma->costo_total ?? 0),
+                'motivo'             => $motivo !== '' ? $motivo : null,
+                'estado'             => $merma->estadoClave(),
+                'created_at'         => $merma->created_at?->toIso8601String(),
+                'almacen'            => $merma->almacen?->only(['id', 'nombre']),
+                'user'               => $merma->user?->only(['id', 'name']),
             ];
-        })->filter(function ($item) {
-            return $item !== null;
         });
 
-        // ✅ CRÍTICO: Obtener solo almacenes de la empresa del usuario para el filtro
         $almacenes = Almacen::where('empresa_id', $userEmpresaId)
             ->where('activo', true)
             ->orderBy('nombre')
             ->get(['id', 'nombre']);
 
-        // Calcular estadísticas de mermas - SOLO de la empresa del usuario
+        $inicioMes = now()->startOfMonth();
         $estadisticas = [
             'total_mermas'     => $mermasEmpresa()->count(),
             'total_pendientes' => $mermasEmpresa()->where('estado', MermaInventario::ESTADO_PENDIENTE)->count(),
             'total_aprobadas'  => $mermasEmpresa()->where('estado', MermaInventario::ESTADO_PROCESADO)->count(),
             'total_rechazadas' => $mermasEmpresa()->where('estado', MermaInventario::ESTADO_RECHAZADO)->count(),
-            // Solo mermas aprobadas: las pendientes y rechazadas no descontaron stock
-            'costo_total_mes'  => $mermasEmpresa()->where('estado', MermaInventario::ESTADO_PROCESADO)->whereMonth('created_at', now()->month)->sum('costo_total'),
+            // Solo aprobadas (las pendientes y rechazadas no descontaron stock), del mes y AÑO actuales
+            'costo_total_mes'  => (float) $mermasEmpresa()->where('estado', MermaInventario::ESTADO_PROCESADO)->where('created_at', '>=', $inicioMes)->sum('costo_total'),
         ];
 
         return Inertia::render('inventario/mermas/index', [
-            'mermas'                => $mermasData,
-            'almacenes'             => $almacenes,
-            'almacen_seleccionado'  => $almacenId,
-            'tipo_merma_filtro'     => $tipoMerma,
-            'estadisticas'          => $estadisticas,
-            // Filtros activos para el panel de filtros (la página los espera como objeto)
-            'filtros'               => (object) array_filter([
+            'mermas'       => $mermasData,
+            'almacenes'    => $almacenes,
+            'tipos'        => TipoMerma::where('activo', true)->orderBy('label')->get(['clave', 'label']),
+            'estadisticas' => $estadisticas,
+            'filtros'      => (object) array_filter([
+                'search'      => (string) $request->string('search', ''),
                 'tipo_merma'  => $tipoMerma,
                 'estado'      => strtoupper((string) $request->string('estado', '')),
                 'almacen_id'  => $almacenId ?: null,
                 'fecha_desde' => (string) $request->string('fecha_desde', ''),
                 'fecha_hasta' => (string) $request->string('fecha_hasta', ''),
+                'per_page'    => $perPage !== 15 ? $perPage : null,
             ]),
         ]);
     }
@@ -2228,10 +2411,14 @@ class InventarioController extends Controller
         // ✅ CRÍTICO: Solo almacenes de la empresa del usuario
         $almacenes = Almacen::where('empresa_id', auth()->user()?->empresa_id)
             ->where('activo', true)
-            ->get();
+            ->orderBy('nombre')
+            ->get(['id', 'nombre']);
 
         return Inertia::render('inventario/mermas/registrar', [
-            'almacenes' => $almacenes,
+            'almacenes'     => $almacenes,
+            'tipos'         => TipoMerma::where('activo', true)->orderBy('label')->get(['clave', 'label', 'descripcion', 'requiere_aprobacion']),
+            // Quien puede aprobar registra la merma ya aprobada (descuenta al instante)
+            'puede_aprobar' => (bool) auth()->user()?->can('inventario.mermas.aprobar'),
         ]);
     }
 
@@ -2264,76 +2451,108 @@ class InventarioController extends Controller
     /**
      * Formulario para editar transferencia
      */
-    public function editarTransferencia(TransferenciaInventario $transferencia): Response
+    public function editarTransferencia(TransferenciaInventario $transferencia): Response|RedirectResponse
     {
-        $transferencia->load(['detalles.producto', 'almacenOrigen', 'almacenDestino', 'vehiculo', 'chofer.user']);
+        $this->asegurarTransferenciaDeLaEmpresa($transferencia);
 
-        $almacenes = Almacen::porEmpresa()->where('activo', true)->get();
-        $vehiculos = Vehiculo::where('activo', true)->get();
-        $choferes  = User::role('Chofer')->get(['id', 'name'])->map(fn($user) => ['id' => $user->id, 'name' => $user->name]);
+        if ($transferencia->estado !== TransferenciaInventario::ESTADO_BORRADOR) {
+            return redirect()->route('inventario.transferencias.show', $transferencia)
+                ->withErrors(['error' => 'Solo se pueden editar transferencias en borrador']);
+        }
+
+        $transferencia->load(['detalles.producto:id,nombre,sku,unidad_medida_id', 'detalles.producto.unidad:id,nombre', 'detalles.producto.codigosBarra:id,producto_id,codigo']);
+
+        // Disponible por almacén de cada producto, y del lote del detalle en el origen (lo que se puede transferir)
+        $productoIds = $transferencia->detalles->pluck('producto_id')->unique();
+        $stocks = StockProducto::whereIn('producto_id', $productoIds)
+            ->whereHas('almacen', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
+            ->get(['producto_id', 'almacen_id', 'lote', 'cantidad_disponible']);
+
+        $detalles = $transferencia->detalles->map(function ($d) use ($stocks, $transferencia) {
+            $delProducto = $stocks->where('producto_id', $d->producto_id);
+
+            return [
+                'producto_id'       => $d->producto_id,
+                'nombre'            => $d->producto?->nombre,
+                'sku'               => $d->producto?->sku,
+                'codigo'            => $d->producto?->codigosBarra?->first()?->codigo,
+                'unidad'            => $d->producto?->unidad?->nombre,
+                'lote'              => $d->lote,
+                'fecha_vencimiento' => $d->fecha_vencimiento?->format('Y-m-d'),
+                'cantidad'          => (int) $d->cantidad,
+                'disponible_lote'   => (float) $delProducto->where('almacen_id', $transferencia->almacen_origen_id)
+                    ->filter(fn ($s) => (string) ($s->lote ?? '') === (string) ($d->lote ?? ''))
+                    ->sum('cantidad_disponible'),
+                'stock_por_almacen' => $delProducto->groupBy('almacen_id')->map(fn ($g) => (float) $g->sum('cantidad_disponible')),
+            ];
+        });
+
+        $almacenes = Almacen::where('empresa_id', auth()->user()->empresa_id)
+            ->where('activo', true)
+            ->orderBy('nombre')
+            ->get(['id', 'nombre', 'direccion', 'ubicacion_fisica', 'requiere_transporte_externo']);
 
         return Inertia::render('inventario/transferencias/editar', [
-            'transferencia' => $transferencia,
+            'transferencia' => $transferencia->only(['id', 'numero', 'fecha', 'almacen_origen_id', 'almacen_destino_id', 'observaciones']),
+            'detalles'      => $detalles,
             'almacenes'     => $almacenes,
-            'vehiculos'     => $vehiculos,
-            'choferes'      => $choferes,
         ]);
     }
 
     /**
-     * Actualizar transferencia
+     * Actualizar una transferencia en borrador (origen fijo; destino, observaciones y productos editables)
      */
     public function actualizarTransferencia(Request $request, TransferenciaInventario $transferencia): RedirectResponse
     {
-        $request->validate([
-            'almacen_destino_id'            => 'required|exists:almacenes,id',
-            'vehiculo_id'                   => 'nullable|exists:vehiculos,id',
-            'chofer_id'                     => 'nullable|exists:choferes,id',
-            'observaciones'                 => 'nullable|string|max:500',
-            'productos'                     => 'required|array|min:1',
-            'productos.*.stock_producto_id' => 'required|exists:stock_productos,id',
-            'productos.*.cantidad'          => 'required|numeric|min:0.01',
+        $this->asegurarTransferenciaDeLaEmpresa($transferencia);
+
+        $empresaId = auth()->user()->empresa_id;
+        $data = $request->validate([
+            'almacen_destino_id'           => ['required', 'integer', \Illuminate\Validation\Rule::exists('almacenes', 'id')->where('empresa_id', $empresaId), \Illuminate\Validation\Rule::notIn([$transferencia->almacen_origen_id])],
+            'observaciones'                => ['nullable', 'string', 'max:500'],
+            'detalles'                     => ['required', 'array', 'min:1'],
+            'detalles.*.producto_id'       => ['required', 'integer', \Illuminate\Validation\Rule::exists('productos', 'id')->where('empresa_id', $empresaId)],
+            'detalles.*.cantidad'          => ['required', 'integer', 'min:1'],
+            'detalles.*.lote'              => ['nullable', 'string', 'max:50'],
+            'detalles.*.fecha_vencimiento' => ['nullable', 'date'],
+        ], [
+            'almacen_destino_id.not_in' => 'El almacén de destino debe ser diferente al de origen',
+            'detalles.required'         => 'Debe agregar al menos un producto a la transferencia',
+            'detalles.*.cantidad.min'   => 'La cantidad debe ser al menos 1',
         ]);
 
-        DB::beginTransaction();
         try {
-            // Solo permitir editar si está en estado pendiente
-            if ($transferencia->estado !== 'pendiente') {
-                return back()->withErrors(['error' => 'Solo se pueden editar transferencias pendientes']);
-            }
+            DB::transaction(function () use ($transferencia, $data) {
+                // Bloquear y comprobar el estado real (otro usuario pudo enviarla mientras se editaba)
+                $estado = TransferenciaInventario::whereKey($transferencia->id)->lockForUpdate()->value('estado');
+                if ($estado !== TransferenciaInventario::ESTADO_BORRADOR) {
+                    throw new \Exception('Solo se pueden editar transferencias en borrador');
+                }
 
-            // Actualizar datos principales
-            $transferencia->update([
-                'almacen_destino_id' => $request->almacen_destino_id,
-                'vehiculo_id'        => $request->vehiculo_id,
-                'chofer_id'          => $request->chofer_id,
-                'observaciones'      => $request->observaciones,
-            ]);
-
-            // Eliminar detalles existentes
-            $transferencia->detalles()->delete();
-
-            // Recrear detalles
-            foreach ($request->productos as $producto) {
-                DetalleTransferenciaInventario::create([
-                    'transferencia_inventario_id' => $transferencia->id,
-                    'stock_producto_id'           => $producto['stock_producto_id'],
-                    'cantidad_solicitada'         => $producto['cantidad'],
-                    'cantidad_enviada'            => 0,
-                    'cantidad_recibida'           => 0,
+                $transferencia->update([
+                    'almacen_destino_id' => $data['almacen_destino_id'],
+                    'observaciones'      => $data['observaciones'] ?? null,
+                    'total_productos'    => count($data['detalles']),
+                    'total_cantidad'     => array_sum(array_column($data['detalles'], 'cantidad')),
                 ]);
-            }
 
-            DB::commit();
-
-            return redirect()->route('inventario.transferencias.ver', $transferencia->id)
-                ->with('success', 'Transferencia actualizada exitosamente');
-
+                $transferencia->detalles()->delete();
+                foreach ($data['detalles'] as $detalle) {
+                    DetalleTransferenciaInventario::create([
+                        'transferencia_id'  => $transferencia->id,
+                        'producto_id'       => $detalle['producto_id'],
+                        'cantidad'          => $detalle['cantidad'],
+                        'lote'              => $detalle['lote'] ?? null,
+                        'fecha_vencimiento' => $detalle['fecha_vencimiento'] ?? null,
+                    ]);
+                }
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
-
-            return back()->withErrors(['error' => 'Error al actualizar la transferencia: ' . $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
         }
+
+        return redirect()->route('inventario.transferencias.show', $transferencia)
+            ->with('success', "Transferencia {$transferencia->numero} actualizada");
     }
 
     /**
@@ -2460,196 +2679,102 @@ class InventarioController extends Controller
     }
 
     /**
-     * Ver detalle de merma
-     */
-    /**
-     * Ver detalle de una merma (master-detail pattern)
+     * Ver detalle de una merma: productos, lotes de los que salió y costos con los que se registró
      */
     public function verMerma(MermaInventario $merma): Response
     {
         // ✅ CRÍTICO: Solo mermas de almacenes de la empresa del usuario
         $merma = $this->mermaDeLaEmpresa($merma->id);
+        $merma->load(['almacen:id,nombre', 'user:id,name', 'aprobadoPor:id,name', 'movimientos']);
 
-        // Cargar movimientos relacionados con eager loading
-        // Importante: Cargar producto directamente de stockProducto para obtener SKU
-        $merma->load([
-            'movimientos' => function ($query) {
-                $query->with([
-                    'stockProducto' => function ($sq) {
-                        $sq->with([
-                            'producto' => function ($pq) {
-                                // Cargar precios con su tipo para obtener el precio COSTO
-                                $pq->with([
-                                    'precios' => function ($prq) {
-                                        $prq->with('tipoPrecio');
-                                    },
-                                ]);
-                            },
-                            'almacen',
-                        ]);
-                    },
-                    'user',
-                ]);
-            },
-            'almacen',
-            'user',
-        ]);
+        $pendiente = $merma->estado === MermaInventario::ESTADO_PENDIENTE && ! empty($merma->productos_pendientes);
 
-        // Logging para debugging
-        Log::info('🔍 [VerMerma] Cargando merma ID: ' . $merma->id);
-        Log::info('🔍 [VerMerma] Total movimientos: ' . $merma->movimientos->count());
+        if ($pendiente) {
+            // Aún no descontó stock: se muestran los productos tal como se registraron
+            $items = collect($merma->productos_pendientes)->values();
+            $productos = Producto::whereIn('id', $items->pluck('producto_id'))->get(['id', 'nombre', 'sku'])->keyBy('id');
+            $stocks = StockProducto::withTrashed()->whereIn('id', $items->pluck('stock_producto_id')->filter())->get(['id', 'lote', 'fecha_vencimiento'])->keyBy('id');
 
-        // Transformar movimientos (detalles) para la vista
-        $detalles = $merma->movimientos->map(function ($movimiento, $index) {
-            $producto = $movimiento->stockProducto?->producto;
-            $stockProducto = $movimiento->stockProducto;
-
-            // Obtener precio COSTO desde precios_producto
-            $precioCosto = 0;
-            if ($producto) {
-                // Buscar el precio de tipo COSTO
-                $precioCostoObj = $producto->obtenerPrecio('COSTO');
-                if ($precioCostoObj) {
-                    $precioCosto = (float) $precioCostoObj->precio;
-                } elseif ($producto->precio_compra) {
-                    // Fallback a precio_compra si existe
-                    $precioCosto = (float) $producto->precio_compra;
-                } elseif ($producto->precio_venta) {
-                    // Último fallback a precio_venta
-                    $precioCosto = (float) $producto->precio_venta;
-                }
-            }
-
-            // Logging para debugging
-            Log::info("✅ [VerMerma Detalle $index] Producto: " . $producto?->nombre);
-            Log::info("✅ [VerMerma Detalle $index] SKU: " . $producto?->sku);
-            Log::info("✅ [VerMerma Detalle $index] Precio COSTO: " . $precioCosto);
-
-            $cantidadAbs = abs($movimiento->cantidad);
-            $costoTotal = $cantidadAbs * $precioCosto;
-
-            return [
-                'id'                => $movimiento->id,
-                'merma_id'          => $movimiento->merma_inventario_id,
-                'producto_id'       => $producto?->id ?? 0,
-                'cantidad'          => $cantidadAbs,
-                'costo_unitario'    => (float) $precioCosto,
-                'costo_total'       => (float) $costoTotal,
-                'lote'              => $movimiento->numero_documento ?? null,
-                'fecha_vencimiento' => null,
-                'observaciones'     => $movimiento->observacion,
-                // Relación producto con toda la información
-                'producto'          => [
-                    'id'     => $producto?->id ?? 0,
-                    'nombre' => $producto?->nombre ?? 'Producto desconocido',
-                    'sku'    => $producto?->sku ?? 'SIN-SKU',
-                    'codigo' => $producto?->codigo ?? null,
-                ],
-                // Información adicional
-                'stock_anterior'    => $movimiento->cantidad_anterior ?? 0,
-                'stock_posterior'   => $movimiento->cantidad_posterior ?? 0,
-            ];
-        })->toArray();
-
-        // Calcular totales
-        $totalCosto = 0;
-        $totalCantidad = 0;
-        foreach ($merma->movimientos as $mov) {
-            $totalCantidad += abs($mov->cantidad);
-
-            $producto = $mov->stockProducto?->producto;
-            $precioCosto = 0;
-
-            if ($producto) {
-                // Obtener precio COSTO desde precios_producto
-                $precioCostoObj = $producto->obtenerPrecio('COSTO');
-                if ($precioCostoObj) {
-                    $precioCosto = (float) $precioCostoObj->precio;
-                } elseif ($producto->precio_compra) {
-                    $precioCosto = (float) $producto->precio_compra;
-                } elseif ($producto->precio_venta) {
-                    $precioCosto = (float) $producto->precio_venta;
-                }
-            }
-
-            $totalCosto += abs($mov->cantidad) * $precioCosto;
-        }
-
-        // Merma pendiente: aún no tiene movimientos, mostrar los productos que se descontarán al aprobar
-        if ($merma->estado === MermaInventario::ESTADO_PENDIENTE && ! empty($merma->productos_pendientes)) {
-            $productosPendientes = Producto::whereIn('id', collect($merma->productos_pendientes)->pluck('producto_id'))
-                ->get(['id', 'nombre', 'sku'])
-                ->keyBy('id');
-
-            $detalles = collect($merma->productos_pendientes)->values()->map(function ($item, $index) use ($merma, $productosPendientes) {
-                $producto = $productosPendientes->get($item['producto_id']);
+            $detalles = $items->map(function ($item, $i) use ($productos, $stocks) {
                 $cantidad = (float) $item['cantidad'];
-                $costoUnitario = (float) ($item['costo_unitario'] ?? 0);
+                $costo = (float) ($item['costo_unitario'] ?? 0);
+                $stock = $stocks->get($item['stock_producto_id'] ?? 0);
 
                 return [
-                    'id'                => $index + 1,
-                    'merma_id'          => $merma->id,
-                    'producto_id'       => $item['producto_id'],
-                    'cantidad'          => $cantidad,
-                    'costo_unitario'    => $costoUnitario,
-                    'costo_total'       => $cantidad * $costoUnitario,
-                    'lote'              => null,
-                    'fecha_vencimiento' => null,
-                    'observaciones'     => $item['observaciones'] ?? null,
-                    'producto'          => [
-                        'id'     => $item['producto_id'],
-                        'nombre' => $producto?->nombre ?? 'Producto desconocido',
-                        'sku'    => $producto?->sku ?? 'SIN-SKU',
-                        'codigo' => null,
-                    ],
-                    'stock_anterior'    => null,
-                    'stock_posterior'   => null,
+                    'id'             => $i + 1,
+                    'producto'       => $productos->get($item['producto_id'])?->only(['id', 'nombre', 'sku']) ?? ['id' => $item['producto_id'], 'nombre' => 'Producto eliminado', 'sku' => null],
+                    'cantidad'       => $cantidad,
+                    'costo_unitario' => $costo,
+                    'costo_total'    => $cantidad * $costo,
+                    'observaciones'  => $item['observaciones'] ?? null,
+                    // Lote elegido al registrar (si no, se descontará del primero en vencer)
+                    'lotes'          => $stock ? [['lote' => $stock->lote, 'vence' => $stock->fecha_vencimiento?->format('Y-m-d'), 'cantidad' => $cantidad, 'antes' => null, 'despues' => null]] : [],
                 ];
-            })->toArray();
+            });
+        } else {
+            // Ya descontó stock: cada movimiento guarda el costo usado y de qué lotes salió
+            $obs = $merma->movimientos->mapWithKeys(fn ($m) => [$m->id => json_decode((string) $m->observacion, true) ?: []]);
+            $idsStock = $obs->flatMap(fn ($o) => collect($o['detalles_lotes'] ?? [])->pluck('stock_producto_id'))
+                ->merge($merma->movimientos->pluck('stock_producto_id'))->filter()->unique();
+            $stocks = StockProducto::withTrashed()->with('producto:id,nombre,sku')->whereIn('id', $idsStock)->get(['id', 'producto_id', 'lote', 'fecha_vencimiento'])->keyBy('id');
 
-            $totalCantidad = collect($detalles)->sum('cantidad');
-            $totalCosto = collect($detalles)->sum('costo_total');
+            $detalles = $merma->movimientos->values()->map(function ($m, $i) use ($obs, $stocks) {
+                $o = $obs[$m->id];
+                $cantidad = abs((float) $m->cantidad);
+                $costo = (float) ($o['costo_unitario'] ?? 0);
+                $producto = $stocks->get($m->stock_producto_id)?->producto;
+                $lotes = collect($o['detalles_lotes'] ?? [])->map(function ($d) use ($stocks) {
+                    $stock = $stocks->get($d['stock_producto_id'] ?? 0);
+
+                    return [
+                        'lote'     => $d['lote'] ?? $stock?->lote,
+                        'vence'    => $stock?->fecha_vencimiento?->format('Y-m-d'),
+                        'cantidad' => (float) ($d['cantidad'] ?? 0),
+                        'antes'    => isset($d['cantidad_total_anterior']) ? (float) $d['cantidad_total_anterior'] : null,
+                        'despues'  => isset($d['cantidad_total_posterior']) ? (float) $d['cantidad_total_posterior'] : null,
+                    ];
+                })->values();
+
+                return [
+                    'id'             => $m->id,
+                    'producto'       => $producto?->only(['id', 'nombre', 'sku']) ?? ['id' => $o['producto_id'] ?? null, 'nombre' => $o['producto_nombre'] ?? 'Producto eliminado', 'sku' => null],
+                    'cantidad'       => $cantidad,
+                    'costo_unitario' => $costo,
+                    'costo_total'    => (float) ($o['costo_total_producto'] ?? $cantidad * $costo),
+                    'observaciones'  => null,
+                    'lotes'          => $lotes,
+                ];
+            });
         }
 
-        Log::info("🔍 [VerMerma] Total cantidad: $totalCantidad, Total costo: $totalCosto");
-
-        // Transformar respuesta para match con interfaz TypeScript
-        $mermaTransformada = [
-            'id'                  => $merma->id,
-            'numero'              => $merma->numero,
-            'fecha'               => $merma->created_at ? $merma->created_at->format('Y-m-d H:i:s') : now()->format('Y-m-d H:i:s'),
-            'almacen_id'          => $merma->almacen_id,
-            'tipo_merma'          => (string) $merma->tipo_merma,
-            'motivo'              => $merma->observacion ?? '',
-            'observaciones'       => $merma->observacion ?? '',
-            'total_productos'     => $merma->cantidad_productos ?? count($detalles),
-            'total_cantidad'      => (float) $totalCantidad,
-            'total_costo'         => (float) $totalCosto,
-            'usuario_id'          => $merma->user_id,
-            'estado'              => $merma->estadoClave(),
-            'fecha_aprobacion'    => $merma->fecha_aprobacion?->format('Y-m-d H:i:s'),
-            'aprobado_por_id'     => $merma->aprobado_por_id,
-            'observacion_aprobacion' => $merma->observacion_aprobacion,
-            // Relaciones
-            'almacen'             => [
-                'id'     => $merma->almacen?->id ?? null,
-                'nombre' => $merma->almacen?->nombre ?? 'Sin almacén',
-            ],
-            'usuario'             => [
-                'id'   => $merma->user?->id ?? 0,
-                'name' => $merma->user?->name ?? 'Sistema',
-            ],
-            'aprobado_por'        => $merma->aprobadoPor ? [
-                'id'   => $merma->aprobadoPor->id,
-                'name' => $merma->aprobadoPor->name,
-            ] : null,
-            'detalles'            => $detalles,
-        ];
-
-        Log::info("✅ [VerMerma] Merma transformada con " . count($detalles) . " detalles");
+        // La observación guarda "motivo" + "\n\n📝 Observaciones adicionales:\n..."
+        $partes = explode("\n\n📝 Observaciones adicionales:\n", (string) $merma->observacion, 2);
+        $user = auth()->user();
 
         return Inertia::render('inventario/mermas/ver', [
-            'merma' => $mermaTransformada,
+            'merma' => [
+                'id'                     => $merma->id,
+                'numero'                 => $merma->numero,
+                'fecha'                  => $merma->created_at?->toIso8601String(),
+                'tipo_merma'             => (string) $merma->tipo_merma,
+                'tipo_label'             => TipoMerma::where('clave', $merma->tipo_merma)->value('label') ?? (string) $merma->tipo_merma,
+                'motivo'                 => trim($partes[0]) ?: null,
+                'observaciones'          => isset($partes[1]) ? trim($partes[1]) : null,
+                'estado'                 => $merma->estadoClave(),
+                'cantidad_productos'     => $detalles->count(),
+                'unidades'               => (float) $detalles->sum('cantidad'),
+                'costo_total'            => (float) ($pendiente ? $detalles->sum('costo_total') : $merma->costo_total),
+                'fecha_aprobacion'       => $merma->fecha_aprobacion?->toIso8601String(),
+                'observacion_aprobacion' => $merma->observacion_aprobacion,
+                'almacen'                => $merma->almacen?->only(['id', 'nombre']),
+                'usuario'                => $merma->user?->only(['id', 'name']),
+                'aprobado_por'           => $merma->aprobadoPor?->only(['id', 'name']),
+                'detalles'               => $detalles->values(),
+            ],
+            'puede' => [
+                'aprobar'  => $pendiente && $user->can('inventario.mermas.aprobar'),
+                'rechazar' => $pendiente && $user->can('inventario.mermas.rechazar'),
+            ],
         ]);
     }
 
@@ -2676,7 +2801,9 @@ class InventarioController extends Controller
                     throw new \RuntimeException('La merma ya fue procesada');
                 }
 
-                $this->aplicarMerma($merma, $merma->productos_pendientes ?? [], $merma->observacion ?? 'Merma aprobada');
+                // Al movimiento va solo el motivo (sin las observaciones adicionales)
+                $motivo = trim(explode("\n\n📝", (string) $merma->observacion)[0]);
+                $this->aplicarMerma($merma, $merma->productos_pendientes ?? [], $motivo !== '' ? $motivo : 'Merma aprobada');
 
                 $merma->update([
                     'estado'                 => MermaInventario::ESTADO_PROCESADO,
@@ -2712,12 +2839,24 @@ class InventarioController extends Controller
             return ApiResponse::error('Solo se pueden rechazar mermas pendientes', 400);
         }
 
-        $merma->update([
-            'estado'                 => MermaInventario::ESTADO_RECHAZADO,
-            'aprobado_por_id'        => auth()->id(),
-            'fecha_aprobacion'       => now(),
-            'observacion_aprobacion' => $request->input('observaciones_rechazo'),
-        ]);
+        // Bloquear y volver a leer: una aprobación simultánea pudo descontar el stock mientras tanto
+        $rechazada = DB::transaction(function () use ($merma, $request) {
+            $actual = MermaInventario::lockForUpdate()->findOrFail($merma->id);
+            if ($actual->estado !== MermaInventario::ESTADO_PENDIENTE) {
+                return false;
+            }
+            $actual->update([
+                'estado'                 => MermaInventario::ESTADO_RECHAZADO,
+                'aprobado_por_id'        => auth()->id(),
+                'fecha_aprobacion'       => now(),
+                'observacion_aprobacion' => $request->input('observaciones_rechazo'),
+            ]);
+
+            return true;
+        });
+        if (! $rechazada) {
+            return ApiResponse::error('La merma ya fue procesada', 400);
+        }
 
         return ApiResponse::success([
             'merma_id'       => $merma->id,
@@ -4105,7 +4244,7 @@ class InventarioController extends Controller
     {
         try {
             // 1. Validar que solo admin pueda anular
-            if (!auth()->user()->hasRole('admin')) {
+            if (! auth()->user()->hasAnyRole(['admin', 'Super Admin'])) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Sin permisos para anular ajustes',
@@ -4132,6 +4271,12 @@ class InventarioController extends Controller
             $movimientoService = new \App\Services\Stock\MovimientoInventarioService();
 
             DB::transaction(function () use ($ajuste, $motivo, $movimientoService) {
+                // Bloquear y volver a leer: dos anulaciones simultáneas revertirían el stock dos veces
+                $estadoActual = AjusteInventario::whereKey($ajuste->id)->lockForUpdate()->value('estado');
+                if ($estadoActual === AjusteInventario::ESTADO_ANULADO) {
+                    throw new \RuntimeException('El ajuste ya está anulado');
+                }
+
                 // 3. Cargar movimientos con relaciones
                 $ajuste->load('movimientos.stockProducto.producto', 'almacen');
 
@@ -4139,89 +4284,73 @@ class InventarioController extends Controller
                 $movimientosPorProducto = [];
 
                 foreach ($ajuste->movimientos as $movimiento) {
-                    $stockProducto = $movimiento->stockProducto;
-                    $producto = $stockProducto->producto;
-                    $productoId = $producto->id;
+                    // Cada movimiento es un producto; los lotes que tocó y cuánto (+/-) van en observacion.detalles_lotes.
+                    // Se revierte lote por lote (antes se revertía todo sobre el primer lote).
+                    $obs = json_decode((string) $movimiento->observacion, true) ?: [];
+                    $lotes = collect($obs['detalles_lotes'] ?? [])
+                        ->filter(fn ($d) => ! empty($d['stock_producto_id']) && (float) ($d['cantidad'] ?? 0) != 0)
+                        ->map(fn ($d) => ['stock_producto_id' => (int) $d['stock_producto_id'], 'delta' => (float) $d['cantidad']])
+                        ->values();
+                    if ($lotes->isEmpty()) {
+                        $lotes = collect([['stock_producto_id' => (int) $movimiento->stock_producto_id, 'delta' => (float) $movimiento->cantidad]]);
+                    }
 
-                    if (!isset($movimientosPorProducto[$productoId])) {
-                        $movimientosPorProducto[$productoId] = [
-                            'producto_id' => $productoId,
-                            'producto' => $producto,
-                            'almacen_id' => $ajuste->almacen_id,
-                            'movimientos' => [],
-                            'cantidad_total' => 0,
-                            'totales_previos_producto_capturados' => false,
-                            'cantidad_total_anterior' => 0,
-                            'cantidad_disponible_anterior' => 0,
-                            'cantidad_reservada_anterior' => 0,
+                    foreach ($lotes as $l) {
+                        // withTrashed: el registro pudo quedar en cero y borrarse; se restaura para devolverle el stock
+                        $stockProducto = \App\Models\StockProducto::withTrashed()->with('producto')->lockForUpdate()->find($l['stock_producto_id']);
+                        if (! $stockProducto) {
+                            throw new \RuntimeException('Uno de los lotes del ajuste ya no existe; no se puede anular.');
+                        }
+                        if ($stockProducto->trashed()) {
+                            $stockProducto->restore();
+                        }
+                        $producto = $stockProducto->producto;
+                        $productoId = $producto->id;
+                        $inversa = -$l['delta'];
+
+                        // Revertir una entrada saca stock: debe seguir disponible (no vendido ni reservado)
+                        if ($inversa < 0 && (float) $stockProducto->cantidad_disponible + $inversa < -0.000001) {
+                            throw new \RuntimeException("{$producto->nombre}: solo quedan " . round((float) $stockProducto->cantidad_disponible, 2) .
+                                ' disponibles y anular requiere sacar ' . round(abs($inversa), 2) . '.');
+                        }
+
+                        if (! isset($movimientosPorProducto[$productoId])) {
+                            $totales = \App\Models\StockProducto::where('producto_id', $productoId)->where('almacen_id', $ajuste->almacen_id)
+                                ->selectRaw('COALESCE(SUM(cantidad),0) t, COALESCE(SUM(cantidad_disponible),0) d, COALESCE(SUM(cantidad_reservada),0) r')->first();
+                            $movimientosPorProducto[$productoId] = [
+                                'producto_id'                  => $productoId,
+                                'producto'                     => $producto,
+                                'almacen_id'                   => $ajuste->almacen_id,
+                                'movimientos'                  => [],
+                                'cantidad_total'               => 0,
+                                'cantidad_total_anterior'      => (float) $totales->t,
+                                'cantidad_disponible_anterior' => (float) $totales->d,
+                                'cantidad_reservada_anterior'  => (float) $totales->r,
+                            ];
+                        }
+
+                        $antes = [(float) $stockProducto->cantidad, (float) $stockProducto->cantidad_disponible, (float) $stockProducto->cantidad_reservada];
+
+                        // UN SOLO UPDATE (chk_suma_consistente) y sin truncar decimales (productos fraccionados)
+                        DB::table('stock_productos')->where('id', $stockProducto->id)->incrementEach([
+                            'cantidad'            => $inversa,
+                            'cantidad_disponible' => $inversa,
+                        ]);
+                        $stockProducto->refresh();
+
+                        $movimientosPorProducto[$productoId]['cantidad_total'] += $inversa;
+                        $movimientosPorProducto[$productoId]['movimientos'][] = [
+                            'stock_producto_id'             => $stockProducto->id,
+                            'lote'                          => $stockProducto->lote,
+                            'cantidad'                      => $inversa,
+                            'cantidad_total_anterior'       => $antes[0],
+                            'cantidad_total_posterior'      => (float) $stockProducto->cantidad,
+                            'cantidad_disponible_anterior'  => $antes[1],
+                            'cantidad_disponible_posterior' => (float) $stockProducto->cantidad_disponible,
+                            'cantidad_reservada_anterior'   => $antes[2],
+                            'cantidad_reservada_posterior'  => (float) $stockProducto->cantidad_reservada,
                         ];
-
-                        // ✅ CORREGIDO (2026-04-05): Capturar totales del PRODUCTO ANTES en la primera iteración
-                        $movimientosPorProducto[$productoId]['cantidad_total_anterior'] = (float) \App\Models\StockProducto::where('producto_id', $productoId)
-                            ->where('almacen_id', $ajuste->almacen_id)
-                            ->sum('cantidad');
-
-                        $movimientosPorProducto[$productoId]['cantidad_disponible_anterior'] = (float) \App\Models\StockProducto::where('producto_id', $productoId)
-                            ->where('almacen_id', $ajuste->almacen_id)
-                            ->sum('cantidad_disponible');
-
-                        $movimientosPorProducto[$productoId]['cantidad_reservada_anterior'] = (float) \App\Models\StockProducto::where('producto_id', $productoId)
-                            ->where('almacen_id', $ajuste->almacen_id)
-                            ->sum('cantidad_reservada');
-
-                        $movimientosPorProducto[$productoId]['totales_previos_producto_capturados'] = true;
                     }
-
-                    // Capturar valores ANTES (por lote)
-                    $cantidadTotalAntes = (float) $stockProducto->cantidad;
-                    $cantidadDisponibleAntes = (float) $stockProducto->cantidad_disponible;
-                    $cantidadReservadaAntes = (float) $stockProducto->cantidad_reservada;
-
-                    // Determinar tipo inverso y cantidad inversa
-                    if ($movimiento->tipo === MovimientoInventario::TIPO_ENTRADA_AJUSTE) {
-                        // Si fue entrada, crear salida inversa
-                        $tipoInverso = MovimientoInventario::TIPO_SALIDA_AJUSTE;
-                        $cantidadInversa = -abs($movimiento->cantidad);
-                        // ✅ CRÍTICO: Usar UN SOLO UPDATE para evitar violación de constraint chk_suma_consistente
-                        DB::table('stock_productos')
-                            ->where('id', $stockProducto->id)
-                            ->update([
-                                'cantidad' => DB::raw('cantidad - ' . (int)abs($movimiento->cantidad)),
-                                'cantidad_disponible' => DB::raw('cantidad_disponible - ' . (int)abs($movimiento->cantidad)),
-                            ]);
-                    } else {
-                        // Si fue salida, crear entrada inversa
-                        $tipoInverso = MovimientoInventario::TIPO_ENTRADA_AJUSTE;
-                        $cantidadInversa = abs($movimiento->cantidad);
-                        // ✅ CRÍTICO: Usar UN SOLO UPDATE para evitar violación de constraint chk_suma_consistente
-                        DB::table('stock_productos')
-                            ->where('id', $stockProducto->id)
-                            ->update([
-                                'cantidad' => DB::raw('cantidad + ' . (int)abs($movimiento->cantidad)),
-                                'cantidad_disponible' => DB::raw('cantidad_disponible + ' . (int)abs($movimiento->cantidad)),
-                            ]);
-                    }
-
-                    // Capturar valores DESPUÉS
-                    $stockProducto->refresh();
-                    $cantidadTotalDespues = (float) $stockProducto->cantidad;
-                    $cantidadDisponibleDespues = (float) $stockProducto->cantidad_disponible;
-                    $cantidadReservadaDespues = (float) $stockProducto->cantidad_reservada;
-
-                    // Acumular cantidad total inversa
-                    $movimientosPorProducto[$productoId]['cantidad_total'] += $cantidadInversa;
-
-                    $movimientosPorProducto[$productoId]['movimientos'][] = [
-                        'stock_producto_id' => $stockProducto->id,
-                        'lote' => $stockProducto->lote,
-                        'cantidad' => $cantidadInversa,
-                        'cantidad_total_anterior' => $cantidadTotalAntes,
-                        'cantidad_total_posterior' => $cantidadTotalDespues,
-                        'cantidad_disponible_anterior' => $cantidadDisponibleAntes,
-                        'cantidad_disponible_posterior' => $cantidadDisponibleDespues,
-                        'cantidad_reservada_anterior' => $cantidadReservadaAntes,
-                        'cantidad_reservada_posterior' => $cantidadReservadaDespues,
-                    ];
                 }
 
                 // ✅ CORREGIDO (2026-04-05): Capturar totales del PRODUCTO DESPUÉS para cada producto

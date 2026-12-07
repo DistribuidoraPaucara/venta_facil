@@ -7,7 +7,7 @@ use App\Models\Empleado;
 use App\Exports\VisitasExport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\Excel;
 use Carbon\Carbon;
 
 class ReporteVisitasController extends Controller

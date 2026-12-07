@@ -69,3 +69,24 @@ pubspec.lock
 
 # Claude Code
 .claude
+
+# Archivos locales que no deben ir a la imagen
+database.sqlite
+*.csv
+build.log
+tests
+testsprite_tests
+debug-images.sh
+debug-storage-folders.sh
+storage-link-debug.sh
+check_permisos.php
+mcp_config_fixed.json
+LIMPIAR_DUPLICADOS.txt
+update-imports.js
+.env
+.env.*
+!.env.example
+*.old
+
+# Archivos de CI y análisis (no van a la imagen)
+.semgrepignore

@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Input } from '@/presentation/components/ui/input';
 import { Button } from '@/presentation/components/ui/button';
 import { Label } from '@/presentation/components/ui/label';
+import { Check, ChevronDown, Loader2, X } from 'lucide-react';
 
 export interface SelectOption {
   value: string | number;
@@ -30,6 +31,8 @@ interface SearchSelectProps {
   allowClear?: boolean;
   loading?: boolean;
   maxHeight?: number;
+  /** 'sm' = alto h-8, para formularios y filtros densos */
+  size?: 'default' | 'sm';
 }
 
 export default function SearchSelect({
@@ -49,7 +52,8 @@ export default function SearchSelect({
   renderOption,
   allowClear = true,
   loading = false,
-  maxHeight = 200
+  maxHeight = 200,
+  size = 'default'
 }: SearchSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -160,11 +164,14 @@ export default function SearchSelect({
   };
 
   const defaultRenderOption = (option: SelectOption, isSelected: boolean) => (
-    <div className={`flex flex-col py-1.5 px-3 ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-l-2 border-blue-500' : ''}`}>
-      <span className="font-medium text-xs text-foreground">{option.label}</span>
-      {option.description && (
-        <span className="text-xs text-muted-foreground">{option.description}</span>
-      )}
+    <div className={`flex items-center justify-between gap-2 py-1.5 px-3 ${isSelected ? 'bg-accent' : ''}`}>
+      <div className="flex min-w-0 flex-col">
+        <span className="truncate font-medium text-xs text-foreground">{option.label}</span>
+        {option.description && (
+          <span className="truncate text-xs text-muted-foreground">{option.description}</span>
+        )}
+      </div>
+      {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-foreground" />}
     </div>
   );
 
@@ -173,15 +180,15 @@ export default function SearchSelect({
       {/* Trigger Button */}
       <div
         className={`
-          relative flex items-center justify-between w-full px-3 py-2 text-sm border rounded-md cursor-pointer
-          transition-colors duration-200 min-h-[36px]
+          relative flex items-center justify-between w-full text-sm border rounded-md cursor-pointer shadow-xs
+          transition-[color,box-shadow,border-color] duration-200 ${size === 'sm' ? 'min-h-8 px-2 py-1' : 'min-h-[36px] px-3 py-2'}
           ${disabled
-            ? 'bg-muted text-muted-foreground/70 cursor-not-allowed border-border'
+            ? 'bg-muted/50 text-muted-foreground/70 cursor-not-allowed border-input opacity-60'
             : isOpen
-              ? 'border-ring ring-2 ring-ring/30'
+              ? 'border-ring ring-[3px] ring-ring/50 bg-transparent dark:bg-input/30'
               : error
-                ? 'border-destructive hover:border-destructive'
-                : 'border-input hover:border-ring bg-background'
+                ? 'border-destructive ring-[3px] ring-destructive/20 bg-transparent dark:bg-input/30'
+                : 'border-input hover:border-ring/60 bg-transparent dark:bg-input/30'
           }
           ${label ? 'pt-3' : ''}
         `}
@@ -191,7 +198,7 @@ export default function SearchSelect({
           <label
             htmlFor={id}
             className={`absolute left-3 transition-all duration-200 pointer-events-none ${selectedOption || isOpen
-                ? 'top-[-6px] text-xs font-medium text-primary'
+                ? 'top-[-6px] text-xs font-medium text-muted-foreground'
                 : 'top-1/2 -translate-y-1/2 text-sm text-muted-foreground'
               }`}
           >
@@ -209,30 +216,23 @@ export default function SearchSelect({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-5 w-5 p-0 hover:bg-muted rounded-full"
+              className="h-5 w-5 p-0 text-muted-foreground hover:bg-muted hover:text-foreground rounded-full"
               onClick={handleClear}
+              title="Quitar selección"
+              aria-label="Quitar selección"
             >
-              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X className="h-3 w-3" />
             </Button>
           )}
 
-          <svg
-            className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
         </div>
       </div>
 
       {/* Dropdown */}
       {isOpen && (
         <>
-          <div className="absolute z-50 w-full mt-0.5 bg-popover text-popover-foreground border border-border rounded-md shadow-lg">
+          <div className="absolute z-50 w-full mt-1 bg-popover text-popover-foreground border border-border rounded-md shadow-md">
             {/* Search Input with Close Button */}
             <div className="p-1.5 border-b border-border flex gap-1.5 items-center">
               <Input
@@ -254,10 +254,9 @@ export default function SearchSelect({
                   setSearchQuery('');
                 }}
                 title="Cerrar"
+                aria-label="Cerrar"
               >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="h-3.5 w-3.5" />
               </Button>
             </div>
 
@@ -269,11 +268,8 @@ export default function SearchSelect({
               {loading ? (
                 <div className="flex items-center justify-center py-2">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span className="text-xs">Cargando...</span>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span className="text-xs">Cargando…</span>
                   </div>
                 </div>
               ) : filteredOptions.length === 0 ? (
@@ -288,7 +284,7 @@ export default function SearchSelect({
                     cursor-pointer transition-colors duration-150
                     ${option.disabled
                         ? 'opacity-50 cursor-not-allowed'
-                        : 'hover:bg-muted'
+                        : 'hover:bg-muted/60'
                       }
                   `}
                     onClick={() => handleSelect(option)}
@@ -307,7 +303,7 @@ export default function SearchSelect({
 
       {/* Error Message */}
       {error && (
-        <p className="mt-0.5 text-xs text-red-600">
+        <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">
           {error}
         </p>
       )}

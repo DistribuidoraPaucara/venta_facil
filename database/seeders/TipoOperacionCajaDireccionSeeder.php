@@ -26,6 +26,7 @@ class TipoOperacionCajaDireccionSeeder extends Seeder
             'PAGO_SUELDO' => 'SALIDA',
             'ANTICIPO' => 'SALIDA',
             'ANULACION' => 'SALIDA',
+            'SERVICIO' => 'SALIDA',
 
             // 🔧 AJUSTE: Operaciones especiales
             'AJUSTE' => 'AJUSTE',

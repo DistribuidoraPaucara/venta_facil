@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\ReporteInventarioApiController::generar
- * @see app/Http/Controllers/ReporteInventarioApiController.php:292
+ * @see app/Http/Controllers/ReporteInventarioApiController.php:291
  * @route '/api/inventario/reportes/generar'
  */
 export const generar = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ generar.definition = {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioApiController::generar
- * @see app/Http/Controllers/ReporteInventarioApiController.php:292
+ * @see app/Http/Controllers/ReporteInventarioApiController.php:291
  * @route '/api/inventario/reportes/generar'
  */
 generar.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ generar.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ReporteInventarioApiController::generar
- * @see app/Http/Controllers/ReporteInventarioApiController.php:292
+ * @see app/Http/Controllers/ReporteInventarioApiController.php:291
  * @route '/api/inventario/reportes/generar'
  */
 generar.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ generar.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ReporteInventarioApiController::generar
- * @see app/Http/Controllers/ReporteInventarioApiController.php:292
+ * @see app/Http/Controllers/ReporteInventarioApiController.php:291
  * @route '/api/inventario/reportes/generar'
  */
 generar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ generar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ReporteInventarioApiController::generar
- * @see app/Http/Controllers/ReporteInventarioApiController.php:292
+ * @see app/Http/Controllers/ReporteInventarioApiController.php:291
  * @route '/api/inventario/reportes/generar'
  */
     const generarForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ generar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ReporteInventarioApiController::generar
- * @see app/Http/Controllers/ReporteInventarioApiController.php:292
+ * @see app/Http/Controllers/ReporteInventarioApiController.php:291
  * @route '/api/inventario/reportes/generar'
  */
         generarForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ generar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ReporteInventarioApiController::generar
- * @see app/Http/Controllers/ReporteInventarioApiController.php:292
+ * @see app/Http/Controllers/ReporteInventarioApiController.php:291
  * @route '/api/inventario/reportes/generar'
  */
         generarForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

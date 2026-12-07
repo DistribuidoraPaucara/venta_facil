@@ -2,6 +2,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateCompraRequest extends FormRequest
@@ -14,6 +15,7 @@ class UpdateCompraRequest extends FormRequest
     public function rules(): array
     {
         $compraId = $this->route('compra');
+        $empresaId = $this->user()?->empresa_id;
         $rules = [
             'numero'                       => 'sometimes|string|unique:compras,numero,' . $compraId,
             'fecha'                        => 'sometimes|date|before_or_equal:today',
@@ -24,7 +26,7 @@ class UpdateCompraRequest extends FormRequest
             'total'                        => 'sometimes|numeric|min:0',
             'observaciones'                => 'nullable|string|max:500',
             // nullable: un BORRADOR puede no tener proveedor todavía (ver validarProveedorSegunEstado)
-            'proveedor_id'                 => 'sometimes|nullable|exists:proveedores,id',
+            'proveedor_id'                 => ['sometimes', 'nullable', Rule::exists('proveedores', 'id')->where('empresa_id', $empresaId)],
             'usuario_id'                   => 'sometimes|exists:users,id',
             'estado_documento_id'          => 'sometimes|exists:estados_documento,id',
             'moneda_id'                    => 'sometimes|exists:monedas,id',
@@ -52,7 +54,7 @@ class UpdateCompraRequest extends FormRequest
             if (!$esEscenarioEstadoOnly) {
                 $rules['detalles'] = 'sometimes|array|min:1';
                 $rules['detalles.*.id'] = 'nullable|exists:detalle_compras,id';
-                $rules['detalles.*.producto_id'] = 'required|exists:productos,id';
+                $rules['detalles.*.producto_id'] = ['required', Rule::exists('productos', 'id')->where('empresa_id', $this->user()?->empresa_id)];
                 $rules['detalles.*.cantidad'] = 'required|integer|min:1|max:999999';
                 $rules['detalles.*.precio_unitario'] = 'required|numeric|min:0.01|max:9999999';
                 $rules['detalles.*.descuento'] = 'nullable|numeric|min:0';

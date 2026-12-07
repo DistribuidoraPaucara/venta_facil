@@ -166,12 +166,22 @@ class MovimientoInventarioService
                 // cantidad_total_* DEBE satisfacer el constraint: suma(disponible + reservada)
                 $cantidadTotalAnteriorParaConstraint = ($primerLote['cantidad_disponible_anterior'] ?? 0) + ($primerLote['cantidad_reservada_anterior'] ?? 0);
                 $cantidadTotalPosteriorParaConstraint = ($primerLote['cantidad_disponible_posterior'] ?? 0) + ($primerLote['cantidad_reservada_posterior'] ?? 0);
+                // Las columnas cantidad_* son del LOTE (el primero); los totales del producto van en disponible_total_* / reservada_total_*.
+                // Antes se guardaban aquí los totales y el movimiento fallaba ("INCONSISTENCIA EN LOTE") si el producto tenía otros lotes con stock.
+                $loteDisponibleAnterior = (float) ($primerLote['cantidad_disponible_anterior'] ?? 0);
+                $loteDisponiblePosterior = (float) ($primerLote['cantidad_disponible_posterior'] ?? 0);
+                $loteReservadaAnterior = (float) ($primerLote['cantidad_reservada_anterior'] ?? 0);
+                $loteReservadaPosterior = (float) ($primerLote['cantidad_reservada_posterior'] ?? 0);
             } else {
                 // Si no hay lotes, usar totales
                 $cantidadAnteriorLote = $cantidadDisponibleAnterior + $cantidadReservadaAnterior;
                 $cantidadPosteriorLote = $cantidadDisponiblePosterior + $cantidadReservadaPosterior;
                 $cantidadTotalAnteriorParaConstraint = $cantidadDisponibleAnterior + $cantidadReservadaAnterior;
                 $cantidadTotalPosteriorParaConstraint = $cantidadDisponiblePosterior + $cantidadReservadaPosterior;
+                $loteDisponibleAnterior = $cantidadDisponibleAnterior;
+                $loteDisponiblePosterior = $cantidadDisponiblePosterior;
+                $loteReservadaAnterior = $cantidadReservadaAnterior;
+                $loteReservadaPosterior = $cantidadReservadaPosterior;
             }
 
             // Crear movimiento AGRUPADO
@@ -183,10 +193,10 @@ class MovimientoInventarioService
                 // ✅ CRÍTICO: Estos DEBEN satisfacer: cantidad_total_anterior = cantidad_disponible_anterior + cantidad_reservada_anterior
                 'cantidad_total_anterior' => $cantidadTotalAnteriorParaConstraint,
                 'cantidad_total_posterior' => $cantidadTotalPosteriorParaConstraint,
-                'cantidad_disponible_anterior' => $cantidadDisponibleAnterior,
-                'cantidad_disponible_posterior' => $cantidadDisponiblePosterior,
-                'cantidad_reservada_anterior' => $cantidadReservadaAnterior,
-                'cantidad_reservada_posterior' => $cantidadReservadaPosterior,
+                'cantidad_disponible_anterior' => $loteDisponibleAnterior,
+                'cantidad_disponible_posterior' => $loteDisponiblePosterior,
+                'cantidad_reservada_anterior' => $loteReservadaAnterior,
+                'cantidad_reservada_posterior' => $loteReservadaPosterior,
                 // ✅ NUEVO (2026-06-29): Columnas de totales agregados (suma de todos los lotes)
                 'disponible_total_anterior' => $cantidadDisponibleAnterior,
                 'disponible_total_posterior' => $cantidadDisponiblePosterior,

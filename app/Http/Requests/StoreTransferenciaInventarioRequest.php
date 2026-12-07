@@ -29,10 +29,10 @@ class StoreTransferenciaInventarioRequest extends FormRequest
             'chofer_id' => ['nullable', 'integer', 'exists:choferes,id'],
             'observaciones' => ['nullable', 'string', 'max:500'],
             'detalles' => ['required', 'array', 'min:1'],
-            'detalles.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
+            'detalles.*.producto_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('productos', 'id')->where('empresa_id', auth()->user()?->empresa_id)],
             'detalles.*.cantidad' => ['required', 'integer', 'min:1'],
             'detalles.*.lote' => ['nullable', 'string', 'max:50'],
-            'detalles.*.fecha_vencimiento' => ['nullable', 'date', 'after:today'],
+            'detalles.*.fecha_vencimiento' => ['nullable', 'date'], // fecha del lote existente: un lote vencido también se puede mover
         ];
     }
 
@@ -59,7 +59,6 @@ class StoreTransferenciaInventarioRequest extends FormRequest
             'detalles.*.cantidad.required' => 'La cantidad es requerida',
             'detalles.*.cantidad.min' => 'La cantidad debe ser al menos 1',
             'detalles.*.lote.max' => 'El lote no puede exceder 50 caracteres',
-            'detalles.*.fecha_vencimiento.after' => 'La fecha de vencimiento debe ser posterior a hoy',
         ];
     }
 

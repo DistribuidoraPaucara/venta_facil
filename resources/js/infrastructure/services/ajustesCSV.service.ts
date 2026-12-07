@@ -464,93 +464,9 @@ class AjustesCSVService {
    * Parsea un archivo ODS y lo convierte en array de objetos
    */
   async parsearODS(archivo: File): Promise<FilaAjusteCSV[]> {
-    try {
-      // Importar dinamicamente la librería para ODS
-      const odsModule = await import('ods');
-      const ods = odsModule.default || odsModule;
-
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-
-        reader.onload = (e) => {
-          try {
-            ods.readFile(archivo, (err: any, data: any) => {
-              if (err) {
-                reject(new Error(`Error al leer el archivo ODS: ${err.message}`));
-                return;
-              }
-
-              if (!data || !data.sheets || data.sheets.length === 0) {
-                reject(new Error('No se encontró ninguna hoja en el archivo ODS'));
-                return;
-              }
-
-              const hoja = data.sheets[0];
-              const filas: FilaAjusteCSV[] = [];
-
-              if (!hoja.data || hoja.data.length === 0) {
-                reject(new Error('La hoja está vacía'));
-                return;
-              }
-
-              const encabezados = (hoja.data[0] || []).map((h: any) => String(h || '').toLowerCase().trim());
-
-              // Validar encabezados requeridos - nuevo formato dinámico
-              const encabezadosRequeridos = ['producto', 'cantidad', 'tipo_operacion', 'tipo_motivo', 'almacen'];
-              const encabezadosFaltantes = encabezadosRequeridos.filter(
-                e => !encabezados.includes(e)
-              );
-
-              if (encabezadosFaltantes.length > 0) {
-                reject(new Error(
-                  `Encabezados faltantes: ${encabezadosFaltantes.join(', ')}\n` +
-                  `Encabezados esperados: ${encabezadosRequeridos.join(', ')}`
-                ));
-                return;
-              }
-
-              // Procesar datos
-              for (let i = 1; i < hoja.data.length; i++) {
-                const fila = hoja.data[i] || [];
-
-                // Verificar que no sea una fila vacía
-                if (fila.every((v: any) => !v || v === '')) {
-                  continue;
-                }
-
-                const filaObj: FilaAjusteCSV = {
-                  producto: String(fila[encabezados.indexOf('producto')] || '').trim(),
-                  cantidad: String(fila[encabezados.indexOf('cantidad')] || '').trim(),
-                  tipo_operacion: String(fila[encabezados.indexOf('tipo_operacion')] || '').trim(),
-                  tipo_motivo: String(fila[encabezados.indexOf('tipo_motivo')] || '').trim(),
-                  almacen: String(fila[encabezados.indexOf('almacen')] || '').trim(),
-                  observacion: String(fila[encabezados.indexOf('observacion')] || 'Carga masiva ODS').trim(),
-                };
-
-                filas.push(filaObj);
-              }
-
-              if (filas.length === 0) {
-                reject(new Error('No se encontraron filas de datos en el archivo ODS'));
-                return;
-              }
-
-              resolve(filas);
-            });
-          } catch (error: any) {
-            reject(new Error(`Error al procesar archivo ODS: ${error.message}`));
-          }
-        };
-
-        reader.onerror = () => {
-          reject(new Error('Error al leer el archivo ODS'));
-        };
-
-        reader.readAsArrayBuffer(archivo);
-      });
-    } catch (error: any) {
-      throw new Error(`Error al procesar archivo ODS: ${error.message}`);
-    }
+    // SheetJS (xlsx) lee ODS con el mismo flujo que XLSX.
+    // El paquete npm "ods" no es un lector de planillas (es un servidor socket.io).
+    return this.parsearXLSX(archivo);
   }
 
   /**

@@ -1,520 +1,338 @@
-import { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+/**
+ * Página: Detalle de merma (/inventario/mermas/{id})
+ *
+ * Productos dados de baja con el costo con que se registraron y los lotes de los que salieron (stock antes → después).
+ * Si está pendiente, muestra lo que se descontará al aprobar y permite aprobar o rechazar.
+ * Estilo Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui).
+ */
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/presentation/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/presentation/components/ui/card';
-import { Badge } from '@/presentation/components/ui/badge';
-import { Textarea } from '@/presentation/components/ui/textarea';
-import { Label } from '@/presentation/components/ui/label';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/presentation/components/ui/table';
-import { formatCurrencyMinimalDecimals } from '@/lib/utils';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/presentation/components/ui/dialog';
-import { ArrowLeft, CheckCircle, XCircle, Calendar, MapPin, AlertTriangle, FileText, Printer } from 'lucide-react';
-import { useAuth } from '@/application/hooks/use-auth';
-import { NotificationService } from '@/infrastructure/services/notification.service';
-import type { MermaInventario } from '@/domain/entities/mermas-inventario';
-import { TIPOS_MERMA, ESTADOS_MERMA } from '@/presentation/config/inventory.config';
+import { cn } from '@/lib/utils';
+import { BentoCard, CountPill, PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
 import { OutputSelectionModal } from '@/presentation/components/impresion/OutputSelectionModal';
+import AccionMermaDialog, { type TipoAccionMerma } from '@/presentation/components/mermas/AccionMermaDialog';
+import { Button } from '@/presentation/components/ui/button';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    ArrowRight,
+    Ban,
+    Boxes,
+    CheckCircle2,
+    Clock,
+    FileText,
+    History,
+    PackageMinus,
+    Printer,
+    Tag,
+    Wallet,
+    Warehouse,
+    XCircle,
+    type LucideIcon,
+} from 'lucide-react';
+import { useState } from 'react';
 
-// Muestra solo los decimales necesarios (10 → "10", 2.5 → "2,5"), hasta 6 para productos fraccionados
-const formatCantidad = (valor: unknown) =>
-    new Intl.NumberFormat('es-BO', { maximumFractionDigits: 6 }).format(Number(valor) || 0);
+type Estado = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
 
-// Componente EstadoBadge simple para mermas
-const EstadoBadge = ({ estado }: { estado: string }) => {
-    const configs = {
-        'PENDIENTE': { label: 'Pendiente', className: 'bg-yellow-100 text-yellow-800' },
-        'APROBADO': { label: 'Aprobada', className: 'bg-green-100 text-green-800' },
-        'RECHAZADO': { label: 'Rechazada', className: 'bg-red-100 text-red-800' },
-    };
-
-    const config = configs[estado as keyof typeof configs] || configs.PENDIENTE;
-
-    return (
-        <Badge className={config.className}>
-            {config.label}
-        </Badge>
-    );
-};
-
-interface VerMermaProps {
-    merma: MermaInventario;
+interface LoteDetalle {
+    lote: string | null;
+    vence: string | null;
+    cantidad: number;
+    antes: number | null;
+    despues: number | null;
 }
 
-export default function VerMerma({ merma }: VerMermaProps) {
-    console.log('Merma data:', merma); // LOG para depuración
-    const { can } = useAuth();
-    const [isApproving, setIsApproving] = useState(false);
-    const [isRejecting, setIsRejecting] = useState(false);
-    const [observacionesAprobacion, setObservacionesAprobacion] = useState('');
-    const [observacionesRechazo, setObservacionesRechazo] = useState('');
-    const [dialogOpen, setDialogOpen] = useState(false);
-    const [dialogType, setDialogType] = useState<'aprobar' | 'rechazar'>('aprobar');
-    const [mostrarModalImpresion, setMostrarModalImpresion] = useState(false);
+interface Detalle {
+    id: number;
+    producto: { id: number | null; nombre: string; sku: string | null };
+    cantidad: number;
+    costo_unitario: number;
+    costo_total: number;
+    observaciones: string | null;
+    lotes: LoteDetalle[];
+}
 
-    // Las rutas de aprobar/rechazar responden JSON (no Inertia), por eso se usa fetch
-    const enviarDecision = async (accion: 'aprobar' | 'rechazar', body: Record<string, string>) => {
-        const response = await fetch(`/inventario/mermas/${merma.id}/${accion}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-            },
-            body: JSON.stringify(body),
-        });
-        return response.json();
-    };
+interface Merma {
+    id: number;
+    numero: string;
+    fecha: string | null;
+    tipo_merma: string;
+    tipo_label: string;
+    motivo: string | null;
+    observaciones: string | null;
+    estado: Estado;
+    cantidad_productos: number;
+    unidades: number;
+    costo_total: number;
+    fecha_aprobacion: string | null;
+    observacion_aprobacion: string | null;
+    almacen: { id: number; nombre: string } | null;
+    usuario: { id: number; name: string } | null;
+    aprobado_por: { id: number; name: string } | null;
+    detalles: Detalle[];
+}
 
-    const handleAprobar = async () => {
-        setIsApproving(true);
-        try {
-            const result = await enviarDecision('aprobar', { observaciones_aprobacion: observacionesAprobacion });
-            if (result.success) {
-                NotificationService.success('Merma aprobada exitosamente');
-                setDialogOpen(false);
-                setObservacionesAprobacion('');
-                router.reload();
-            } else {
-                NotificationService.error(result.message || 'Error al aprobar la merma');
-            }
-        } catch {
-            NotificationService.error('Error al aprobar la merma');
-        } finally {
-            setIsApproving(false);
-        }
-    };
+interface Props {
+    merma: Merma;
+    puede: { aprobar: boolean; rechazar: boolean };
+}
 
-    const handleRechazar = async () => {
-        setIsRejecting(true);
-        try {
-            const result = await enviarDecision('rechazar', { observaciones_rechazo: observacionesRechazo });
-            if (result.success) {
-                NotificationService.success('Merma rechazada exitosamente');
-                setDialogOpen(false);
-                setObservacionesRechazo('');
-                router.reload();
-            } else {
-                NotificationService.error(result.message || 'Error al rechazar la merma');
-            }
-        } catch {
-            NotificationService.error('Error al rechazar la merma');
-        } finally {
-            setIsRejecting(false);
-        }
-    };
+const ESTADOS: Record<Estado, { label: string; icon: LucideIcon; chip: string }> = {
+    PENDIENTE: {
+        label: 'Pendiente de aprobación',
+        icon: Clock,
+        chip: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
+    },
+    APROBADO: {
+        label: 'Aprobada',
+        icon: CheckCircle2,
+        chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
+    },
+    RECHAZADO: {
+        label: 'Rechazada',
+        icon: Ban,
+        chip: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300',
+    },
+};
 
-    const openDialog = (type: 'aprobar' | 'rechazar') => {
-        setDialogType(type);
-        setDialogOpen(true);
-    };
+const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
+const num = (v: unknown) => (Number(v) || 0).toLocaleString('es-BO', { maximumFractionDigits: 4 });
+const bs = (v: unknown) => `Bs ${(Number(v) || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fechaHora = (iso: string) =>
+    new Date(iso).toLocaleString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fechaCorta = (f: string) => new Date(`${f.slice(0, 10)}T00:00:00`).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' });
 
-    const handleImprimir = async (formato: 'A4' | 'TICKET_80' | 'TICKET_58') => {
-        setIsPrinting(true);
-        try {
-            const url = `/inventario/mermas/${merma.id}/imprimir?formato=${formato}&accion=stream`;
-            window.open(url, '_blank');
-        } catch (error) {
-            NotificationService.error('Error al abrir documento de impresión');
-            console.error(error);
-        } finally {
-            setIsPrinting(false);
-        }
-    };
+export default function VerMerma({ merma, puede }: Props) {
+    const [accion, setAccion] = useState<TipoAccionMerma | null>(null);
+    const [imprimir, setImprimir] = useState(false);
 
-    // Acceder a configuraciones de tipo y estado
-    const tipoMermaConfig = TIPOS_MERMA[merma.tipo_merma];
-    const estadoConfig = ESTADOS_MERMA[merma.estado];
+    const estado = ESTADOS[merma.estado];
+    const EstadoIcon = estado?.icon ?? Clock;
+    const pendiente = merma.estado === 'PENDIENTE';
+
+    const breadcrumbs = [
+        { title: 'Inventario', href: '/inventario' },
+        { title: 'Mermas', href: '/inventario/mermas' },
+        { title: merma.numero, href: `/inventario/mermas/${merma.id}` },
+    ];
+
+    // Recorrido: registrada → aprobada / rechazada (o esperando)
+    const pasos: { icon: LucideIcon; titulo: string; detalle?: string | null; fecha?: string | null; tono?: string }[] = [
+        { icon: FileText, titulo: 'Registrada', detalle: merma.usuario?.name, fecha: merma.fecha },
+        pendiente
+            ? { icon: Clock, titulo: 'Esperando aprobación', detalle: 'Aún no descuenta stock', tono: 'text-amber-700 dark:text-amber-400' }
+            : merma.estado === 'RECHAZADO'
+              ? { icon: XCircle, titulo: 'Rechazada', detalle: merma.aprobado_por?.name, fecha: merma.fecha_aprobacion, tono: 'text-red-600 dark:text-red-400' }
+              : { icon: CheckCircle2, titulo: 'Aprobada y descontada', detalle: merma.aprobado_por?.name, fecha: merma.fecha_aprobacion, tono: 'text-emerald-700 dark:text-emerald-400' },
+    ];
 
     return (
-        <AppLayout>
-            <Head title={`Merma ${merma.numero || 'Detalle'}`} />
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={`Merma ${merma.numero}`} />
 
-            <div className="space-y-3 p-3">
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => router.visit('/inventario/mermas')}
-                        >
-                            <ArrowLeft className="h-4 w-4 mr-2" />
-                            Volver al listado
-                        </Button>
-                        <div>
-                            <h1 className="text-lg font-semibold tracking-tight">Merma {merma.numero || `#${merma.id}`}</h1>
-                            <p className="text-xs text-muted-foreground">
-                                Registrada el {new Date(merma.fecha).toLocaleDateString('es-ES')}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <EstadoBadge estado={merma.estado} />
-
-                        {/* Botón de impresión con modal */}
-                        <div className="border-l pl-2">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setMostrarModalImpresion(true)}
-                                title="Imprimir o descargar merma"
-                            >
-                                <Printer className="h-4 w-4 mr-1" />
-                                Imprimir
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader
+                    title={
+                        <span className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono">{merma.numero}</span>
+                            <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium', estado?.chip)}>
+                                <EstadoIcon className="h-3 w-3" />
+                                {estado?.label ?? merma.estado}
+                            </span>
+                        </span>
+                    }
+                    description={
+                        <>
+                            {merma.tipo_label} · {merma.almacen?.nombre ?? 'Sin almacén'}
+                            {merma.fecha && ` · ${fechaHora(merma.fecha)}`}
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Button asChild variant="outline" size="sm" className="h-8 gap-1.5">
+                                <Link href="/inventario/mermas">
+                                    <ArrowLeft className="h-3.5 w-3.5" /> Mermas
+                                </Link>
                             </Button>
-                        </div>
+                            <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setImprimir(true)}>
+                                <Printer className="h-3.5 w-3.5" /> Imprimir
+                            </Button>
+                            {puede.rechazar && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40"
+                                    onClick={() => setAccion('rechazar')}
+                                >
+                                    <XCircle className="h-3.5 w-3.5" /> Rechazar
+                                </Button>
+                            )}
+                            {puede.aprobar && (
+                                <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => setAccion('aprobar')}>
+                                    <CheckCircle2 className="h-3.5 w-3.5" /> Aprobar
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
-                        {merma.estado === 'PENDIENTE' && can('inventario.mermas.aprobar') && (
-                            <div className="flex gap-2">
-                                <Button
-                                    onClick={() => openDialog('aprobar')}
-                                    className="h-8 text-xs bg-green-600 hover:bg-green-700"
-                                >
-                                    <CheckCircle className="h-4 w-4 mr-2" />
-                                    Aprobar
-                                </Button>
-                                <Button
-                                    variant="destructive"
-                                    onClick={() => openDialog('rechazar')}
-                                >
-                                    <XCircle className="h-4 w-4 mr-2" />
-                                    Rechazar
-                                </Button>
-                            </div>
-                        )}
+                {pendiente && (
+                    <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>Esta merma todavía no descontó stock. Al aprobarla se dará de baja lo que figura abajo, si sigue disponible.</span>
                     </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatTile className="md:col-span-1" label="Tipo" icon={Tag} value={<span className="text-base">{merma.tipo_label}</span>} hint={merma.motivo ?? undefined} />
+                    <StatTile className="md:col-span-1" label="Productos" icon={Boxes} value={num(merma.cantidad_productos)} hint={merma.almacen?.nombre} />
+                    <StatTile className="md:col-span-1" label="Unidades" icon={PackageMinus} value={num(merma.unidades)} hint={pendiente ? 'Se descontarán al aprobar' : merma.estado === 'RECHAZADO' ? 'No se descontaron' : 'Dadas de baja'} />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Costo"
+                        icon={Wallet}
+                        accent={merma.estado === 'APROBADO' ? 'rose' : undefined}
+                        value={bs(merma.costo_total)}
+                        hint={pendiente ? 'Estimado con lo registrado' : 'Con el costo usado al registrar'}
+                    />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                    {/* Información Principal */}
-                    <div className="lg:col-span-2 space-y-3">
-                        {/* Datos Generales */}
-                        <Card className="gap-3 rounded-md py-3 shadow-none">
-                            <CardHeader className="px-3 pt-0">
-                                <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                                    <FileText className="h-5 w-5" />
-                                    Información General
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-3 px-3">
-                                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                                    <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Número
-                                        </Label>
-                                        <p className="font-medium">{merma.numero || `#${merma.id}`}</p>
-                                    </div>
-                                    <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Estado
-                                        </Label>
-                                        <div className="mt-1">
-                                            <EstadoBadge estado={merma.estado} />
-                                        </div>
-                                        {merma.estado === 'PENDIENTE' && (
-                                            <p className="text-[11px] text-muted-foreground mt-1">
-                                                El stock se descontará al aprobarla
-                                            </p>
-                                        )}
-                                        {merma.aprobado_por && merma.estado !== 'PENDIENTE' && (
-                                            <p className="text-[11px] text-muted-foreground mt-1">
-                                                {merma.estado === 'RECHAZADO' ? 'Rechazada' : 'Aprobada'} por {merma.aprobado_por.name}
-                                                {merma.fecha_aprobacion && ` el ${new Date(merma.fecha_aprobacion).toLocaleString('es-BO')}`}
-                                                {merma.observacion_aprobacion && (
-                                                    <span className="block">
-                                                        {merma.estado === 'RECHAZADO' ? 'Motivo: ' : 'Obs.: '}{merma.observacion_aprobacion}
-                                                    </span>
-                                                )}
-                                            </p>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Almacén
-                                        </Label>
-                                        <p className="font-medium flex items-center gap-2">
-                                            <MapPin className="h-4 w-4" />
-                                            {merma.almacen.nombre}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Tipo de Merma
-                                        </Label>
-                                        <p className="font-medium">
-                                            {tipoMermaConfig?.label || merma.tipo_merma}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Fecha de Registro
-                                        </Label>
-                                        <p className="font-medium flex items-center gap-2">
-                                            <Calendar className="h-4 w-4" />
-                                            {new Date(merma.fecha).toLocaleString('es-ES')}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Valor Total Perdido
-                                        </Label>
-                                        <p className="font-semibold tabular-nums text-base text-red-600">
-                                            Bs. {merma.total_costo?.toFixed(2) || '0.00'}
-                                        </p>
-                                    </div>
+                <div className="grid gap-3 lg:grid-cols-3">
+                    <BentoCard title="Productos" icon={PackageMinus} aside={<CountPill>{merma.detalles.length}</CountPill>} bodyClassName="p-0" className="lg:col-span-2">
+                        {merma.detalles.length === 0 ? (
+                            <div className="px-4 py-10 text-center text-xs text-muted-foreground">Esta merma no tiene productos registrados.</div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full border-collapse text-[13px]">
+                                    <thead className="border-b bg-muted/40">
+                                        <tr>
+                                            <th className={th}>Producto</th>
+                                            <th className={th}>Lote · stock</th>
+                                            <th className={cn(th, 'text-right')}>Cantidad</th>
+                                            <th className={cn(th, 'text-right')}>Costo unit.</th>
+                                            <th className={cn(th, 'text-right')}>Subtotal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {merma.detalles.map((d) => (
+                                            <tr key={d.id} className="align-top hover:bg-muted/40">
+                                                <td className="px-3 py-1.5">
+                                                    <div className="font-medium">{d.producto.nombre}</div>
+                                                    <div className="font-mono text-[11px] text-muted-foreground">
+                                                        {d.producto.id && `#${d.producto.id}`}
+                                                        {d.producto.sku && ` · ${d.producto.sku}`}
+                                                    </div>
+                                                    {d.observaciones && <div className="text-[11px] text-muted-foreground">{d.observaciones}</div>}
+                                                </td>
+                                                <td className="px-3 py-1.5">
+                                                    {d.lotes.length === 0 ? (
+                                                        <span className="text-[11px] text-muted-foreground">{pendiente ? 'Automático · primero en vencer' : '—'}</span>
+                                                    ) : (
+                                                        <div className="space-y-0.5">
+                                                            {d.lotes.map((l, i) => (
+                                                                <div key={i} className="flex flex-wrap items-center gap-x-1.5 text-[11px]">
+                                                                    <span className="font-mono">{l.lote ?? 'Sin lote'}</span>
+                                                                    {l.vence && <span className="text-muted-foreground">· vence {fechaCorta(l.vence)}</span>}
+                                                                    {d.lotes.length > 1 && <span className="font-mono tabular-nums">· −{num(l.cantidad)}</span>}
+                                                                    {l.antes !== null && l.despues !== null && (
+                                                                        <span className="inline-flex items-center gap-0.5 font-mono text-muted-foreground tabular-nums">
+                                                                            · {num(l.antes)} <ArrowRight className="h-2.5 w-2.5" /> {num(l.despues)}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right font-mono font-semibold tabular-nums">{num(d.cantidad)}</td>
+                                                <td className="px-3 py-1.5 text-right font-mono whitespace-nowrap tabular-nums">{bs(d.costo_unitario)}</td>
+                                                <td className="px-3 py-1.5 text-right font-mono font-semibold whitespace-nowrap tabular-nums">{bs(d.costo_total)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                    <tfoot className="border-t bg-muted/30 text-xs">
+                                        <tr>
+                                            <td className="px-3 py-2 font-medium" colSpan={2}>
+                                                Total
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">{num(merma.unidades)}</td>
+                                            <td />
+                                            <td className="px-3 py-2 text-right font-mono font-semibold whitespace-nowrap tabular-nums">{bs(merma.costo_total)}</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        )}
+                    </BentoCard>
+
+                    <div className="space-y-3">
+                        <BentoCard title="Recorrido" icon={History}>
+                            <ol className="space-y-3">
+                                {pasos.map((p, i) => {
+                                    const Icon = p.icon;
+                                    return (
+                                        <li key={i} className="flex gap-2.5">
+                                            <span className={cn('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-muted/50 text-muted-foreground', p.tono)}>
+                                                <Icon className="h-3.5 w-3.5" />
+                                            </span>
+                                            <div className="min-w-0 text-xs">
+                                                <div className={cn('font-medium text-foreground', p.tono)}>{p.titulo}</div>
+                                                {p.detalle && <div className="text-muted-foreground">{p.detalle}</div>}
+                                                {p.fecha && <div className="text-muted-foreground tabular-nums">{fechaHora(p.fecha)}</div>}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        </BentoCard>
+
+                        <BentoCard title="Motivo y notas" icon={FileText}>
+                            <dl className="space-y-2.5 text-xs">
+                                <div>
+                                    <dt className="text-muted-foreground">Motivo</dt>
+                                    <dd className="font-medium">{merma.motivo ?? '—'}</dd>
                                 </div>
-
-                                {merma.motivo && (
-                                    <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Motivo
-                                        </Label>
-                                        <p className="mt-1 p-2.5 bg-muted rounded-md text-sm">
-                                            {merma.motivo}
-                                        </p>
-                                    </div>
-                                )}
-
                                 {merma.observaciones && (
                                     <div>
-                                        <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                            Observaciones
-                                        </Label>
-                                        <p className="mt-1 p-2.5 bg-muted rounded-md text-sm">
-                                            {merma.observaciones}
-                                        </p>
+                                        <dt className="text-muted-foreground">Observaciones</dt>
+                                        <dd className="whitespace-pre-line">{merma.observaciones}</dd>
                                     </div>
                                 )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Detalles de Productos */}
-                        <Card className="gap-3 rounded-md py-3 shadow-none">
-                            <CardHeader className="px-3 pt-0">
-                                <CardTitle className="text-sm font-semibold">Productos Afectados</CardTitle>
-                                <CardDescription className="text-xs">
-                                    Listado de productos incluidos en esta merma
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="px-3">
-                                {merma.detalles && merma.detalles.length > 0 ? (
-                                    <div className="overflow-x-auto rounded-md border">
-                                        <Table className="[&_th]:h-8 [&_th]:px-2 [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-muted-foreground [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-[13px]">
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead className="w-16">ID</TableHead>
-                                                    <TableHead>Producto</TableHead>
-                                                    <TableHead>Lote</TableHead>
-                                                    <TableHead className="text-right">Cantidad</TableHead>
-                                                    <TableHead className="text-right">Costo Unit.</TableHead>
-                                                    <TableHead className="text-right">Subtotal</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {merma.detalles.map((detalle, index) => (
-                                                    <TableRow key={index}>
-                                                        <TableCell className="font-mono text-muted-foreground">
-                                                            {can('productos.manage') ? (
-                                                                <a
-                                                                    href={`/productos/${detalle.producto?.id || detalle.producto_id}/edit`}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="text-blue-600 hover:underline dark:text-blue-400"
-                                                                    title="Abrir producto en otra pestaña"
-                                                                >
-                                                                    {detalle.producto?.id || detalle.producto_id}
-                                                                </a>
-                                                            ) : (
-                                                                detalle.producto?.id || detalle.producto_id
-                                                            )}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <div className="font-medium">
-                                                                {detalle.producto?.nombre || 'Producto no especificado'}
-                                                            </div>
-                                                            <div className="text-xs text-muted-foreground">
-                                                                {[detalle.producto?.sku && `SKU: ${detalle.producto.sku}`, detalle.producto?.codigo && `Código: ${detalle.producto.codigo}`]
-                                                                    .filter(Boolean)
-                                                                    .join(' · ')}
-                                                            </div>
-                                                            {detalle.observaciones && (
-                                                                <div className="text-[11px] text-muted-foreground mt-1">{detalle.observaciones}</div>
-                                                            )}
-                                                        </TableCell>
-                                                        <TableCell className="text-muted-foreground">
-                                                            {detalle.lote || '—'}
-                                                        </TableCell>
-                                                        <TableCell className="text-right whitespace-nowrap">
-                                                            {formatCantidad(detalle.cantidad)}
-                                                        </TableCell>
-                                                        <TableCell className="text-right whitespace-nowrap">
-                                                            {formatCurrencyMinimalDecimals(Number(detalle.costo_unitario) || 0)}
-                                                        </TableCell>
-                                                        <TableCell className="text-right font-medium text-red-600 whitespace-nowrap">
-                                                            {formatCurrencyMinimalDecimals(Number(detalle.costo_total) || 0)}
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                            <TableFooter>
-                                                <TableRow>
-                                                    <TableCell colSpan={3} className="text-right font-medium">Total</TableCell>
-                                                    <TableCell className="text-right font-medium whitespace-nowrap">
-                                                        {formatCantidad(merma.detalles.reduce((total, d) => total + (Number(d.cantidad) || 0), 0))}
-                                                    </TableCell>
-                                                    <TableCell />
-                                                    <TableCell className="text-right font-semibold text-red-600 whitespace-nowrap">
-                                                        {formatCurrencyMinimalDecimals(merma.detalles.reduce((total, d) => total + (Number(d.costo_total) || 0), 0))}
-                                                    </TableCell>
-                                                </TableRow>
-                                            </TableFooter>
-                                        </Table>
-                                    </div>
-                                ) : (
-                                    <div className="text-center py-6 text-muted-foreground">
-                                        <AlertTriangle className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                                        <p>No hay productos registrados en esta merma</p>
+                                {merma.observacion_aprobacion && (
+                                    <div
+                                        className={cn(
+                                            'rounded-md border px-2.5 py-2',
+                                            merma.estado === 'RECHAZADO'
+                                                ? 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/40'
+                                                : 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40',
+                                        )}
+                                    >
+                                        <dt className="font-medium">{merma.estado === 'RECHAZADO' ? 'Motivo del rechazo' : 'Nota de aprobación'}</dt>
+                                        <dd className="whitespace-pre-line">{merma.observacion_aprobacion}</dd>
                                     </div>
                                 )}
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Panel Lateral */}
-                    <div className="space-y-3">
-                        {/* Resumen */}
-                        <Card className="gap-3 rounded-md py-3 shadow-none">
-                            <CardHeader className="px-3 pt-0">
-                                <CardTitle className="text-sm font-semibold">Resumen</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-3 px-3">
-                                <div className="space-y-2">
-                                    <div className="flex justify-between">
-                                        <span className="text-sm">Total productos:</span>
-                                        <span className="font-medium">
-                                            {merma.total_productos || 0}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-sm">Cantidad total:</span>
-                                        <span className="font-medium">
-                                            {merma.total_cantidad || 0}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between border-t pt-1.5">
-                                        <span className="text-sm font-medium">Valor perdido:</span>
-                                        <span className="font-semibold tabular-nums text-red-600">
-                                            Bs. {merma.total_costo?.toFixed(2) || '0.00'}
-                                        </span>
-                                    </div>
+                                <div className="flex items-center gap-1.5 text-muted-foreground">
+                                    <Warehouse className="h-3 w-3" /> {merma.almacen?.nombre ?? 'Sin almacén'}
                                 </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Acciones Rápidas */}
-                        {merma.estado === 'PENDIENTE' && can('inventario.mermas.aprobar') && (
-                            <Card className="gap-3 rounded-md py-3 shadow-none">
-                                <CardHeader className="px-3 pt-0">
-                                    <CardTitle className="text-sm font-semibold">Acciones</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-2">
-                                    <Button
-                                        onClick={() => openDialog('aprobar')}
-                                        className="h-8 w-full text-xs bg-green-600 hover:bg-green-700"
-                                    >
-                                        <CheckCircle className="h-4 w-4 mr-2" />
-                                        Aprobar Merma
-                                    </Button>
-                                    <Button
-                                        variant="destructive"
-                                        onClick={() => openDialog('rechazar')}
-                                        className="h-8 w-full text-xs"
-                                    >
-                                        <XCircle className="h-4 w-4 mr-2" />
-                                        Rechazar Merma
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        )}
+                            </dl>
+                        </BentoCard>
                     </div>
                 </div>
             </div>
 
-            {/* Dialog de Aprobación/Rechazo */}
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>
-                            {dialogType === 'aprobar' ? 'Aprobar Merma' : 'Rechazar Merma'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {dialogType === 'aprobar'
-                                ? 'Al aprobar esta merma, se aplicarán los ajustes de inventario correspondientes.'
-                                : 'Al rechazar esta merma, deberá proporcionar una justificación.'}
-                        </DialogDescription>
-                    </DialogHeader>
+            <AccionMermaDialog
+                accion={accion ? { tipo: accion, merma } : null}
+                onClose={() => setAccion(null)}
+                onDone={() => router.reload()}
+            />
 
-                    <div className="space-y-4">
-                        <div>
-                            <Label htmlFor="observaciones">
-                                {dialogType === 'aprobar' ? 'Observaciones (opcional)' : 'Motivo del rechazo *'}
-                            </Label>
-                            <Textarea
-                                id="observaciones"
-                                placeholder={
-                                    dialogType === 'aprobar'
-                                        ? 'Comentarios adicionales sobre la aprobación...'
-                                        : 'Especifique el motivo del rechazo...'
-                                }
-                                value={dialogType === 'aprobar' ? observacionesAprobacion : observacionesRechazo}
-                                onChange={(e) =>
-                                    dialogType === 'aprobar'
-                                        ? setObservacionesAprobacion(e.target.value)
-                                        : setObservacionesRechazo(e.target.value)
-                                }
-                                rows={4}
-                            />
-                        </div>
-                    </div>
-
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
-                            onClick={() => setDialogOpen(false)}
-                            disabled={isApproving || isRejecting}
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            onClick={dialogType === 'aprobar' ? handleAprobar : handleRechazar}
-                            disabled={
-                                isApproving ||
-                                isRejecting ||
-                                (dialogType === 'rechazar' && !observacionesRechazo.trim())
-                            }
-                            className={dialogType === 'aprobar' ? 'bg-green-600 hover:bg-green-700' : ''}
-                            variant={dialogType === 'aprobar' ? 'default' : 'destructive'}
-                        >
-                            {isApproving || isRejecting ? 'Procesando...' :
-                                dialogType === 'aprobar' ? 'Aprobar' : 'Rechazar'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Modal de Selección de Formato de Impresión */}
-            {mostrarModalImpresion && (
+            {imprimir && (
                 <OutputSelectionModal
-                    isOpen={mostrarModalImpresion}
-                    onClose={() => setMostrarModalImpresion(false)}
+                    isOpen
+                    onClose={() => setImprimir(false)}
                     documentoId={merma.id}
                     tipoDocumento="merma"
-                    documentoInfo={{
-                        numero: merma.numero,
-                        fecha: new Date(merma.fecha).toLocaleDateString('es-ES'),
-                    }}
+                    documentoInfo={{ numero: merma.numero, fecha: merma.fecha ? new Date(merma.fecha).toLocaleDateString('es-ES') : undefined }}
                 />
             )}
         </AppLayout>

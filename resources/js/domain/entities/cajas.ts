@@ -208,9 +208,6 @@ export interface CajasIndexProps {
     movimientosHoy: MovimientoCaja[];
     totalMovimientos: number;
     historicoAperturas?: AperturaHistorico[];
-    tiposOperacion?: TipoOperacion[];
-    tiposOperacionClasificados?: Record<string, TipoOperacion[]>; // ✅ NUEVO: Tipos clasificados por ENTRADA/SALIDA/AJUSTE
-    tiposPago?: any[]; // ✅ NUEVO: Tipos de pago
     esVistaAdmin?: boolean; // ✅ NUEVO: Identificar si es vista admin
     usuarioDestino?: Usuario; // ✅ NUEVO: Usuario del cual se ve la caja
     efectivoEsperado?: EfectivoEsperado; // ✅ NUEVO: Efectivo esperado en caja

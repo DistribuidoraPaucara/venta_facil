@@ -68,9 +68,9 @@ export default function ComboExpandedRows({
         <Fragment key={`combo-${index}`}>
             {/* ✅ INFORMACIÓN REFERENCIAL: Cantidad de productos opcionales a elegir */}
             {cantidadALlevar && (
-                <tr className="bg-blue-50 dark:bg-blue-900/10 border-l-4 border-blue-400">
+                <tr className="border-l-2 border-border bg-muted/30">
                     <td colSpan={6} className="px-4 py-3">
-                        <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
+                        <div className="flex items-center gap-2 text-sm text-foreground/80">
                             <span className="text-lg">ℹ️</span>
                             <span className="font-medium">Referencia:</span>
                             <span>Seleccionar <strong>{cantidadALlevar}</strong> producto{cantidadALlevar !== 1 ? 's' : ''} opcional{cantidadALlevar !== 1 ? 's' : ''}</span>
@@ -80,19 +80,19 @@ export default function ComboExpandedRows({
             )}
 
             {/* ✅ NUEVO: Header mostrando resumen de selección + cantidad obligatoria por producto */}
-            <tr className="bg-amber-50 dark:bg-amber-900/20 border-l-4 border-amber-400">
+            <tr className="border-l-2 border-border bg-muted/30">
                 <td colSpan={6} className="px-4 py-3">
                     <div className="flex items-center justify-between">
                         {/* <div className="flex items-center gap-2 text-sm">
-                            <span className="text-amber-600 dark:text-amber-400 font-medium">📦 Componentes:</span>
-                            <span className="text-amber-700 dark:text-amber-300">
+                            <span className="text-foreground/80 font-medium">📦 Componentes:</span>
+                            <span className="text-foreground/80">
                                 <strong className="text-green-600 dark:text-green-400">{itemsSeleccionados.length} seleccionados</strong>
                                 {' '}/ {totalItems} disponibles
                             </span>
                         </div> */}
                         <div className="flex items-center gap-3 text-sm">
-                            <span className="text-amber-600 dark:text-amber-400">💡 Cantidad obligatoria por combo:</span>
-                            <span className="text-amber-700 dark:text-amber-300 font-medium bg-white dark:bg-zinc-800 px-2 py-1 rounded">
+                            <span className="text-foreground/80">💡 Cantidad obligatoria por combo:</span>
+                            <span className="text-foreground/80 font-medium border bg-background px-2 py-1 rounded">
                                 {itemsAMostrar
                                     .filter(i => i.es_obligatorio)
                                     .map(i => `${i.cantidad}×${i.producto_sku || i.producto_nombre}`)
@@ -107,7 +107,7 @@ export default function ComboExpandedRows({
             {itemsAMostrar.map((item: any, itemIndex: number) => (
                 <tr key={`combo-item-${index}-${itemIndex}`} className={`border-l-4 py-1 ${item._isChecked === true
                     ? 'bg-green-50 dark:bg-green-900/10 border-green-400'
-                    : 'bg-gray-100 dark:bg-gray-800/50 opacity-60 border-gray-300'
+                    : 'bg-muted/50 opacity-60 border-input'
                     }`}>
                     {/* Celda vacía bajo la columna ID de la tabla de detalles (mantiene la alineación) */}
                     <td className="px-2 py-3" />
@@ -131,19 +131,19 @@ export default function ComboExpandedRows({
                                         }
                                         onComboItemsChange?.(index, nuevosItems);
                                     }}
-                                    className="w-4 h-1 rounded border-gray-300 text-green-600 cursor-pointer accent-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="w-4 h-1 rounded border-input text-green-600 cursor-pointer accent-green-600 disabled:cursor-not-allowed disabled:opacity-50"
                                     title={readOnly ? (item._isChecked ? "Seleccionado" : "No seleccionado") : (item._isChecked ? "Deseleccionar" : "Seleccionar")}
                                 />
                             ) : (
                                 <span className="w-4 h-4 flex items-center justify-center text-green-600 dark:text-green-400 text-sm">✓</span>
                             )}
                             <div className="flex flex-col gap-0.5">
-                                <div className="text-sm font-medium text-purple-700 dark:text-purple-300">
+                                <div className="text-sm font-medium text-foreground/80">
                                     {item.producto_nombre}
-                                    {item.es_obligatorio && <span className="text-purple-600 dark:text-purple-400 ml-1 text-xs">*</span>}
+                                    {item.es_obligatorio && <span className="text-foreground/80 ml-1 text-xs">*</span>}
                                 </div>
                                 {/* ✅ NUEVO: Mostrar cantidad obligatoria por combo */}
-                                <div className="text-xs text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 px-2 py-0.5 rounded-sm w-fit">
+                                <div className="text-xs text-foreground/80 border bg-muted/50 px-2 py-0.5 rounded-sm w-fit">
                                     📦 {item.cantidad} × combo
                                 </div>
                             </div>
@@ -152,7 +152,7 @@ export default function ComboExpandedRows({
 
                     {/* SKU */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-gray-600 dark:text-gray-400">
+                        <span className="text-xs text-muted-foreground">
                             {item.producto_sku || '-'}
                         </span>
                     </td>
@@ -165,20 +165,20 @@ export default function ComboExpandedRows({
                                 type="text"
                                 readOnly
                                 value={`${(item.cantidad * (detalle.cantidad || 1)).toFixed(2)}`}
-                                className="w-28 px-2 py-1 text-sm font-bold border-2 border-green-400 dark:border-green-600 rounded-lg bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 cursor-default text-center"
+                                className="h-8 w-28 cursor-default rounded-md border bg-muted/40 px-2 text-center font-mono text-sm font-semibold tabular-nums"
                                 title={`${item.cantidad} × ${detalle.cantidad || 1} combo${(detalle.cantidad || 1) !== 1 ? 's' : ''}`}
                             />
                             {/* Detalles del cálculo */}
-                            <div className="text-xs text-gray-600 dark:text-gray-400 px-2">
+                            <div className="text-xs text-muted-foreground px-2">
                                 <span className="text-green-700 dark:text-green-400 font-semibold">
                                     {item.cantidad}
                                 </span>
                                 <span className="mx-1">×</span>
-                                <span className="text-purple-700 dark:text-purple-400 font-semibold">
+                                <span className="text-foreground/80 font-semibold">
                                     {detalle.cantidad || 1}
                                 </span>
                                 {/* Stock disponible */}
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold text-muted-foreground bg-muted">
                                     📊 Stock: {item.stock_disponible ?? 0}
                                 </span>
                             </div>
@@ -188,7 +188,7 @@ export default function ComboExpandedRows({
 
                     {/* Precio */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs font-semibold text-purple-700 dark:text-purple-300">
+                        <span className="text-xs font-semibold text-foreground/80">
                             {formatCurrencyWith2Decimals(item.precio_unitario || 0)}
                         </span>
                     </td>
@@ -202,28 +202,28 @@ export default function ComboExpandedRows({
 
                     {/* Subtotal */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs font-bold text-purple-700 dark:text-purple-300">
+                        <span className="text-xs font-bold text-foreground/80">
                             {formatCurrencyWith2Decimals((item.cantidad || 0) * (item.precio_unitario || 0))}
                         </span>
                     </td>
 
                     {/* Categoría */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-gray-600 dark:text-gray-400">
+                        <span className="text-xs text-muted-foreground">
                             {item.producto_categoria || '-'}
                         </span>
                     </td>
 
                     {/* Unidad */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-gray-600 dark:text-gray-400">
+                        <span className="text-xs text-muted-foreground">
                             {item.unidad_medida_nombre || '-'}
                         </span>
                     </td>
 
                     {/* Marca */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-gray-600 dark:text-gray-400">
+                        <span className="text-xs text-muted-foreground">
                             {item.producto_marca || '-'}
                         </span>
                     </td>

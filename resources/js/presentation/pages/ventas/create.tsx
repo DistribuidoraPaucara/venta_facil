@@ -30,7 +30,46 @@ import {
     tieneProductosPrestables,
 } from '@/infrastructure/helpers/prestables.helper';
 import ventasService from '@/infrastructure/services/ventas.service';
-import { formatCurrencyMinimalDecimals } from '@/lib/utils';
+import { cn, formatCurrencyMinimalDecimals } from '@/lib/utils';
+import { BentoCard, CountPill, Field, PageHeader } from '@/presentation/components/bento/bento-ui';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/presentation/components/ui/alert-dialog';
+import { Button } from '@/presentation/components/ui/button';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    Banknote,
+    Check,
+    CheckCircle2,
+    Eraser,
+    Loader2,
+    Lock,
+    Mail,
+    MapPin,
+    Phone,
+    Save,
+    ShoppingCart,
+    Store,
+    Truck,
+    User,
+    Wallet,
+    Zap,
+} from 'lucide-react';
+
+const inputDenso =
+    'h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
+const inputMonto = cn(
+    inputDenso,
+    '[appearance:textfield] text-right font-mono tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+);
 
 interface TipoPrecio {
     id: number;
@@ -501,7 +540,10 @@ export default function VentaForm() {
                     setManuallySelectedTipoPrecio(parsed.manuallySelectedTipoPrecio);
                 }
 
-                NotificationService.success('✅ Venta restaurada desde borrador anterior');
+                // Solo avisar si el borrador tenía productos (siempre se guarda uno, aunque esté vacío)
+                if (parsed.detallesWithProducts?.length > 0) {
+                    NotificationService.success(`Venta restaurada del borrador (${parsed.detallesWithProducts.length} producto(s))`);
+                }
             } catch (error) {
                 console.error('❌ Error restaurando venta desde localStorage:', error);
             }
@@ -1797,7 +1839,18 @@ export default function VentaForm() {
     const selectedMoneda = monedasSeguro.find((m) => m.id === data.moneda_id);
     const selectedEstado = estadosSeguro.find((e) => e.id === data.estado_documento_id);
 
-    // Mostrar alert si no hay caja abierta
+    const tipoPagoSeleccionado = tiposPagoSeguro.find((t) => t.id === data.tipo_pago_id);
+    const isCreditoPayment = tipoPagoSeleccionado?.codigo === 'CREDITO';
+    const creditoNoPermitido = !clienteSeleccionado?.puede_tener_credito && isCreditoPayment;
+    const botonDeshabilitado = isSubmitting || detallesWithProducts.length === 0 || (!isCreditoPayment && !stockValido);
+    const montoPagado = Number(data.monto_pagado_inicial) || 0;
+    const diferenciaPago = montoPagado - data.total;
+    const pagoExacto = montoPagado > 0 && Math.abs(diferenciaPago) < 0.01;
+    const faltaPago = montoPagado > 0 && diferenciaPago < -0.01;
+    const unidades = detallesWithProducts.reduce((s, d) => s + (Number(d.cantidad) || 0), 0);
+    const titulo = isEditing ? 'Editar venta' : 'Nueva venta';
+
+    // Sin caja abierta no se puede vender
     if (!cargandoCaja && !cajaInfo?.tiene_caja_abierta) {
         return (
             <AppLayout
@@ -1807,19 +1860,17 @@ export default function VentaForm() {
                 ]}
             >
                 <Head title="Nueva venta" />
-                <div className="space-y-4 p-6">
-                    <div className="rounded-lg border border-red-500 bg-red-50 p-4 dark:bg-red-900/20">
-                        <h3 className="text-lg font-semibold text-red-700 dark:text-red-400">🚫 Caja Cerrada</h3>
-                        <p className="mt-2 text-red-600 dark:text-red-300">
-                            No puedes crear una venta sin una caja abierta. Por favor, abre una caja primero desde el módulo de Cajas.
-                        </p>
+                <div className="p-3 md:p-4">
+                    <div className="mx-auto mt-10 max-w-md rounded-lg border border-red-500/30 bg-card p-6 text-center shadow-xs">
+                        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-red-500/10 text-red-600 dark:text-red-400">
+                            <Lock className="h-5 w-5" />
+                        </span>
+                        <h3 className="mt-3 text-base font-semibold">Caja cerrada</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">No puedes registrar ventas sin una caja abierta. Abre una caja desde el módulo de Cajas.</p>
+                        <Button asChild size="sm" className="mt-4 h-8">
+                            <Link href="/cajas">Ir a Cajas</Link>
+                        </Button>
                     </div>
-                    <Link
-                        href="/cajas"
-                        className="inline-block rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
-                    >
-                        Ir a Cajas
-                    </Link>
                 </div>
             </AppLayout>
         );
@@ -1829,38 +1880,54 @@ export default function VentaForm() {
         <AppLayout
             breadcrumbs={[
                 { title: 'Ventas', href: '/ventas' },
-                { title: isEditing ? 'Editar venta' : 'Nueva venta', href: '#' },
+                { title: titulo, href: '#' },
             ]}
         >
-            <Head title={isEditing ? 'Editar venta' : 'Nueva venta'} />
+            <Head title={titulo} />
 
-            <form onSubmit={handleSubmit} className="space-y-2 px-2 py-2">
-                {/* Indicador de verificación de caja */}
-                {cargandoCaja && (
-                    <div className="rounded-lg border border-blue-300 bg-blue-50 p-4 dark:bg-blue-900/20">
-                        <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
-                            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-blue-400 border-t-transparent"></span>
-                            Verificando estado de caja...
-                        </div>
-                    </div>
-                )}
+            <form onSubmit={handleSubmit} className="space-y-3 p-3 pb-28 md:p-4 md:pb-28">
+                <PageHeader
+                    title={titulo}
+                    description="Elige el cliente, agrega los productos y registra el cobro. El stock se descuenta al guardar."
+                    actions={
+                        <>
+                            {cargandoCaja && (
+                                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Verificando caja…
+                                </span>
+                            )}
+                            {!isEditing && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 gap-1.5"
+                                    onClick={limpiarBorrador}
+                                    title="Vaciar el formulario y borrar el borrador guardado"
+                                >
+                                    <Eraser className="h-3.5 w-3.5" /> Limpiar
+                                </Button>
+                            )}
+                            <Button asChild variant="outline" size="sm" className="h-8 gap-1.5">
+                                <Link href="/ventas">
+                                    <ArrowLeft className="h-3.5 w-3.5" /> Ventas
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                />
 
-                {/* Banner de advertencia - caja sin abrir */}
-                {shouldShowBanner && (
-                    <div className="mb-4">
-                        <AlertSinCaja onAbrir={() => router.visit('/cajas')} onVerCajas={() => router.visit('/cajas')} />
-                    </div>
-                )}
+                {/* Aviso: caja sin abrir */}
+                {shouldShowBanner && <AlertSinCaja onAbrir={() => router.visit('/cajas')} onVerCajas={() => router.visit('/cajas')} />}
 
-                {/* Información básica */}
-                <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 items-start">
-                        {/* Campo número oculto - se genera automáticamente */}
-                        <input type="hidden" value={data.numero} onChange={(e) => setData('numero', e.target.value)} />
-                        {/* Campo moneda oculto - se establece automáticamente a BOB */}
-                        <input type="hidden" value={data.moneda_id} onChange={(e) => setData('moneda_id', Number(e.target.value))} />
+                {/* Campos ocultos: número (lo genera el backend) y moneda (BOB) */}
+                <input type="hidden" value={data.numero} onChange={(e) => setData('numero', e.target.value)} />
+                <input type="hidden" value={data.moneda_id} onChange={(e) => setData('moneda_id', Number(e.target.value))} />
 
-                        <div>
+                {/* Cliente, tipo de pago y entrega */}
+                <BentoCard title="Cliente" icon={User} accent="blue" bodyClassName="p-3">
+                    <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_auto]">
+                        <div className="min-w-0">
                             <InputSearch
                                 id="cliente_search"
                                 label="Cliente"
@@ -1870,11 +1937,7 @@ export default function VentaForm() {
                                 onChange={(value, option) => {
                                     setData('cliente_id', value || 0);
                                     setClienteValue(value);
-                                    if (option) {
-                                        setClienteDisplay(option.label);
-                                    } else {
-                                        setClienteDisplay('');
-                                    }
+                                    setClienteDisplay(option ? option.label : '');
                                 }}
                                 placeholder="Buscar cliente por nombre, NIT/CI o teléfono..."
                                 emptyText="No se encontraron clientes"
@@ -1889,29 +1952,27 @@ export default function VentaForm() {
                                 createIconButtonTitle="Crear nuevo cliente"
                                 className="w-full"
                             />
-                            {errors.cliente_id && <p className="mt-1 text-sm text-red-600">{errors.cliente_id}</p>}
-                            {selectedCliente && (
-                                <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
-                                    {selectedCliente.telefono && <span>📱 {selectedCliente.telefono}</span>}
-                                    {selectedCliente.nit && (
-                                        <span>
-                                            {selectedCliente.telefono ? ' • ' : ''}NIT: {selectedCliente.nit}
+                            {selectedCliente && (selectedCliente.telefono || selectedCliente.nit || selectedCliente.email) && (
+                                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                                    {selectedCliente.telefono && (
+                                        <span className="flex items-center gap-1">
+                                            <Phone className="h-3 w-3" /> {selectedCliente.telefono}
                                         </span>
                                     )}
+                                    {selectedCliente.nit && <span className="font-mono">NIT {selectedCliente.nit}</span>}
                                     {selectedCliente.email && (
-                                        <span>
-                                            {selectedCliente.telefono || selectedCliente.nit ? ' • ' : ''}Email: {selectedCliente.email}
+                                        <span className="flex min-w-0 items-center gap-1 truncate">
+                                            <Mail className="h-3 w-3 shrink-0" /> {selectedCliente.email}
                                         </span>
                                     )}
                                 </p>
                             )}
                         </div>
 
-                        {/* ✅ NUEVO: Selector de tipo de pago con validación de crédito */}
                         {clienteSeleccionado && (
-                            <div>
+                            <div className="min-w-0">
                                 <SearchSelect
-                                    label="Tipo de Pago"
+                                    label="Tipo de pago"
                                     placeholder="Seleccionar tipo de pago"
                                     value={data.tipo_pago_id || ''}
                                     options={tiposPagoDisponibles}
@@ -1921,263 +1982,178 @@ export default function VentaForm() {
                                     searchPlaceholder="Buscar tipo de pago..."
                                     emptyText="No se encontraron tipos de pago"
                                 />
-                                {/* Mostrar advertencia si el cliente no puede usar crédito y se intentó seleccionar */}
-                                {!clienteSeleccionado?.puede_tener_credito && data.tipo_pago_id === tiposPagoSeguro.find((t) => t.codigo === 'CREDITO')?.id && (
-                                    <p className="mt-2 text-sm text-yellow-600 dark:text-yellow-400">
-                                        ⚠️ Este cliente no tiene habilitado crédito. Selecciona otro tipo de pago.
+                                {creditoNoPermitido ? (
+                                    <p className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+                                        <AlertTriangle className="h-3 w-3" /> Este cliente no tiene crédito habilitado. Elige otro tipo de pago.
                                     </p>
-                                )}
-                                {clienteSeleccionado?.puede_tener_credito && (
-                                    <p className="mt-2 text-xs text-green-600 dark:text-green-400">
-                                        ✓ Este cliente puede usar crédito
-                                    </p>
+                                ) : (
+                                    clienteSeleccionado?.puede_tener_credito && (
+                                        <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+                                            <CheckCircle2 className="h-3 w-3" /> Puede comprar a crédito
+                                        </p>
+                                    )
                                 )}
                             </div>
                         )}
 
-                        {/* ✅ REFACTORIZADO (2026-07-03): Toggle Switch elegante en lugar de dos botones */}
                         {logistica_envios && (
-                            <div className="flex flex-col justify-end gap-2">
-                                {/* <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                                    🚚 Requiere Envío
-                                </label> */}
-                                <div className="flex items-center gap-3">
-                                    {/* Toggle Switch */}
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const nuevoValor = !data.requiere_envio;
-                                            console.log('🚚 [VentaForm] Requiere envío:', nuevoValor);
-                                            setData('requiere_envio', nuevoValor);
-                                            if (!nuevoValor) {
-                                                setData('direccion_cliente_id', null);
-                                            }
-                                        }}
-                                        className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ${
-                                            data.requiere_envio ? 'bg-green-500 dark:bg-green-600' : 'bg-neutral-300 dark:bg-neutral-600'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
-                                                data.requiere_envio ? 'translate-x-6' : 'translate-x-1'
-                                            }`}
-                                        />
-                                    </button>
-                                    {/* Etiqueta descriptiva */}
-                                    <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                                        {data.requiere_envio ? '✅ Sí, requiere envío' : '❌ No requiere envío'}
-                                    </span>
+                            <div className="grid gap-1.5">
+                                <span className="text-xs font-medium text-muted-foreground">Entrega</span>
+                                {/* Retira en local / envío a domicilio */}
+                                <div role="radiogroup" aria-label="Tipo de entrega" className="inline-flex h-9 rounded-md border border-input p-0.5">
+                                    {[
+                                        { valor: false, etiqueta: 'Retira', icono: Store },
+                                        { valor: true, etiqueta: 'Envío', icono: Truck },
+                                    ].map((op) => {
+                                        const activo = Boolean(data.requiere_envio) === op.valor;
+                                        const Icono = op.icono;
+                                        return (
+                                            <button
+                                                key={op.etiqueta}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={activo}
+                                                onClick={() => {
+                                                    setData('requiere_envio', op.valor);
+                                                    if (!op.valor) setData('direccion_cliente_id', null);
+                                                }}
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 rounded px-3 text-sm transition-colors',
+                                                    activo ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                                                )}
+                                            >
+                                                <Icono className="h-3.5 w-3.5" /> {op.etiqueta}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}
                     </div>
+                </BentoCard>
 
-                    {/* Sección de Envío - Solo visible si logistica_envios = true Y requiere_envio = true */}
-                    {logistica_envios && data.requiere_envio && (
-                        <div className="mt-2 border-t border-neutral-200 pt-2 dark:border-neutral-800">
-                            <h3 className="text-md mb-2 font-medium text-neutral-900 dark:text-white">🚚 Detalles de Envío</h3>
+                {/* Envío: cuándo paga, preventista, entrega y dirección */}
+                {logistica_envios && data.requiere_envio && (
+                    <BentoCard title="Envío" icon={Truck} accent="orange" bodyClassName="p-3">
+                        <div className="grid gap-4 md:grid-cols-3">
+                            <div className="grid content-start gap-1.5">
+                                <span className="text-xs font-medium text-muted-foreground">Cuándo paga</span>
+                                {[
+                                    { valor: 'CONTRA_ENTREGA', titulo: 'Contra entrega', ayuda: 'Paga al recibir', icono: Truck },
+                                    { valor: 'ANTICIPADO_100', titulo: 'Anticipado 100%', ayuda: 'Paga antes del envío', icono: Zap },
+                                ].map((op) => {
+                                    const activo = data.politica_pago === op.valor;
+                                    const Icono = op.icono;
+                                    return (
+                                        <button
+                                            key={op.valor}
+                                            type="button"
+                                            onClick={() => setData('politica_pago', op.valor)}
+                                            aria-pressed={activo}
+                                            className={cn(
+                                                'flex items-center gap-2.5 rounded-md border px-3 py-2 text-left transition-colors',
+                                                activo ? 'border-orange-500/50 bg-orange-500/10' : 'border-input hover:bg-accent',
+                                            )}
+                                        >
+                                            <Icono className={cn('h-4 w-4 shrink-0', activo ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')} />
+                                            <span className="min-w-0">
+                                                <span className="block text-sm font-medium">{op.titulo}</span>
+                                                <span className="block text-xs text-muted-foreground">{op.ayuda}</span>
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
 
-                            {/* Campos de envío */}
-                            <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950/40">
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                    {/* ✅ NUEVO: Selector de política de pago para envíos - Moderno */}
-                                    <div>
-                                        {/* <label className="mb-3 block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">💳 Política de Pago</label> */}
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-1">
-                                            <button
-                                                type="button"
-                                                onClick={() => setData('politica_pago', 'CONTRA_ENTREGA')}
-                                                className={`rounded-lg border-2 p-2 text-left transition-all duration-200 ${
-                                                    data.politica_pago === 'CONTRA_ENTREGA'
-                                                        ? 'border-neutral-900 bg-neutral-100 shadow-sm dark:border-neutral-100 dark:bg-neutral-800'
-                                                        : 'border-neutral-300 bg-white hover:border-neutral-400 dark:border-neutral-600 dark:bg-neutral-800 dark:hover:border-neutral-500'
-                                                }`}
-                                            >
-                                                <div
-                                                    className={`text-2xl ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-500 dark:text-neutral-400'}`}
-                                                >
-                                                    <p
-                                                        className={`text-sm font-semibold ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-700 dark:text-blue-300' : 'text-neutral-900 dark:text-neutral-100'}`}
-                                                    >
-                                                        🚚 Contra Entrega
-                                                    </p>
-                                                    <p
-                                                        className={`text-xs ${data.politica_pago === 'CONTRA_ENTREGA' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-500 dark:text-neutral-400'}`}
-                                                    >
-                                                        Pago al recibir
-                                                    </p>
-                                                </div>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setData('politica_pago', 'ANTICIPADO_100')}
-                                                className={`rounded-lg border-2 p-2 text-left transition-all duration-200 ${
-                                                    data.politica_pago === 'ANTICIPADO_100'
-                                                        ? 'border-neutral-900 bg-neutral-100 shadow-sm dark:border-neutral-100 dark:bg-neutral-800'
-                                                        : 'border-neutral-300 bg-white hover:border-neutral-400 dark:border-neutral-600 dark:bg-neutral-800 dark:hover:border-neutral-500'
-                                                }`}
-                                            >
-                                                <p
-                                                    className={`text-sm font-semibold ${data.politica_pago === 'ANTICIPADO_100' ? 'text-green-700 dark:text-green-300' : 'text-neutral-900 dark:text-neutral-100'}`}
-                                                >
-                                                    ⚡Anticipado 100%
-                                                </p>
-                                                <p
-                                                    className={`text-xs ${data.politica_pago === 'ANTICIPADO_100' ? 'text-green-600 dark:text-green-400' : 'text-neutral-500 dark:text-neutral-400'}`}
-                                                >
-                                                    Antes de enviar
-                                                </p>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* ✅ NUEVO: Campo de Logística de Envíos - mostrar solo si logistica_envios (prop global) = true */}
-                                    {(() => {
-                                        const mostrar = logistica_envios;
-                                        return (
-                                            mostrar && (
-                                                <div className="grid grid-cols-1 gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:grid-cols-1 dark:border-neutral-800 dark:bg-neutral-950/40">
-                                                    {/* ✅ NUEVO: Selector de Preventista */}
-                                                    <div className="dark:border-green-800">
-                                                        <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                                                            👤 Preventista (Opcional)
-                                                        </label>
-                                                        {cargandoPrevenstitas ? (
-                                                            <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                                                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-green-600 border-t-transparent"></div>
-                                                                <span className="text-sm">Cargando preventistas...</span>
-                                                            </div>
-                                                        ) : preventistas.length > 0 ? (
-                                                            <select
-                                                                value={data.preventista_id || ''}
-                                                                onChange={(e) =>
-                                                                    setData('preventista_id', e.target.value ? Number(e.target.value) : null)
-                                                                }
-                                                                className="w-full rounded-md border border-neutral-300 h-8 px-2 text-xs shadow-sm focus:border-neutral-500 focus:ring-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-                                                            >
-                                                                <option value="">-- Selecciona un preventista --</option>
-                                                                {preventistas.map((prev) => (
-                                                                    <option key={prev.id} value={prev.id}>
-                                                                        {prev.name}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
-                                                        ) : (
-                                                            <p className="text-sm text-amber-600 dark:text-amber-400">
-                                                                ⚠️ No hay preventistas disponibles
-                                                            </p>
-                                                        )}
-                                                    </div>
-
-                                                    {/* ✅ NUEVO: Selector de Entrega con Búsqueda */}
-                                                    <div className="dark:border-green-800">
-                                                        <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                                                            🚚 Asignar a Entrega (Opcional)
-                                                        </label>
-                                                        <EntregaSearchSelector
-                                                            value={data.entrega_id}
-                                                            onValueChange={(value) => setData('entrega_id', value ? Number(value) : null)}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            )
-                                        );
-                                    })()}
-
-                                    {/* ✅ NUEVO: Card de información del cliente */}
-                                    {clienteSeleccionado && (
-                                        <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950/40">
-                                            {/* Selector de direcciones */}
-                                            <div className="dark:border-amber-800">
-                                                <label className="mb-2 block text-sm font-semibold text-neutral-900 dark:text-white">
-                                                    📍 Direcciones Disponibles
-                                                </label>
-                                                {cargandoDirecciones ? (
-                                                    <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-amber-600 border-t-transparent"></div>
-                                                        <span className="text-sm">Cargando direcciones...</span>
-                                                    </div>
-                                                ) : direccionesDisponibles.length > 0 ? (
-                                                    <div className="space-y-2">
-                                                        {direccionesDisponibles.map((dir) => (
-                                                            <button
-                                                                key={dir.id}
-                                                                type="button"
-                                                                onClick={() => setData('direccion_cliente_id', dir.id)}
-                                                                className={`w-full rounded-lg border-2 px-3 py-3 text-left transition-all ${
-                                                                    data.direccion_cliente_id === dir.id
-                                                                        ? 'border-neutral-900 bg-neutral-100 shadow-sm dark:border-neutral-100 dark:bg-neutral-800'
-                                                                        : 'border-neutral-300 bg-white hover:border-blue-400 dark:border-neutral-600 dark:bg-neutral-800 dark:hover:border-blue-500'
-                                                                }`}
-                                                            >
-                                                                {/* Observaciones como dato principal */}
-                                                                {dir.observaciones ? (
-                                                                    <>
-                                                                        <div className="flex items-center justify-between">
-                                                                            <p className="text-sm font-semibold text-neutral-900 uppercase dark:text-white">
-                                                                                🏷️ {dir.observaciones}
-                                                                            </p>
-                                                                            {dir.es_principal && (
-                                                                                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100">
-                                                                                    Principal
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-                                                                        {/* <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
-                                                                            📮 {dir.direccion}
-                                                                        </p> */}
-                                                                        {dir.localidad && (
-                                                                            <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-500">
-                                                                                🏘️{' '}
-                                                                                {typeof dir.localidad === 'string'
-                                                                                    ? dir.localidad
-                                                                                    : dir.localidad?.nombre}
-                                                                            </p>
-                                                                        )}
-                                                                    </>
-                                                                ) : (
-                                                                    <>
-                                                                        <div className="flex items-center justify-between">
-                                                                            <p className="text-sm font-semibold text-neutral-900 dark:text-white">
-                                                                                📮 {dir.direccion}
-                                                                            </p>
-                                                                            {dir.es_principal && (
-                                                                                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100">
-                                                                                    Principal
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-                                                                        {dir.localidad && (
-                                                                            <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
-                                                                                🏘️{' '}
-                                                                                {typeof dir.localidad === 'string'
-                                                                                    ? dir.localidad
-                                                                                    : dir.localidad?.nombre}
-                                                                            </p>
-                                                                        )}
-                                                                    </>
-                                                                )}
-                                                                {data.direccion_cliente_id === dir.id && (
-                                                                    <div className="mt-2 flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
-                                                                        ✅ Seleccionada
-                                                                    </div>
-                                                                )}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="rounded bg-amber-100 p-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-                                                        ⚠️ El cliente no tiene direcciones registradas. Completa la dirección manualmente a
-                                                        continuación.
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
+                            <div className="grid content-start gap-3">
+                                <Field label="Preventista (opcional)" htmlFor="preventista_id">
+                                    {cargandoPrevenstitas ? (
+                                        <span className="flex h-8 items-center gap-1.5 text-xs text-muted-foreground">
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando preventistas…
+                                        </span>
+                                    ) : preventistas.length > 0 ? (
+                                        <select
+                                            id="preventista_id"
+                                            value={data.preventista_id || ''}
+                                            onChange={(e) => setData('preventista_id', e.target.value ? Number(e.target.value) : null)}
+                                            className={inputDenso}
+                                        >
+                                            <option value="">Sin preventista</option>
+                                            {preventistas.map((prev) => (
+                                                <option key={prev.id} value={prev.id}>
+                                                    {prev.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    ) : (
+                                        <span className="text-xs text-muted-foreground">No hay preventistas disponibles</span>
                                     )}
+                                </Field>
+                                <div className="grid gap-1.5">
+                                    <span className="text-xs font-medium text-muted-foreground">Asignar a entrega (opcional)</span>
+                                    <EntregaSearchSelector value={data.entrega_id} onValueChange={(value) => setData('entrega_id', value ? Number(value) : null)} />
                                 </div>
                             </div>
+
+                            <div className="grid content-start gap-1.5">
+                                <span className="text-xs font-medium text-muted-foreground">Dirección de entrega</span>
+                                {!clienteSeleccionado ? (
+                                    <span className="text-xs text-muted-foreground">Elige un cliente primero.</span>
+                                ) : cargandoDirecciones ? (
+                                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando direcciones…
+                                    </span>
+                                ) : direccionesDisponibles.length > 0 ? (
+                                    <div className="grid max-h-56 gap-1.5 overflow-y-auto pr-0.5">
+                                        {direccionesDisponibles.map((dir) => {
+                                            const activa = data.direccion_cliente_id === dir.id;
+                                            const localidad = typeof dir.localidad === 'string' ? dir.localidad : dir.localidad?.nombre;
+                                            return (
+                                                <button
+                                                    key={dir.id}
+                                                    type="button"
+                                                    onClick={() => setData('direccion_cliente_id', dir.id)}
+                                                    aria-pressed={activa}
+                                                    className={cn(
+                                                        'flex items-start gap-2 rounded-md border px-2.5 py-2 text-left transition-colors',
+                                                        activa ? 'border-orange-500/50 bg-orange-500/10' : 'border-input hover:bg-accent',
+                                                    )}
+                                                >
+                                                    <MapPin className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', activa ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')} />
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="flex items-center justify-between gap-2">
+                                                            <span className="truncate text-sm font-medium">{dir.observaciones || dir.direccion}</span>
+                                                            {dir.es_principal && (
+                                                                <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                                                                    Principal
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                        {localidad && <span className="block truncate text-xs text-muted-foreground">{localidad}</span>}
+                                                    </span>
+                                                    {activa && <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600 dark:text-orange-400" />}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <p className="flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-2 text-xs text-amber-800 dark:text-amber-300">
+                                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> El cliente no tiene direcciones registradas.
+                                    </p>
+                                )}
+                            </div>
                         </div>
-                    )}
+                    </BentoCard>
+                )}
+
+                {/* Productos */}
+                <BentoCard
+                    title="Productos"
+                    icon={ShoppingCart}
+                    accent="violet"
+                    aside={detallesWithProducts.length > 0 ? <CountPill>{detallesWithProducts.length}</CountPill> : undefined}
+                    bodyClassName="p-2"
+                >
                     <ProductosTable
                         productos={productosSeguro}
                         detalles={detallesWithProducts}
@@ -2191,59 +2167,56 @@ export default function VentaForm() {
                         }}
                         transferenciaError={(errors.transferencia_monto || errors.transferencia_tipo) as string | undefined}
                         onUpdateDetail={updateDetail}
-                        onUpdateDetailMultiple={updateDetailMultiple} // ✅ NUEVO (2026-07-03): Actualizar múltiples campos de una sola vez
+                        onUpdateDetailMultiple={updateDetailMultiple}
                         onRemoveDetail={removeDetail}
                         onTotalsChange={calculateTotals}
                         tipo="venta"
                         errors={errors}
                         showLoteFields={false}
-                        almacen_id={almacen_id_empresa} // ✅ MODIFICADO: Pasar almacén de la empresa
+                        almacen_id={almacen_id_empresa}
                         almacenesVenta={almacenes_venta}
                         subtotalEditable
                         onDuplicarLinea={duplicarLinea}
-                        cliente_id={clienteSeleccionado?.id || null} // ✅ NUEVO: Pasar cliente para filtrar tipos_precio
-                        isClienteGeneral={clienteSeleccionado?.codigo_cliente === 'GENERAL'} // ✅ NUEVO: Indicar si es cliente GENERAL para seleccionar tipo de precio
-                        manuallySelectedTipoPrecio={manuallySelectedTipoPrecio} // ✅ NUEVO: Pasar estado de selecciones manuales
-                        isCalculatingPrices={precioRango.loading} // ✅ NUEVO: Mostrar indicador de carga
-                        onUpdateDetailUnidadConPrecio={updateDetailUnidadConPrecio} // ✅ NUEVO: Actualizar unidad y precio juntos
-                        onManualTipoPrecioChange={handleManualTipoPrecioChange} // ✅ MEMOIZADO
-                        onComboItemsChange={handleComboItemsChange} // ✅ MEMOIZADO
-                        carritoCalculado={precioRango.carritoCalculado} // ✅ NUEVO (2026-02-17): Pasar datos de rangos al componente
-                        onDetallesActualizados={handleDetallesActualizados} // ✅ MEMOIZADO
-                        es_farmacia={es_farmacia} // ✅ NUEVO: Indicador para mostrar/ocultar campos de medicamentos
+                        cliente_id={clienteSeleccionado?.id || null}
+                        isClienteGeneral={clienteSeleccionado?.codigo_cliente === 'GENERAL'}
+                        manuallySelectedTipoPrecio={manuallySelectedTipoPrecio}
+                        isCalculatingPrices={precioRango.loading}
+                        onUpdateDetailUnidadConPrecio={updateDetailUnidadConPrecio}
+                        onManualTipoPrecioChange={handleManualTipoPrecioChange}
+                        onComboItemsChange={handleComboItemsChange}
+                        carritoCalculado={precioRango.carritoCalculado}
+                        onDetallesActualizados={handleDetallesActualizados}
+                        es_farmacia={es_farmacia}
                     />
-                </div>
-                {/* Totales */}
-                {detallesWithProducts.length > 0 && (
-                    <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            {/* Descuento general */}
-                            <div>
-                                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Descuento general</label>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={data.descuento === 0 && data.descuento.toString() === '0' ? '' : data.descuento}
-                                    onChange={(e) => {
-                                        const valor = e.target.value;
-                                        const descuento = valor === '' ? 0 : parseFloat(valor);
-                                        if (!isNaN(descuento) && descuento >= 0) {
-                                            setData('descuento', descuento);
-                                            setData('total', data.subtotal - descuento);
-                                        }
-                                    }}
-                                    className="w-full h-8 rounded-md border border-neutral-300 px-2 text-right text-xs tabular-nums shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-                                    placeholder="0.00"
-                                />
-                            </div>
+                </BentoCard>
 
-                            {/* Desglose de Pagos: Efectivo */}
-                            <div>
-                                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Efectivo</label>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-sm text-neutral-600 dark:text-neutral-400">Bs.</span>
+                {/* Cobro */}
+                {detallesWithProducts.length > 0 && (
+                    <BentoCard title="Cobro" icon={Wallet} accent="emerald" bodyClassName="p-3">
+                        <div className="grid gap-4 lg:grid-cols-3">
+                            <div className="grid content-start gap-3 sm:grid-cols-3 lg:col-span-2">
+                                <Field label="Descuento general" htmlFor="descuento_general">
                                     <input
+                                        id="descuento_general"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={data.descuento === 0 && data.descuento.toString() === '0' ? '' : data.descuento}
+                                        onChange={(e) => {
+                                            const valor = e.target.value;
+                                            const descuento = valor === '' ? 0 : parseFloat(valor);
+                                            if (!isNaN(descuento) && descuento >= 0) {
+                                                setData('descuento', descuento);
+                                                setData('total', data.subtotal - descuento);
+                                            }
+                                        }}
+                                        className={inputMonto}
+                                        placeholder="0.00"
+                                    />
+                                </Field>
+                                <Field label="Efectivo" htmlFor="monto_efectivo">
+                                    <input
+                                        id="monto_efectivo"
                                         type="number"
                                         step="0.01"
                                         min="0"
@@ -2253,18 +2226,13 @@ export default function VentaForm() {
                                             setMontoEfectivo(valor === '' ? '' : parseFloat(valor) || 0);
                                         }}
                                         disabled={isSubmitting}
-                                        className="flex-1 [appearance:textfield] h-8 rounded-md border border-neutral-300 px-2 text-right text-xs tabular-nums shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white [&::-webkit-inner-spin-button]:[appearance:none] [&::-webkit-outer-spin-button]:[appearance:none]"
+                                        className={inputMonto}
                                         placeholder="0.00"
                                     />
-                                </div>
-                            </div>
-
-                            {/* Desglose de Pagos: Transferencia/QR */}
-                            <div>
-                                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Transferencia/QR</label>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-sm text-neutral-600 dark:text-neutral-400">Bs.</span>
+                                </Field>
+                                <Field label="Transferencia / QR" htmlFor="monto_transferencia">
                                     <input
+                                        id="monto_transferencia"
                                         type="number"
                                         step="0.01"
                                         min="0"
@@ -2274,173 +2242,106 @@ export default function VentaForm() {
                                             setMontoTransferencia(valor === '' ? '' : parseFloat(valor) || 0);
                                         }}
                                         disabled={isSubmitting}
-                                        className="flex-1 [appearance:textfield] h-8 rounded-md border border-neutral-300 px-2 text-right text-xs tabular-nums shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white [&::-webkit-inner-spin-button]:[appearance:none] [&::-webkit-outer-spin-button]:[appearance:none]"
+                                        className={inputMonto}
                                         placeholder="0.00"
                                     />
-                                </div>
-                                {/* ✅ NUEVO: Generar QR para mostrarle al cliente (ayuda visual, no confirma el pago solo) */}
-                                {/* <button
-                                    type="button"
-                                    onClick={() => setShowQrCobroModal(true)}
-                                    disabled={(Number(montoTransferencia) || data.total) <= 0}
-                                    className="mt-1 w-full rounded-md border border-blue-300 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300 dark:hover:bg-blue-900/40"
-                                >
-                                    📱 Generar QR
-                                </button> */}
+                                </Field>
+                                <p className="text-[11px] text-muted-foreground sm:col-span-3">
+                                    El tipo de pago se ajusta solo según los montos. Si el cliente entrega más, se muestra el cambio.
+                                </p>
                             </div>
+
+                            <dl className="h-fit divide-y overflow-hidden rounded-md border text-sm">
+                                {data.descuento > 0 && (
+                                    <>
+                                        <div className="flex items-center justify-between px-3 py-1.5">
+                                            <dt className="text-xs text-muted-foreground">Subtotal</dt>
+                                            <dd className="font-mono tabular-nums">{formatCurrencyMinimalDecimals(data.subtotal)}</dd>
+                                        </div>
+                                        <div className="flex items-center justify-between px-3 py-1.5">
+                                            <dt className="text-xs text-muted-foreground">Descuento</dt>
+                                            <dd className="font-mono text-red-600 tabular-nums dark:text-red-400">− {formatCurrencyMinimalDecimals(data.descuento)}</dd>
+                                        </div>
+                                    </>
+                                )}
+                                <div className="flex items-center justify-between bg-emerald-500/10 px-3 py-2">
+                                    <dt className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Total a pagar</dt>
+                                    <dd className="font-mono text-lg font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                                        {formatCurrencyMinimalDecimals(data.total)}
+                                    </dd>
+                                </div>
+                                {montoPagado > 0 && (
+                                    <>
+                                        <div className="flex items-center justify-between px-3 py-1.5">
+                                            <dt className="text-xs text-muted-foreground">Recibido</dt>
+                                            <dd className="font-mono tabular-nums">{formatCurrencyMinimalDecimals(montoPagado)}</dd>
+                                        </div>
+                                        <div
+                                            className={cn(
+                                                'flex items-center justify-between px-3 py-2 font-semibold',
+                                                faltaPago
+                                                    ? 'bg-red-500/10 text-red-700 dark:text-red-400'
+                                                    : pagoExacto
+                                                      ? 'bg-emerald-500/5 text-emerald-700 dark:text-emerald-400'
+                                                      : 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+                                            )}
+                                        >
+                                            <dt className="flex items-center gap-1.5 text-xs">
+                                                {faltaPago ? <AlertTriangle className="h-3.5 w-3.5" /> : pagoExacto ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Banknote className="h-3.5 w-3.5" />}
+                                                {faltaPago ? 'Falta' : pagoExacto ? 'Pago exacto' : 'Cambio'}
+                                            </dt>
+                                            <dd className="font-mono text-base tabular-nums">
+                                                {formatCurrencyMinimalDecimals(pagoExacto ? 0 : Math.abs(diferenciaPago))}
+                                            </dd>
+                                        </div>
+                                    </>
+                                )}
+                            </dl>
                         </div>
+                    </BentoCard>
+                )}
 
-                        {/* ✅ MEJORADO (2026-09-07): Resumen completo de la transacción con cálculo automático de cambio */}
-                        <div className="space-y-2 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950/40">
-                            {/* Descuento */}
-                            {data.descuento > 0 && (
-                                <>
-                                    <div className="flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-400">
-                                        <span>Subtotal:</span>
-                                        <span className="font-medium">
-                                            {formatCurrencyMinimalDecimals(data.subtotal)}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-red-600 dark:text-red-400">Descuento:</span>
-                                        <span className="font-medium text-red-600 dark:text-red-400">
-                                            -{formatCurrencyMinimalDecimals(data.descuento)}
-                                        </span>
-                                    </div>
-                                </>
-                            )}
-
-                            {/* Total (Siempre visible) */}
-                            <div className="flex items-center justify-between border-t border-neutral-200 py-2 dark:border-neutral-800">
-                                <span className="text-sm font-bold text-neutral-900 dark:text-white">Total a Pagar:</span>
-                                <span className="text-xl font-bold text-neutral-900 dark:text-white">
+                {/* Barra fija: resumen y guardar */}
+                <div className="fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(56rem,calc(100%-1.5rem))]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/95 px-4 py-2.5 shadow-lg backdrop-blur">
+                        <div className="min-w-0 text-xs">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                <span>
+                                    <span className="font-mono font-semibold tabular-nums">{detallesWithProducts.length}</span> producto(s)
+                                </span>
+                                <span>
+                                    <span className="font-mono font-semibold tabular-nums">{unidades.toLocaleString('es-BO')}</span> unidades
+                                </span>
+                                <span className="font-mono text-sm font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                                     {formatCurrencyMinimalDecimals(data.total)}
                                 </span>
                             </div>
-
-                            {/* Monto Pagado y Cambio */}
-                            {(() => {
-                                const montoPagado = Number(data.monto_pagado_inicial) || 0;
-                                const diferencia = montoPagado - data.total;
-                                const tieneDeuda = montoPagado < data.total && montoPagado > 0;
-                                const tieneCambio = diferencia > 0;
-                                const esPagoExacto = Math.abs(diferencia) < 0.01;
-
-                                if (montoPagado === 0) {
-                                    return (
-                                        <div className="flex items-center justify-between pt-2 text-xs text-neutral-500 dark:text-neutral-400">
-                                            <span>Monto Pagado:</span>
-                                            <span className="font-medium">Bs. 0.00</span>
-                                        </div>
-                                    );
-                                }
-
-                                return (
-                                    <>
-                                        {/* Monto Pagado */}
-                                        <div className="flex items-center justify-between text-sm dark:text-neutral-300">
-                                            <span className="text-neutral-700 dark:text-neutral-300">Monto Pagado:</span>
-                                            <span className="font-medium text-neutral-900 dark:text-white">
-                                                {formatCurrencyMinimalDecimals(montoPagado)}
-                                            </span>
-                                        </div>
-
-                                        {/* Cambio / Deuda / Pago Exacto */}
-                                        <div
-                                            className={`flex items-center justify-between rounded p-2 text-sm font-bold ${
-                                                tieneDeuda
-                                                    ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
-                                                    : esPagoExacto
-                                                      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
-                                                      : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                                            }`}
-                                        >
-                                            <span className="flex items-center gap-1">
-                                                {tieneDeuda && '⚠️'}
-                                                {esPagoExacto && '✅'}
-                                                {tieneCambio && '💵'}
-                                                {tieneDeuda ? 'Falta:' : esPagoExacto ? 'Pago Exacto' : 'Cambio:'}
-                                            </span>
-                                            <span className="text-right">
-                                                {tieneDeuda
-                                                    ? formatCurrencyMinimalDecimals(Math.abs(diferencia))
-                                                    : esPagoExacto
-                                                      ? 'Bs. 0.00'
-                                                      : formatCurrencyMinimalDecimals(diferencia)}
-                                            </span>
-                                        </div>
-                                    </>
-                                );
-                            })()}
+                            <div className="mt-0.5 truncate text-muted-foreground">
+                                {[clienteDisplay || 'Sin cliente', tipoPagoSeleccionado?.nombre, logistica_envios ? (data.requiere_envio ? 'Envío' : 'Retira en local') : null]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {!stockValido && !isCreditoPayment && detallesWithProducts.length > 0 && (
+                                <span className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+                                    <AlertTriangle className="h-3.5 w-3.5" /> Stock insuficiente
+                                </span>
+                            )}
+                            <Button asChild variant="ghost" size="sm" className="h-8">
+                                <Link href="/ventas">Cancelar</Link>
+                            </Button>
+                            <Button type="submit" size="sm" className="h-8 gap-1.5" disabled={botonDeshabilitado}>
+                                {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                                {isSubmitting ? 'Guardando…' : isEditing ? 'Actualizar venta' : 'Crear venta'}
+                            </Button>
                         </div>
                     </div>
-                )}
-
-                {/* Acciones */}
-                <div className="sticky bottom-0 z-10 -mx-2 flex items-center justify-end gap-2 border-t border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/90">
-                    <Link
-                        href="/ventas"
-                        className="inline-flex items-center rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                    >
-                        Cancelar
-                    </Link>
-
-                    {/* ✅ NUEVO: Botón para limpiar borrador manualmente */}
-                    <button
-                        type="button"
-                        onClick={limpiarBorrador}
-                        className="inline-flex items-center rounded-md border border-neutral-300 bg-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-300 focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 focus:outline-none dark:border-neutral-600 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600 dark:focus:ring-offset-neutral-900"
-                        title="Limpiar el borrador de venta guardado en localStorage"
-                    >
-                        🗑️ Limpiar
-                    </button>
-
-                    {/* ✅ NUEVO: Botón para refrescar datos desde el servidor */}
-                    {/* <button
-                        type="button"
-                        onClick={refrescarDatos}
-                        className="inline-flex items-center px-4 py-2 text-sm font-medium text-neutral-700 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-600 dark:hover:bg-blue-900/50 dark:focus:ring-offset-neutral-900 transition-colors"
-                        title="Refrescar datos desde el servidor (si cambió es_farmacia en Empresa)"
-                    >
-                        🔄 Refrescar datos
-                    </button> */}
-
-                    {/* ✅ NUEVO: Permitir CREDITO incluso con stock insuficiente */}
-                    {(() => {
-                        const tipoPagoSeleccionado = tipos_pago?.find((t: any) => t.id === data.tipo_pago_id);
-                        const isCreditoPayment = tipoPagoSeleccionado?.codigo === 'CREDITO';
-                        const buttonDisabled = isSubmitting || detallesWithProducts.length === 0 || (!isCreditoPayment && !stockValido);
-
-                        return (
-                            <button
-                                type="submit"
-                                disabled={buttonDisabled}
-                                className={`inline-flex items-center rounded-md border border-transparent px-4 py-2 text-sm font-medium text-white transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-neutral-900 ${
-                                    !stockValido && !isCreditoPayment
-                                        ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                                        : 'bg-neutral-900 hover:bg-neutral-800 focus:ring-neutral-500 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200'
-                                }`}
-                            >
-                                {isSubmitting
-                                    ? 'Guardando...'
-                                    : !stockValido && !isCreditoPayment
-                                      ? 'Stock insuficiente'
-                                      : isEditing
-                                        ? 'Actualizar venta'
-                                        : 'Crear venta'}
-                            </button>
-                        );
-                    })()}
                 </div>
             </form>
 
             {/* Modal de QR de cobro (ayuda visual, no confirma el pago solo) */}
-            <QrCobroModal
-                isOpen={showQrCobroModal}
-                onClose={() => setShowQrCobroModal(false)}
-                monto={Number(montoTransferencia) || data.total}
-                monedaId={Number(data.moneda_id)}
-            />
+            <QrCobroModal isOpen={showQrCobroModal} onClose={() => setShowQrCobroModal(false)} monto={Number(montoTransferencia) || data.total} monedaId={Number(data.moneda_id)} />
 
             {/* Modal para crear cliente */}
             <ModalCrearCliente
@@ -2450,40 +2351,23 @@ export default function VentaForm() {
                 searchQuery={clienteSearchQuery}
             />
 
-            {/* ✅ NUEVO: Modal de confirmación para limpiar borrador */}
-            {showClearDraftConfirm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/60">
-                    <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-lg max-w-sm w-full mx-4 p-6">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center">
-                                <span className="text-2xl">⚠️</span>
-                            </div>
-                            <h3 className="text-lg font-semibold text-neutral-900 dark:text-white">
-                                ¿Limpiar borrador?
-                            </h3>
-                        </div>
-
-                        <p className="text-neutral-600 dark:text-neutral-400 mb-6">
-                            Se eliminará el borrador guardado en localStorage. <strong>Esta acción no se puede deshacer.</strong>
-                        </p>
-
-                        <div className="flex gap-3 justify-end">
-                            <button
-                                onClick={() => setShowClearDraftConfirm(false)}
-                                className="px-4 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors font-medium"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                onClick={confirmarLimpiarBorrador}
-                                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors font-medium"
-                            >
-                                🗑️ Limpiar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* Confirmar limpiar el formulario */}
+            <AlertDialog open={showClearDraftConfirm} onOpenChange={setShowClearDraftConfirm}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Limpiar la venta?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Se quitan los productos y el cobro, y se borra el borrador guardado en este navegador. No se puede deshacer.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={confirmarLimpiarBorrador} className="bg-red-600 text-white hover:bg-red-700">
+                            Limpiar
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </AppLayout>
     );
 }

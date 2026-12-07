@@ -80,7 +80,7 @@ imprimir.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     imprimir.form = imprimirForm
 /**
 * @see \App\Http\Controllers\InventarioController::exportar
- * @see app/Http/Controllers/InventarioController.php:4764
+ * @see app/Http/Controllers/InventarioController.php:4893
  * @route '/inventario/movimientos/exportar'
  */
 export const exportar = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -95,7 +95,7 @@ exportar.definition = {
 
 /**
 * @see \App\Http\Controllers\InventarioController::exportar
- * @see app/Http/Controllers/InventarioController.php:4764
+ * @see app/Http/Controllers/InventarioController.php:4893
  * @route '/inventario/movimientos/exportar'
  */
 exportar.url = (options?: RouteQueryOptions) => {
@@ -104,7 +104,7 @@ exportar.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InventarioController::exportar
- * @see app/Http/Controllers/InventarioController.php:4764
+ * @see app/Http/Controllers/InventarioController.php:4893
  * @route '/inventario/movimientos/exportar'
  */
 exportar.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -113,7 +113,7 @@ exportar.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\InventarioController::exportar
- * @see app/Http/Controllers/InventarioController.php:4764
+ * @see app/Http/Controllers/InventarioController.php:4893
  * @route '/inventario/movimientos/exportar'
  */
 exportar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -123,7 +123,7 @@ exportar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\InventarioController::exportar
- * @see app/Http/Controllers/InventarioController.php:4764
+ * @see app/Http/Controllers/InventarioController.php:4893
  * @route '/inventario/movimientos/exportar'
  */
     const exportarForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -133,7 +133,7 @@ exportar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\InventarioController::exportar
- * @see app/Http/Controllers/InventarioController.php:4764
+ * @see app/Http/Controllers/InventarioController.php:4893
  * @route '/inventario/movimientos/exportar'
  */
         exportarForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -142,7 +142,7 @@ exportar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\InventarioController::exportar
- * @see app/Http/Controllers/InventarioController.php:4764
+ * @see app/Http/Controllers/InventarioController.php:4893
  * @route '/inventario/movimientos/exportar'
  */
         exportarForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

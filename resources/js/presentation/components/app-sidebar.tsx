@@ -63,13 +63,23 @@ const useSidebarModules = () => {
     useEffect(() => {
         const fetchModules = async () => {
             try {
-                const response = await fetch('/api/modulos-sidebar', { credentials: 'include' });
+                const response = await fetch('/api/modulos-sidebar', {
+                    credentials: 'include',
+                    headers: { Accept: 'application/json' },
+                });
                 // console.log('📡 Response status:', response.status, response.statusText);
 
                 if (!response.ok) {
                     const responseText = await response.text();
                     console.error('❌ Response body:', responseText.substring(0, 500));
                     throw new Error(`Error al cargar módulos del sidebar (Status: ${response.status})`);
+                }
+
+                const contentType = response.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                    const responseText = await response.text();
+                    console.error('❌ Unexpected sidebar API response:', responseText.substring(0, 500));
+                    throw new Error('La API de módulos devolvió una respuesta que no es JSON. Verifica la sesión.');
                 }
 
                 const data: ModuloAPI[] = await response.json();

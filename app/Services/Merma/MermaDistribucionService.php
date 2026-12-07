@@ -91,33 +91,37 @@ class MermaDistribucionService
                     // Si se especifica lote específico, usar ese
                     $stockProducto = StockProducto::where('id', $productoData['stock_producto_id'])
                         ->where('almacen_id', $almacenId)
+                        ->where('producto_id', $productoId) // el lote debe ser de este producto
                         ->lockForUpdate()
                         ->first();
 
                     if (!$stockProducto) {
-                        throw new Exception("Lote no encontrado para producto ID {$productoId}");
+                        throw new Exception("El lote elegido no corresponde a {$producto->nombre} o ya no existe");
                     }
                     $stockProductos = collect([$stockProducto]);
                 } else {
                     // Si NO se especifica lote, buscar TODOS los lotes (FIFO)
                     $stockProductos = StockProducto::where('producto_id', $productoId)
                         ->where('almacen_id', $almacenId)
-                        ->where('cantidad', '>', 0)
-                        ->orderBy('id', 'asc')  // FIFO: primero creado
+                        ->where('cantidad_disponible', '>', 0)
+                        // Primero en vencer (los sin fecha al final), luego el más antiguo
+                        ->orderByRaw('fecha_vencimiento IS NULL, fecha_vencimiento ASC')
+                        ->orderBy('id', 'asc')
                         ->lockForUpdate()
                         ->get();
 
                     if ($stockProductos->isEmpty()) {
-                        throw new Exception("Stock no encontrado para producto ID {$productoId}");
+                        throw new Exception("{$producto->nombre} no tiene stock disponible en este almacén");
                     }
                 }
 
                 // Validar stock disponible
-                $stockTotal = $stockProductos->sum('cantidad');
+                // Solo lo disponible: lo reservado (ventas/proformas en curso) no se puede dar de baja
+                $stockTotal = (float) $stockProductos->sum('cantidad_disponible');
                 if ($stockTotal < $cantidadAMermar) {
                     throw new Exception(
                         "Stock insuficiente para {$producto->nombre}. " .
-                        "Disponible: {$stockTotal}, Solicitado: {$cantidadAMermar}"
+                        "Disponible: " . round($stockTotal, 2) . ", solicitado: " . round($cantidadAMermar, 2)
                     );
                 }
 
@@ -132,7 +136,10 @@ class MermaDistribucionService
                         break;
                     }
 
-                    $cantidadAMermarDelLote = min($cantidadRestante, (float) $lote->cantidad);
+                    $cantidadAMermarDelLote = min($cantidadRestante, (float) $lote->cantidad_disponible);
+                    if ($cantidadAMermarDelLote <= 0) {
+                        continue;
+                    }
 
                     // Capturar ANTES
                     $cantidadAnterior = (float) $lote->cantidad;

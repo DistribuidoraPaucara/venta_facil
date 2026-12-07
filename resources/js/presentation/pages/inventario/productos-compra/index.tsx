@@ -1,12 +1,34 @@
+/**
+ * Productos para comprar: productos del almacén principal por debajo del mínimo.
+ * Estilo Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui).
+ * Desde aquí se eligen productos y cantidades y se crea una orden de compra en BORRADOR.
+ */
 import { Head, router } from '@inertiajs/react';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
+import { PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
 import { Button } from '@/presentation/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/presentation/components/ui/card';
-import { Input } from '@/presentation/components/ui/input';
-import { AlertTriangle, AlertCircle, ChevronLeft, ChevronRight, ExternalLink, FileText, Loader2, Search, TrendingDown } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  FileText,
+  Info,
+  Loader2,
+  Package,
+  PackageX,
+  Search,
+  ShoppingCart,
+  Truck,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 
 interface Sector {
   id: number;
@@ -65,12 +87,37 @@ const estadoDe = (p: Producto): Estado => {
   return 'alerta';
 };
 
-// El estado se marca con un borde a la izquierda y un badge suave (no pintando toda la fila)
-const bordeEstado: Record<Estado, string> = {
-  critico: 'border-l-red-500 dark:border-l-red-500/80',
-  bajo: 'border-l-red-300 dark:border-l-red-400/60',
-  alerta: 'border-l-amber-300 dark:border-l-amber-500/60',
+// El color se usa solo para el estado, y siempre con icono + texto
+const ESTADOS: Record<Estado, { etiqueta: string; icono: LucideIcon; chip: string; texto: string }> = {
+  critico: {
+    etiqueta: 'Crítico',
+    icono: PackageX,
+    chip: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300',
+    texto: 'text-red-600 dark:text-red-400',
+  },
+  bajo: {
+    etiqueta: 'Bajo',
+    icono: AlertTriangle,
+    chip: 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-300',
+    texto: 'text-orange-600 dark:text-orange-400',
+  },
+  alerta: {
+    etiqueta: 'En alerta',
+    icono: AlertCircle,
+    chip: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
+    texto: 'text-amber-600 dark:text-amber-400',
+  },
 };
+
+function ChipEstado({ estado }: { estado: Estado }) {
+  const e = ESTADOS[estado];
+  const Icono = e.icono;
+  return (
+    <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', e.chip)}>
+      <Icono className="h-3 w-3" /> {e.etiqueta}
+    </span>
+  );
+}
 
 // stock_maximo 999999 = "sin máximo" (así lo guardan los formularios)
 const maximoDe = (p: Producto) => {
@@ -178,15 +225,21 @@ function ComprasIndex({ productosParaComprar, almacenPrincipal, proveedores = []
     setFiltroEstado('todos');
   };
 
-  const pestanas = [
+  const pestanas: { valor: 'todos' | Estado; etiqueta: string; conteo: number; icono?: LucideIcon }[] = [
     { valor: 'todos', etiqueta: 'Todos', conteo: productosBuscados.length },
-    { valor: 'critico', etiqueta: 'Críticos', conteo: conteoBuscados.critico },
-    { valor: 'bajo', etiqueta: 'Bajos', conteo: conteoBuscados.bajo },
-    { valor: 'alerta', etiqueta: 'En alerta', conteo: conteoBuscados.alerta },
-  ] as const;
+    { valor: 'critico', etiqueta: 'Críticos', conteo: conteoBuscados.critico, icono: ESTADOS.critico.icono },
+    { valor: 'bajo', etiqueta: 'Bajos', conteo: conteoBuscados.bajo, icono: ESTADOS.bajo.icono },
+    { valor: 'alerta', etiqueta: 'En alerta', conteo: conteoBuscados.alerta, icono: ESTADOS.alerta.icono },
+  ];
 
-  const selectClass =
-    'border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm md:w-52';
+  const unidadesSugeridas = productosParaComprar
+    .filter((p) => maximoDe(p) !== null)
+    .reduce((sum, p) => sum + Number(p.cantidad_sugerida ?? 0), 0);
+  const sinMaximo = productosParaComprar.filter((p) => maximoDe(p) === null).length;
+
+  const inputDenso =
+    'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+  const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
 
   // ===== Selección para la orden de compra =====
   const idsSeleccionados = Object.keys(seleccion).map(Number);
@@ -254,164 +307,211 @@ function ComprasIndex({ productosParaComprar, almacenPrincipal, proveedores = []
         { duration: 6000 }
       );
       router.visit(data.url);
-    } catch (e: any) {
-      const errores = e?.response?.data?.errors;
-      toast.error(errores ? Object.values(errores).flat().join(' ') : e?.response?.data?.message ?? 'No se pudo crear la orden de compra');
+    } catch (e) {
+      const datos = axios.isAxiosError<{ errors?: Record<string, string[]>; message?: string }>(e) ? e.response?.data : undefined;
+      const errores = datos?.errors;
+      toast.error(errores ? Object.values(errores).flat().join(' ') : datos?.message ?? 'No se pudo crear la orden de compra');
       setCreando(false);
     }
   };
 
+  const totalUnidadesSeleccion = seleccionados.reduce((sum, p) => sum + (seleccion[p.id] || 0), 0);
+  const columnas = puedeCrearCompra ? 9 : 8;
+
   return (
     <>
-      <Head title="Productos para Comprar" />
-      <div className="py-6 px-3">
-        <div className="flex items-center gap-3 mb-6">
-          <TrendingDown size={32} className="text-blue-600 dark:text-blue-400" />
-          <div>
-            <h1 className="text-3xl font-bold">Productos para Comprar</h1>
-            <p className="text-gray-600 dark:text-gray-400">Productos que necesitan reorden</p>
-          </div>
-        </div>
+      <Head title="Productos para comprar" />
 
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div>
-                <CardTitle>Análisis de Stock - Almacén Principal</CardTitle>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                  {almacenPrincipal?.nombre}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-bold text-red-600 dark:text-red-400">
-                  {productosParaComprar.length}
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">productos por debajo del mínimo</p>
-              </div>
+      <div className={cn('space-y-3 p-3 md:p-4', puedeCrearCompra && seleccionados.length > 0 && 'pb-28')}>
+        <PageHeader
+          title="Productos para comprar"
+          description={
+            almacenPrincipal
+              ? `Productos por debajo del stock mínimo en ${almacenPrincipal.nombre}`
+              : 'Productos por debajo del stock mínimo'
+          }
+          actions={
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Info className="h-3.5 w-3.5" /> Ordenado por urgencia
+            </span>
+          }
+        />
+
+        {productosParaComprar.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-lg border bg-card px-4 py-14 text-center shadow-xs">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+            <p className="text-sm font-medium">Todos los productos tienen stock suficiente</p>
+            <p className="text-xs text-muted-foreground">No hace falta comprar nada por ahora.</p>
+          </div>
+        ) : (
+          <>
+            {/* KPIs: cuántos productos hay en cada estado y cuánto se sugiere comprar */}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <StatTile
+                className="md:col-span-1"
+                label="Críticos"
+                icon={ESTADOS.critico.icono}
+                accent="red"
+                value={conteo.critico}
+                hint="Sin stock"
+              />
+              <StatTile
+                className="md:col-span-1"
+                label="Bajos"
+                icon={ESTADOS.bajo.icono}
+                accent="orange"
+                value={conteo.bajo}
+                hint="Menos de la mitad del mínimo"
+              />
+              <StatTile
+                className="md:col-span-1"
+                label="En alerta"
+                icon={ESTADOS.alerta.icono}
+                value={<span className={ESTADOS.alerta.texto}>{conteo.alerta}</span>}
+                hint="Debajo del mínimo"
+              />
+              <StatTile
+                className="md:col-span-1"
+                label="Unidades sugeridas"
+                icon={Package}
+                accent="blue"
+                value={formatearNumero(unidadesSugeridas)}
+                hint={
+                  sinMaximo > 0 ? (
+                    <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                      <AlertTriangle className="h-3 w-3" /> {sinMaximo} sin máximo definido (no suman)
+                    </span>
+                  ) : (
+                    `En ${productosParaComprar.length} productos`
+                  )
+                }
+              />
             </div>
 
-            {/* Filtros */}
-            {productosParaComprar.length > 0 && (
-              <div className="mt-4 flex flex-col gap-3">
-                <div className="flex flex-col gap-2 md:flex-row">
-                  <div className="relative flex-1">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <Input
-                      value={busqueda}
-                      onChange={(e) => setBusqueda(e.target.value)}
-                      placeholder="Buscar por nombre, SKU, código de barra o ID..."
-                      className="pl-9"
-                    />
-                  </div>
-                  <select value={filtroSector} onChange={(e) => setFiltroSector(e.target.value)} className={selectClass}>
-                    <option value="">Todos los sectores</option>
-                    {sectores.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                  <select value={filtroMarca} onChange={(e) => setFiltroMarca(e.target.value)} className={selectClass}>
-                    <option value="">Todas las marcas</option>
-                    {marcas.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={filtroProveedor}
-                    onChange={(e) => setFiltroProveedor(e.target.value)}
-                    className={selectClass}
-                    title="Productos que se le compran a ese proveedor (no solo los que lo tienen como principal)"
-                  >
-                    <option value="">Todos los proveedores</option>
-                    {opcionesProveedor.map((pr) => (
-                      <option key={pr.id} value={String(pr.id)}>
-                        {pr.nombre} ({pr.cantidad})
-                      </option>
-                    ))}
-                    {sinProveedor > 0 && <option value="sin">Sin proveedor ({sinProveedor})</option>}
-                  </select>
+            <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
+              {/* Filtros */}
+              <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+                <div className="relative min-w-[14rem] flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="search"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder="Nombre, SKU, código de barra o ID"
+                    className={cn(inputDenso, 'w-full pl-8')}
+                    aria-label="Buscar productos"
+                  />
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {pestanas.map((pestana) => (
-                    <button
-                      key={pestana.valor}
-                      type="button"
-                      onClick={() => setFiltroEstado(pestana.valor)}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                        filtroEstado === pestana.valor
-                          ? 'border-blue-600 bg-blue-600 text-white'
-                          : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                      }`}
-                    >
-                      {pestana.etiqueta} ({pestana.conteo})
-                    </button>
+                <select value={filtroSector} onChange={(e) => setFiltroSector(e.target.value)} className={cn(inputDenso, 'max-w-[12rem]')} aria-label="Sector">
+                  <option value="">Todos los sectores</option>
+                  {sectores.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
                   ))}
-                  {hayFiltros && (
-                    <button type="button" onClick={limpiarFiltros} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
-                      Limpiar filtros
-                    </button>
-                  )}
-                  <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
-                    Ordenado por urgencia (más lejos del mínimo primero)
-                  </span>
-                </div>
+                </select>
+                <select value={filtroMarca} onChange={(e) => setFiltroMarca(e.target.value)} className={cn(inputDenso, 'max-w-[12rem]')} aria-label="Marca">
+                  <option value="">Todas las marcas</option>
+                  {marcas.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={filtroProveedor}
+                  onChange={(e) => setFiltroProveedor(e.target.value)}
+                  className={cn(inputDenso, 'max-w-[14rem]')}
+                  aria-label="Proveedor"
+                  title="Productos que se le compran a ese proveedor (no solo los que lo tienen como principal)"
+                >
+                  <option value="">Todos los proveedores</option>
+                  {opcionesProveedor.map((pr) => (
+                    <option key={pr.id} value={String(pr.id)}>
+                      {pr.nombre} ({pr.cantidad})
+                    </option>
+                  ))}
+                  {sinProveedor > 0 && <option value="sin">Sin proveedor ({sinProveedor})</option>}
+                </select>
+                {hayFiltros && (
+                  <button
+                    type="button"
+                    onClick={limpiarFiltros}
+                    className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" /> Limpiar
+                  </button>
+                )}
               </div>
-            )}
-          </CardHeader>
-          <CardContent>
-            {productosParaComprar.length === 0 ? (
-              <div className="text-center py-12">
-                <div className="flex justify-center mb-4">
-                  <AlertCircle size={48} className="text-green-600 dark:text-green-400" />
+
+              {/* Estado: control segmentado con contadores */}
+              <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+                <div className="inline-flex rounded-md border bg-muted/40 p-0.5" role="tablist" aria-label="Filtrar por estado">
+                  {pestanas.map((pestana) => {
+                    const activa = filtroEstado === pestana.valor;
+                    const Icono = pestana.icono;
+                    return (
+                      <button
+                        key={pestana.valor}
+                        type="button"
+                        role="tab"
+                        aria-selected={activa}
+                        onClick={() => setFiltroEstado(pestana.valor)}
+                        className={cn(
+                          'inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors',
+                          activa ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {Icono && <Icono className={cn('h-3.5 w-3.5', pestana.valor !== 'todos' && ESTADOS[pestana.valor].texto)} />}
+                        {pestana.etiqueta}
+                        <span className="font-mono tabular-nums text-muted-foreground">{pestana.conteo}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <p className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-                  ✅ Todos los productos tienen stock suficiente
-                </p>
-                <p className="text-gray-600 dark:text-gray-400 mt-2">
-                  No hay necesidad de realizar compras en este momento
-                </p>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="font-mono tabular-nums">{productosFiltrados.length}</span> de{' '}
+                  <span className="font-mono tabular-nums">{productosParaComprar.length}</span> productos
+                </span>
               </div>
-            ) : (
+
+              {/* Tabla */}
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b bg-gray-50 dark:bg-gray-800">
+                <table className="min-w-full border-collapse text-[13px]">
+                  <thead className="border-b bg-muted/40">
                     <tr>
                       {puedeCrearCompra && (
-                        <th className="text-center py-3 px-2 w-10">
+                        <th className={cn(th, 'w-9 text-center')}>
                           <input
                             type="checkbox"
                             title="Seleccionar los productos de esta página"
+                            aria-label="Seleccionar los productos de esta página"
                             checked={todosVisiblesSeleccionados}
                             onChange={(e) => alternarVisibles(e.target.checked)}
-                            className="h-4 w-4 cursor-pointer"
+                            className="h-3.5 w-3.5 cursor-pointer align-middle"
                           />
                         </th>
                       )}
-                      <th className="text-left py-3 px-4">ID</th>
-                      <th className="text-left py-3 px-4">Producto</th>
-                      <th className="text-left py-3 px-4">SKU / Código de barra</th>
-                      <th className="text-left py-3 px-4">Marca</th>
-                      <th className="text-center py-3 px-4">Sector</th>
-                      <th className="text-center py-3 px-4">Stock Actual</th>
-                      <th className="text-center py-3 px-4">
+                      <th className={th}>ID</th>
+                      <th className={th}>Producto</th>
+                      <th className={th}>SKU / Código</th>
+                      <th className={th}>Marca · Sector</th>
+                      <th className={cn(th, 'text-right')}>Stock</th>
+                      <th className={cn(th, 'text-right')} title="Límites del almacén">
                         Mín / Máx
-                        <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">límites del almacén</span>
                       </th>
-                      <th className="text-center py-3 px-4">
-                        Sugerido comprar
-                        <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">hasta llegar al máximo</span>
+                      <th className={cn(th, 'text-right')} title="Lo que falta para llegar al máximo">
+                        A comprar
                       </th>
-                      <th className="text-center py-3 px-4">Estado</th>
+                      <th className={th}>Estado</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y">
                     {productosFiltrados.length === 0 && (
                       <tr>
-                        <td colSpan={puedeCrearCompra ? 10 : 9} className="py-8 text-center text-gray-500 dark:text-gray-400">
+                        <td colSpan={columnas} className="px-3 py-10 text-center text-sm text-muted-foreground">
                           Ningún producto coincide con los filtros
                         </td>
                       </tr>
@@ -425,86 +525,89 @@ function ComprasIndex({ productosParaComprar, almacenPrincipal, proveedores = []
                       return (
                         <tr
                           key={producto.id}
-                          className={`border-b transition-colors ${
-                            elegido ? 'bg-blue-50/60 dark:bg-blue-950/20' : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'
-                          }`}
+                          className={cn('align-top transition-colors', elegido ? 'bg-primary/5' : 'hover:bg-muted/40')}
                         >
                           {puedeCrearCompra && (
-                            <td className={`py-3 px-2 text-center border-l-4 ${bordeEstado[estado]}`}>
+                            <td className="px-3 py-2 text-center">
                               <input
                                 type="checkbox"
                                 checked={elegido}
                                 onChange={() => alternarProducto(producto)}
-                                className="h-4 w-4 cursor-pointer"
+                                aria-label={`Seleccionar ${producto.nombre}`}
+                                className="h-3.5 w-3.5 cursor-pointer align-middle"
                               />
                             </td>
                           )}
-                          <td className={`py-3 px-4 ${puedeCrearCompra ? '' : `border-l-4 ${bordeEstado[estado]}`}`}>
+                          <td className="px-3 py-2 whitespace-nowrap">
                             {/* Abre la edición del producto en otra pestaña */}
                             <a
                               href={`/productos/${producto.id}/edit`}
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Editar producto en otra pestaña"
-                              className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                              className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
                             >
                               #{producto.id}
-                              <ExternalLink size={12} />
+                              <ExternalLink className="h-3 w-3" />
                             </a>
                           </td>
-                          <td className="py-3 px-4 font-medium">
-                            {producto.nombre}
+                          <td className="min-w-[16rem] px-3 py-2">
+                            <div className="font-medium">{producto.nombre}</div>
                             {/* Proveedores con el último precio que cobraron (el principal primero) */}
-                            {!!producto.proveedores_producto?.length && (
-                              <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-normal text-gray-500 dark:text-gray-400">
+                            {producto.proveedores_producto?.length ? (
+                              <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
                                 {producto.proveedores_producto.map((pr) => (
                                   <span
                                     key={pr.id}
-                                    className={String(pr.id) === filtroProveedor ? 'font-semibold text-blue-600 dark:text-blue-400' : ''}
-                                    title={pr.fecha_ultima_compra ? `Última compra: ${pr.fecha_ultima_compra.split('-').reverse().join('/')}` : 'Sin compras aprobadas'}
+                                    className={cn('inline-flex items-center gap-1', String(pr.id) === filtroProveedor && 'font-semibold text-foreground')}
+                                    title={
+                                      pr.fecha_ultima_compra
+                                        ? `Última compra: ${pr.fecha_ultima_compra.split('-').reverse().join('/')}`
+                                        : 'Sin compras aprobadas'
+                                    }
                                   >
-                                    🚚 {pr.nombre}
-                                    {pr.ultimo_precio != null && <span className="font-mono"> · Bs {formatearNumero(pr.ultimo_precio)}</span>}
+                                    <Truck className="h-3 w-3" />
+                                    {pr.nombre}
+                                    {pr.ultimo_precio != null && <span className="font-mono tabular-nums">· Bs {formatearNumero(pr.ultimo_precio)}</span>}
                                   </span>
                                 ))}
                               </div>
+                            ) : (
+                              <div className="mt-0.5 text-[11px] text-muted-foreground/70">Sin proveedor asignado</div>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-gray-600 dark:text-gray-400">
-                            <div>{producto.sku}</div>
+                          <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                            <div className="text-xs">{producto.sku || '—'}</div>
                             {principal ? (
-                              <div className="flex items-center gap-1 font-mono text-xs">
+                              <div className="flex items-center gap-1 font-mono text-[11px]">
                                 <span>{principal.codigo}</span>
                                 {otros.length > 0 && (
                                   <span
                                     title={`Otros códigos de barra:\n${otros.map((c) => c.codigo).join('\n')}`}
-                                    className="cursor-help rounded bg-gray-200 px-1 font-sans text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                                    className="cursor-help rounded bg-muted px-1 font-sans text-[10px] text-foreground"
                                   >
                                     +{otros.length}
                                   </span>
                                 )}
                               </div>
                             ) : (
-                              <div className="text-xs text-gray-400 dark:text-gray-500">Sin código de barra</div>
+                              <div className="text-[11px] text-muted-foreground/70">Sin código</div>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-sm">{producto.marca?.nombre || '-'}</td>
-                          <td className="py-3 px-4 text-center text-sm font-medium text-purple-600 dark:text-purple-400">
-                            {producto.sector?.nombre || '-'}
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            <div className="text-xs">{producto.marca?.nombre || '—'}</div>
+                            <div className="text-[11px] text-muted-foreground">{producto.sector?.nombre || 'Sin sector'}</div>
                           </td>
-                          <td
-                            className={`py-3 px-4 text-center font-semibold ${
-                              estado === 'alerta' ? '' : 'text-red-600 dark:text-red-400'
-                            }`}
-                          >
+                          <td className={cn('px-3 py-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap', estado !== 'alerta' && ESTADOS[estado].texto)}>
                             {formatearNumero(producto.stock_actual)}
+                            {producto.unidad?.nombre && <span className="ml-1 font-sans text-[10px] font-normal text-muted-foreground">{producto.unidad.nombre}</span>}
                           </td>
-                          <td className="py-3 px-4 text-center whitespace-nowrap">
-                            {formatearNumero(producto.stock_minimo_requerido)}
-                            <span className="mx-1 text-gray-400 dark:text-gray-500">/</span>
-                            {maximo === null ? <span className="text-gray-400">sin máx</span> : formatearNumero(maximo)}
+                          <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap text-muted-foreground">
+                            <span className="text-foreground">{formatearNumero(producto.stock_minimo_requerido)}</span>
+                            <span className="mx-1">/</span>
+                            {maximo === null ? <span className="font-sans text-[11px]">sin máx</span> : formatearNumero(maximo)}
                           </td>
-                          <td className="py-3 px-4 text-center font-bold text-blue-600 dark:text-blue-400">
+                          <td className="px-3 py-2 text-right whitespace-nowrap">
                             {elegido ? (
                               // Cantidad a pedir en la orden de compra (empieza con la sugerida)
                               <input
@@ -512,175 +615,125 @@ function ComprasIndex({ productosParaComprar, almacenPrincipal, proveedores = []
                                 min={1}
                                 step={1}
                                 value={seleccion[producto.id] || ''}
-                                onChange={(e) =>
-                                  setSeleccion((s) => ({ ...s, [producto.id]: Math.floor(Number(e.target.value)) || 0 }))
-                                }
-                                className={`w-20 rounded border px-2 py-1 text-right font-semibold text-gray-900 dark:bg-gray-900 dark:text-white ${
-                                  seleccion[producto.id] >= 1 ? 'border-blue-500' : 'border-red-500'
-                                }`}
+                                onChange={(e) => setSeleccion((s) => ({ ...s, [producto.id]: Math.floor(Number(e.target.value)) || 0 }))}
+                                aria-label={`Cantidad a pedir de ${producto.nombre}`}
+                                aria-invalid={!(seleccion[producto.id] >= 1)}
+                                className={cn(
+                                  inputDenso,
+                                  'h-7 w-20 text-right font-mono font-semibold tabular-nums',
+                                  !(seleccion[producto.id] >= 1) && 'border-red-500 focus-visible:ring-red-500/30',
+                                )}
                               />
                             ) : maximo === null ? (
-                              <span className="font-normal text-gray-400">definir máx.</span>
+                              <span className="text-[11px] text-muted-foreground" title="Define un stock máximo para calcular la sugerencia">
+                                definir máx.
+                              </span>
                             ) : (
-                              formatearNumero(producto.cantidad_sugerida)
+                              <span className="font-mono font-semibold tabular-nums">{formatearNumero(producto.cantidad_sugerida)}</span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-center">
-                            {estado === 'critico' ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300">
-                                <AlertTriangle size={12} />
-                                Crítico
-                              </span>
-                            ) : estado === 'bajo' ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600 dark:bg-red-500/10 dark:text-red-300">
-                                <AlertCircle size={12} />
-                                Bajo
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                                En alerta
-                              </span>
-                            )}
+                          <td className="px-3 py-2">
+                            <ChipEstado estado={estado} />
                           </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
+              </div>
 
-                {/* Paginación */}
-                {productosFiltrados.length > 0 && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-400">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span>
-                        Mostrando {desde + 1}–{Math.min(desde + porPagina, productosFiltrados.length)} de {productosFiltrados.length}
-                      </span>
-                      <select
-                        value={porPagina}
-                        onChange={(e) => setPorPagina(Number(e.target.value))}
-                        className="rounded border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-900"
+              {/* Paginación */}
+              {productosFiltrados.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>
+                      <span className="font-mono tabular-nums">
+                        {desde + 1}–{Math.min(desde + porPagina, productosFiltrados.length)}
+                      </span>{' '}
+                      de <span className="font-mono tabular-nums">{productosFiltrados.length}</span>
+                    </span>
+                    <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))} className={cn(inputDenso, 'h-7 text-xs md:text-xs!')} aria-label="Filas por página">
+                      {[25, 50, 100].map((n) => (
+                        <option key={n} value={n}>
+                          {n} por página
+                        </option>
+                      ))}
+                    </select>
+                    {puedeCrearCompra && totalPaginas > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => alternarVisibles(!todosFiltradosSeleccionados, productosFiltrados)}
+                        className="font-medium text-foreground hover:underline"
                       >
-                        {[25, 50, 100].map((n) => (
-                          <option key={n} value={n}>
-                            {n} por página
-                          </option>
-                        ))}
-                      </select>
-                      {puedeCrearCompra && totalPaginas > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => alternarVisibles(!todosFiltradosSeleccionados, productosFiltrados)}
-                          className="text-blue-600 hover:underline dark:text-blue-400"
-                        >
-                          {todosFiltradosSeleccionados
-                            ? `Quitar los ${productosFiltrados.length} filtrados`
-                            : `Seleccionar los ${productosFiltrados.length} filtrados`}
-                        </button>
-                      )}
-                    </div>
-                    {totalPaginas > 1 && (
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={paginaActual <= 1}
-                          onClick={() => setPagina(paginaActual - 1)}
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </Button>
-                        <span>
-                          Página {paginaActual} de {totalPaginas}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={paginaActual >= totalPaginas}
-                          onClick={() => setPagina(paginaActual + 1)}
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                      </div>
+                        {todosFiltradosSeleccionados ? `Quitar los ${productosFiltrados.length} filtrados` : `Seleccionar los ${productosFiltrados.length} filtrados`}
+                      </button>
                     )}
                   </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Resumen */}
-        {productosParaComprar.length > 0 && (
-          <Card className="mt-6">
-            <CardHeader>
-              <CardTitle>Resumen de Compras</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Críticos (sin stock)</p>
-                  <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-2">{conteo.critico}</p>
+                  {totalPaginas > 1 && (
+                    <div className="flex items-center gap-1.5">
+                      <Button type="button" variant="outline" size="icon" className="h-7 w-7" disabled={paginaActual <= 1} onClick={() => setPagina(paginaActual - 1)} aria-label="Página anterior">
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <span className="px-1">
+                        Página <span className="font-mono tabular-nums">{paginaActual}</span> de <span className="font-mono tabular-nums">{totalPaginas}</span>
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-7 w-7"
+                        disabled={paginaActual >= totalPaginas}
+                        onClick={() => setPagina(paginaActual + 1)}
+                        aria-label="Página siguiente"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-                <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Bajos (menos de la mitad del mínimo)</p>
-                  <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-2">{conteo.bajo}</p>
-                </div>
-                <div className="p-4 bg-yellow-50 dark:bg-yellow-950 rounded-lg">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">En alerta (debajo del mínimo)</p>
-                  <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-2">{conteo.alerta}</p>
-                </div>
-                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Unidades sugeridas a comprar</p>
-                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-2">
-                    {formatearNumero(
-                      productosParaComprar
-                        .filter((p) => maximoDe(p) !== null)
-                        .reduce((sum, p) => sum + Number(p.cantidad_sugerida ?? 0), 0)
-                    )}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              )}
+            </div>
+          </>
         )}
 
         {/* Barra fija para crear la orden de compra (compra en BORRADOR: no mueve stock hasta aprobarla) */}
         {puedeCrearCompra && seleccionados.length > 0 && (
-          <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-700 dark:bg-gray-900">
-            <div className="text-sm">
-              <p className="font-semibold text-gray-900 dark:text-gray-100">
-                {seleccionados.length} producto(s) para la orden ·{' '}
-                {formatearNumero(seleccionados.reduce((sum, p) => sum + (seleccion[p.id] || 0), 0))} unidades
-              </p>
-              {ocultosSeleccionados > 0 && (
-                <p className="text-gray-600 dark:text-gray-400">
-                  {ocultosSeleccionados} elegido(s) no visible(s) por los filtros: también se incluyen
+          <div className="fixed inset-x-0 bottom-3 z-40 mx-auto flex w-[min(56rem,calc(100%-1.5rem))] flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/95 px-4 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85">
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <ShoppingCart className="h-4 w-4" />
+              </span>
+              <div className="text-xs">
+                <p className="text-sm font-medium">
+                  <span className="font-mono tabular-nums">{seleccionados.length}</span> producto(s) ·{' '}
+                  <span className="font-mono tabular-nums">{formatearNumero(totalUnidadesSeleccion)}</span> unidades
                 </p>
-              )}
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Se crea como compra en <strong>borrador</strong>: el stock entra recién al aprobarla.
-              </p>
+                <p className="text-muted-foreground">
+                  Orden en <span className="font-medium text-foreground">borrador</span>: el stock entra al aprobarla.
+                  {ocultosSeleccionados > 0 && ` Incluye ${ocultosSeleccionados} oculto(s) por los filtros.`}
+                </p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={proveedorElegido}
                 onChange={(e) => setProveedorId(e.target.value)}
-                className={selectClass}
+                className={cn(inputDenso, 'max-w-[12rem]')}
+                aria-label="Proveedor de la orden"
                 title="Opcional en el borrador: es obligatorio recién para aprobar la compra"
               >
-                <option value="">Sin proveedor (elegir después)</option>
+                <option value="">Sin proveedor aún</option>
                 {proveedores.map((pr) => (
                   <option key={pr.id} value={pr.id}>
                     {pr.nombre}
                   </option>
                 ))}
               </select>
-              <Button type="button" variant="outline" disabled={creando} onClick={() => setSeleccion({})}>
+              <Button type="button" variant="ghost" size="sm" disabled={creando} onClick={() => setSeleccion({})}>
                 Quitar selección
               </Button>
-              <Button type="button" disabled={creando} onClick={crearOrden}>
-                {creando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileText className="mr-1 h-4 w-4" />}
+              <Button type="button" size="sm" disabled={creando} onClick={crearOrden}>
+                {creando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
                 Crear orden de compra
               </Button>
             </div>

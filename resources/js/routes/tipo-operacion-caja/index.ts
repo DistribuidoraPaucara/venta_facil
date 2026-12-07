@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::index
- * @see app/Http/Controllers/TipoOperacionCajaController.php:68
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:101
  * @route '/tipo-operacion-caja'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::index
- * @see app/Http/Controllers/TipoOperacionCajaController.php:68
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:101
  * @route '/tipo-operacion-caja'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::index
- * @see app/Http/Controllers/TipoOperacionCajaController.php:68
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:101
  * @route '/tipo-operacion-caja'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::index
- * @see app/Http/Controllers/TipoOperacionCajaController.php:68
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:101
  * @route '/tipo-operacion-caja'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::index
- * @see app/Http/Controllers/TipoOperacionCajaController.php:68
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:101
  * @route '/tipo-operacion-caja'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::index
- * @see app/Http/Controllers/TipoOperacionCajaController.php:68
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:101
  * @route '/tipo-operacion-caja'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::index
- * @see app/Http/Controllers/TipoOperacionCajaController.php:68
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:101
  * @route '/tipo-operacion-caja'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -309,7 +309,7 @@ show.head = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_ca
     show.form = showForm
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::edit
- * @see app/Http/Controllers/TipoOperacionCajaController.php:213
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:71
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}/edit'
  */
 export const edit = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -324,7 +324,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::edit
- * @see app/Http/Controllers/TipoOperacionCajaController.php:213
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:71
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}/edit'
  */
 edit.url = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -352,7 +352,7 @@ edit.url = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caj
 
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::edit
- * @see app/Http/Controllers/TipoOperacionCajaController.php:213
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:71
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}/edit'
  */
 edit.get = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -361,7 +361,7 @@ edit.get = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caj
 })
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::edit
- * @see app/Http/Controllers/TipoOperacionCajaController.php:213
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:71
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}/edit'
  */
 edit.head = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -371,7 +371,7 @@ edit.head = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_ca
 
     /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::edit
- * @see app/Http/Controllers/TipoOperacionCajaController.php:213
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:71
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}/edit'
  */
     const editForm = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -381,7 +381,7 @@ edit.head = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_ca
 
             /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::edit
- * @see app/Http/Controllers/TipoOperacionCajaController.php:213
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:71
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}/edit'
  */
         editForm.get = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -390,7 +390,7 @@ edit.head = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_ca
         })
             /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::edit
- * @see app/Http/Controllers/TipoOperacionCajaController.php:213
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:71
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}/edit'
  */
         editForm.head = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -406,7 +406,7 @@ edit.head = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_ca
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::update
- * @see app/Http/Controllers/TipoOperacionCajaController.php:232
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:84
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}'
  */
 export const update = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -421,7 +421,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::update
- * @see app/Http/Controllers/TipoOperacionCajaController.php:232
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:84
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}'
  */
 update.url = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -449,7 +449,7 @@ update.url = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_c
 
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::update
- * @see app/Http/Controllers/TipoOperacionCajaController.php:232
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:84
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}'
  */
 update.put = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -458,7 +458,7 @@ update.put = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_c
 })
 /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::update
- * @see app/Http/Controllers/TipoOperacionCajaController.php:232
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:84
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}'
  */
 update.patch = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -468,7 +468,7 @@ update.patch = (args: { tipo_operacion_caja: string | number } | [tipo_operacion
 
     /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::update
- * @see app/Http/Controllers/TipoOperacionCajaController.php:232
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:84
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}'
  */
     const updateForm = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -483,7 +483,7 @@ update.patch = (args: { tipo_operacion_caja: string | number } | [tipo_operacion
 
             /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::update
- * @see app/Http/Controllers/TipoOperacionCajaController.php:232
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:84
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}'
  */
         updateForm.put = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -497,7 +497,7 @@ update.patch = (args: { tipo_operacion_caja: string | number } | [tipo_operacion
         })
             /**
 * @see \App\Http\Controllers\TipoOperacionCajaController::update
- * @see app/Http/Controllers/TipoOperacionCajaController.php:232
+ * @see app/Http/Controllers/TipoOperacionCajaController.php:84
  * @route '/tipo-operacion-caja/{tipo_operacion_caja}'
  */
         updateForm.patch = (args: { tipo_operacion_caja: string | number } | [tipo_operacion_caja: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

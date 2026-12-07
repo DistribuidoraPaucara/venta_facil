@@ -1,0 +1,53 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Las VITE_* se incrustan en el JS al compilar: se toman del .env del proyecto
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_WEBSOCKET_URL: ${VITE_WEBSOCKET_URL:-}
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_LOGO_SVG: ${VITE_LOGO_SVG:-}
+        VITE_LOGO_PNG: ${VITE_LOGO_PNG:-}
+        VITE_LOGO_ALT: ${VITE_LOGO_ALT:-}
+    env_file:
+      - .env
+    environment:
+      DB_HOST: host.docker.internal
+      SANCTUM_STATEFUL_DOMAINS: "${SANCTUM_STATEFUL_DOMAINS:-localhost},localhost:8080,127.0.0.1,127.0.0.1:8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - venta_facil_storage:/app/storage
+    tmpfs:
+      - /tmp
+      # Cachés de Laravel: el entrypoint las regenera en cada arranque (no persistir:
+      # un volumen guardaría las de una versión vieja de la imagen)
+      - /app/bootstrap/cache
+      - /run
+      - /var/lib/nginx
+      - /var/log/nginx
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETGID
+      - SETUID
+      - CHOWN
+    pids_limit: 300
+    mem_limit: 768m
+    cpus: 1.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  venta_facil_storage:

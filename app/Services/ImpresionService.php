@@ -591,6 +591,40 @@ class ImpresionService
      * @param string|null $tipoDocumento Tipo de documento para aplicar orientación específica
      * @return void
      */
+    /**
+     * Alto (en pt) que ocupa el documento ya cargado en $pdf, para una hoja de $ancho pt.
+     * Renderiza una copia en una hoja muy alta y toma dónde termina el <body>.
+     * Devuelve null si no se pudo medir (se mantiene el alto por defecto).
+     */
+    private function medirAltoContenido($pdf, float $ancho): ?float
+    {
+        try {
+            $original = $pdf->getDomPDF();
+            $html     = $original->getDom()->saveHTML();
+
+            $medidor = new \Dompdf\Dompdf($original->getOptions());
+            $medidor->setPaper([0, 0, $ancho, 20000]);
+            $finCuerpo = 0.0;
+            $medidor->setCallbacks([[
+                'event' => 'end_frame',
+                'f'     => function ($frame) use (&$finCuerpo) {
+                    if (strtolower($frame->get_node()->nodeName) === 'body') {
+                        $finCuerpo = max($finCuerpo, (float) $frame->get_position('y') + (float) $frame->get_margin_height());
+                    }
+                },
+            ]]);
+            $medidor->loadHtml($html);
+            $medidor->render();
+
+            // + margen inferior de @page y un respiro para el corte
+            return $finCuerpo > 0 ? ceil($finCuerpo + 24) : null;
+        } catch (\Throwable $e) {
+            \Log::warning('No se pudo medir el alto del ticket', ['error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
     private function aplicarConfiguracionFormato($pdf, string $formato, ?string $tipoDocumento = null): void
     {
         $config = match($formato) {
@@ -645,6 +679,17 @@ class ImpresionService
                 'margins' => null,
             ]
         };
+
+        // Tickets compactos en rollo: la hoja mide lo que mide el contenido,
+        // en vez de 1000 pt fijos que la impresora térmica puede sacar en blanco
+        if ($formato === 'TICKET_80' && in_array($tipoDocumento, ['venta', 'cierre_caja', 'proforma'], true)) {
+            // Solo incrusta los caracteres usados de las fuentes: PDF mucho más liviano
+            $pdf->setOption('enable_font_subsetting', true);
+            $alto = $this->medirAltoContenido($pdf, (float) $config['paper'][2]);
+            if ($alto !== null) {
+                $config['paper'][3] = $alto;
+            }
+        }
 
         $pdf->setPaper($config['paper'], $config['orientation']);
 
@@ -820,7 +865,11 @@ class ImpresionService
             'detalles.producto',
             'usuarioCreador',
             'usuarioAprobador',
+            'preventista',
             'moneda',
+            'estadoLogistica',
+            'direccionSolicitada',
+            'direccionConfirmada',
         ]);
 
         return $this->generarPDF('proforma', $proforma, $formato, $opciones);
@@ -1216,6 +1265,63 @@ class ImpresionService
      * @param string|null $logoUrl URL de la imagen (ej: /storage/logos/logo.png)
      * @return string|null Data URI para uso en HTML/CSS
      */
+    /**
+     * Copia del logo reducida a 400 px de lado mayor (PNG, con transparencia), guardada en caché.
+     * En los documentos el logo mide a lo sumo ~120 pt, así que 400 px alcanzan incluso para A4 (~240 ppp);
+     * un logo original de varios MB hacía que cada PDF tardara ~3 s y pesara más de 1 MB.
+     * Si no se puede reducir (formato no soportado, sin GD), devuelve la ruta original.
+     */
+    private function logoReducido(string $ruta): string
+    {
+        $ladoMax = 400;
+
+        try {
+            $extension = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+            if (! in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true) || ! function_exists('imagecreatefromstring')) {
+                return $ruta;
+            }
+
+            [$ancho, $alto] = getimagesize($ruta) ?: [0, 0];
+            if ($ancho <= $ladoMax && $alto <= $ladoMax) {
+                return $ruta;
+            }
+
+            $dir = storage_path('app/cache/logos');
+            $destino = $dir . '/' . hash('xxh128', $ruta . '|' . filemtime($ruta) . '|' . $ladoMax) . '.png';
+            if (is_file($destino)) {
+                return $destino;
+            }
+
+            $origen = imagecreatefromstring(file_get_contents($ruta));
+            if (! $origen) {
+                return $ruta;
+            }
+
+            $escala = $ladoMax / max($ancho, $alto);
+            $nuevoAncho = max(1, (int) round($ancho * $escala));
+            $nuevoAlto  = max(1, (int) round($alto * $escala));
+
+            $reducida = imagecreatetruecolor($nuevoAncho, $nuevoAlto);
+            imagealphablending($reducida, false);
+            imagesavealpha($reducida, true);
+            imagefill($reducida, 0, 0, imagecolorallocatealpha($reducida, 0, 0, 0, 127));
+            imagecopyresampled($reducida, $origen, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
+
+            if (! is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+            imagepng($reducida, $destino, 9);
+            imagedestroy($origen);
+            imagedestroy($reducida);
+
+            return $destino;
+        } catch (\Throwable $e) {
+            \Log::warning('No se pudo reducir el logo para impresión', ['ruta' => $ruta, 'error' => $e->getMessage()]);
+
+            return $ruta;
+        }
+    }
+
     private function logoToBase64(?string $logoUrl): ?string
     {
         if (!$logoUrl) {
@@ -1236,6 +1342,7 @@ class ImpresionService
                 return null;
             }
 
+            $logoPath  = $this->logoReducido($logoPath);
             $imageData = file_get_contents($logoPath);
             $base64 = base64_encode($imageData);
 

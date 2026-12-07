@@ -2,6 +2,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Validator;
 
@@ -15,6 +16,10 @@ class StoreCompraRequest extends FormRequest
 
     public function rules(): array
     {
+        // Proveedor, almacén y productos tienen que ser de la empresa del usuario
+        $empresaId = $this->user()?->empresa_id;
+        $deLaEmpresa = fn (string $tabla) => Rule::exists($tabla, 'id')->where('empresa_id', $empresaId);
+
         return [
             'numero'                       => 'nullable|string|unique:compras,numero',
             'fecha'                        => 'required|date|before_or_equal:today',
@@ -24,7 +29,7 @@ class StoreCompraRequest extends FormRequest
             'impuesto'                     => 'nullable|numeric|min:0',
             'total'                        => 'required|numeric|min:0',
             'observaciones'                => 'nullable|string|max:500',
-            'proveedor_id'                 => 'required|exists:proveedores,id',
+            'proveedor_id'                 => ['required', $deLaEmpresa('proveedores')],
             'usuario_id'                   => 'required|exists:users,id',
             'estado_documento_id'          => 'required|exists:estados_documento,id',
             'moneda_id'                    => 'required|exists:monedas,id',
@@ -34,9 +39,9 @@ class StoreCompraRequest extends FormRequest
             'pagos'                        => 'nullable|array',
             'pagos.*.tipo_pago_id'         => 'required|exists:tipos_pago,id',
             'pagos.*.monto'                => 'required|numeric|min:0.01',
-            'almacen_id'                   => 'required|exists:almacenes,id',
+            'almacen_id'                   => ['required', $deLaEmpresa('almacenes')],
             'detalles'                     => 'required|array|min:1',
-            'detalles.*.producto_id'       => 'required|exists:productos,id',
+            'detalles.*.producto_id'       => ['required', $deLaEmpresa('productos')],
             'detalles.*.cantidad'          => 'required|integer|min:1|max:999999',
             'detalles.*.precio_unitario'   => 'required|numeric|min:0.01|max:9999999', // Problema #10: > 0
             'detalles.*.descuento'         => 'nullable|numeric|min:0',

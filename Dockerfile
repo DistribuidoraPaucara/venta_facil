@@ -1,122 +1,114 @@
-# Use PHP 8.2 FPM Alpine with Supervisor
-FROM php:8.2-fpm-alpine
+# check=skip=SecretsUsedInArgOrEnv
+# (Las VITE_* no son secretos: Vite las incrusta en el JavaScript público. Ver etapa 2.)
 
-# Install system dependencies including supervisor
-RUN apk add --no-cache \
-    git \
-    curl \
-    nodejs \
-    npm \
-    nginx \
-    supervisor \
-    libzip-dev \
-    zlib-dev \
-    postgresql-dev \
-    oniguruma-dev \
-    libpng-dev \
-    libjpeg-turbo-dev \
-    freetype-dev \
-    imagemagick \
-    ghostscript \
-    ghostscript-fonts
-
-# Install PHP extensions
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg && \
-    docker-php-ext-install zip pdo_mysql mbstring pdo_pgsql gd
-
-# Configure PHP settings for production
-RUN echo "max_execution_time = 120" >> /usr/local/etc/php/php.ini && \
-    echo "max_input_time = 120" >> /usr/local/etc/php/php.ini && \
-    echo "memory_limit = 512M" >> /usr/local/etc/php/php.ini && \
-    echo "post_max_size = 100M" >> /usr/local/etc/php/php.ini && \
-    echo "upload_max_filesize = 100M" >> /usr/local/etc/php/php.ini
-
-# Install Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
-# Set working directory
+# =====================================================================
+# Etapa 1: código + dependencias PHP (Composer)
+# Prepara /app tal como debe quedar en la imagen final; composer no viaja.
+# =====================================================================
+FROM composer:2 AS vendor
 WORKDIR /app
 
-# Copy composer files for dependency installation
 COPY composer.json composer.lock ./
+RUN composer install --no-dev --prefer-dist --no-scripts --no-autoloader \
+    --no-interaction --no-progress --ignore-platform-reqs
 
-# Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader --no-scripts
+COPY . .
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
 
-# Copy package files
+# Separa el código en tres partes para copiarlas a la imagen final sin capas duplicadas:
+#   /app          → código (dueño root, solo lectura para php-fpm)
+#   /out/writable → storage y caches (se copian con dueño www-data)
+#   /out/seed     → imágenes del repo (storage/app/public), que el arranque copia
+#                   al volumen en cada deploy sin pisar las existentes
+# Además se quita resources/js y resources/css: ya están compilados en public/build.
+RUN mkdir -p /out/seed /out/writable/bootstrap /out/writable/public/bootstrap \
+ && mkdir -p storage/app/public public/bootstrap/cache bootstrap/cache \
+ && cp -a storage/app/public /out/seed/public \
+ && find storage/app/public -mindepth 1 -delete \
+ && chmod -R u=rwX,g=rwX,o= storage bootstrap/cache public/bootstrap/cache \
+ && mv storage /out/writable/storage \
+ && mv bootstrap/cache /out/writable/bootstrap/cache \
+ && mv public/bootstrap/cache /out/writable/public/bootstrap/cache \
+ && rm -rf resources/js resources/css docker
+
+# =====================================================================
+# Etapa 2: assets frontend (Vite)
+# Solo se copia /app/public/build; node_modules y Node no viajan.
+# =====================================================================
+FROM node:22-alpine AS assets
+WORKDIR /app
+
 COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-# Install Node dependencies
-RUN npm ci
+COPY . .
 
-# Copy application code
-COPY . /app/
+# Variables VITE_*: Vite las incrusta en el JavaScript al compilar, así que deben
+# existir en el build (el .env no entra en la imagen). Railway pasa automáticamente
+# las variables del servicio a los ARG declarados; en local las pasa
+# docker-compose.local.yml (build.args). Son públicas por diseño (quedan en el JS).
+ARG VITE_APP_NAME
+ARG VITE_GOOGLE_MAPS_API_KEY
+ARG VITE_WEBSOCKET_URL
+ARG VITE_API_URL
+ARG VITE_LOGO_SVG
+ARG VITE_LOGO_PNG
+ARG VITE_LOGO_ALT
 
-# Build frontend assets
+ENV NODE_ENV=production
 RUN npm run build
 
-# Run Laravel setup (storage:link will be done at runtime in supervisord)
-RUN echo "🏗️  [BUILD] Inicializando Laravel..." && \
-    php artisan package:discover --ansi && \
-    php artisan config:cache && \
-    php artisan route:cache && \
-    php artisan view:cache && \
-    php artisan optimize && \
-    echo "✅ [BUILD] Laravel inicializado"
+# =====================================================================
+# Etapa 3: runtime (PHP-FPM + Nginx, arrancados por docker/entrypoint.sh)
+# =====================================================================
+FROM php:8.2-fpm-alpine
 
-# Set permissions (crucial for volume mount)
-RUN echo "🔐 [BUILD] Ajustando permisos..." && \
-    chmod -R 777 storage/ && \
-    chmod -R 777 public/ && \
-    chmod -R 777 bootstrap/cache && \
-    echo "✅ [BUILD] storage/ => 777" && \
-    echo "✅ [BUILD] public/ => 777" && \
-    echo "✅ [BUILD] bootstrap/cache/ => 777"
+# Extensiones PHP: el instalador elimina las libs -dev al terminar.
+# apk upgrade: parches de seguridad de Alpine publicados después de la imagen base.
+# tini: PID 1 liviano que reenvía señales y limpia procesos huérfanos.
+# Sin supervisor (requería Python) ni ImageMagick/Ghostscript: la conversión
+# PDF→imagen usa el servicio externo (PDF_IMAGE_SERVICE_*) y, si no responde,
+# el código devuelve el PDF.
+COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions gd zip pdo_pgsql mbstring \
+ && apk upgrade --no-cache \
+ && apk add --no-cache nginx tini
 
-# Ensure specific directories are writable
-RUN echo "📁 [BUILD] Creando directorios de almacenamiento..." && \
-    mkdir -p storage/app/private && \
-    mkdir -p storage/app/public && \
-    mkdir -p storage/app/public/clientes && \
-    mkdir -p storage/app/public/clientes/fotos_lugar && \
-    mkdir -p storage/app/public/productos && \
-    mkdir -p storage/app/public/empresas && \
-    mkdir -p storage/app/public/entregas && \
-    mkdir -p storage/app/public/visitas && \
-    mkdir -p storage/app/public/proveedores && \
-    mkdir -p storage/app/public/fotos_lugar && \
-    mkdir -p storage/app/backups && \
-    mkdir -p storage/app/backups/images && \
-    mkdir -p storage/logs && \
-    mkdir -p storage/framework && \
-    mkdir -p storage/framework/cache && \
-    mkdir -p storage/framework/sessions && \
-    mkdir -p storage/framework/views && \
-    chmod -R 777 storage/ && \
-    echo "✅ [BUILD] Directorios de almacenamiento creados con permisos 777"
+# Configuración PHP para producción
+RUN { \
+    echo "max_execution_time = 120"; \
+    echo "max_input_time = 120"; \
+    echo "memory_limit = 512M"; \
+    echo "post_max_size = 100M"; \
+    echo "upload_max_filesize = 100M"; \
+    } >> /usr/local/etc/php/php.ini
 
-# Verify directories exist for volume mount
-RUN echo "📁 [BUILD] Verificando estructura de directorios..." && \
-    mkdir -p storage/app/public && \
-    echo "   - storage/app/public existe: $(ls -ld storage/app/public | awk '{print $1, $9}')" && \
-    mkdir -p public/bootstrap/cache && \
-    echo "   - public/bootstrap/cache existe: $(ls -ld public/bootstrap/cache | awk '{print $1, $9}')" && \
-    echo "✅ [BUILD] Estructura de directorios verificada"
+WORKDIR /app
 
-# Note: DO NOT create symlink here - it will be done at RUNTIME in supervisord
-# This ensures it points correctly to the volume-mounted directory
+COPY --from=vendor /app /app
+COPY --from=vendor --chown=www-data:www-data /out/writable /app
+COPY --from=vendor /out/seed /opt/storage-seed
+COPY --from=assets /app/public/build /app/public/build
+COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-# Create necessary directories
-RUN mkdir -p /run/nginx /var/log/supervisor
+# public/storage → storage/app/public (enlace en la imagen; el volumen se monta en el destino).
+# optimize: caches de rutas, eventos y vistas (la de configuración se rehace al arrancar).
+RUN if [ -L public/storage ]; then rm -f public/storage; elif [ -e public/storage ]; then echo "public/storage existe y no es un enlace" >&2; exit 1; fi \
+ && ln -s /app/storage/app/public public/storage \
+ && php artisan package:discover --ansi \
+ && php artisan optimize \
+ && mkdir -p /run/nginx
 
-# Copy Nginx configuration
-COPY nginx.conf /etc/nginx/http.d/default.conf
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
 
-# Copy Supervisor configuration
-COPY supervisord.conf /etc/supervisord.conf
-
-# Expose port
 EXPOSE 8080
 
-# Start with Supervisor
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]
+# Sin "USER": el arranque necesita root para ajustar permisos del volumen (Railway
+# los monta como root) y copiar las imágenes del repo. El código PHP y las
+# peticiones web corren como www-data (workers de php-fpm y nginx); solo los
+# procesos maestros y el script de arranque son root, como en las imágenes oficiales.
+# nosemgrep: dockerfile.security.missing-user-entrypoint.missing-user-entrypoint
+ENTRYPOINT ["/sbin/tini", "--"]
+# nosemgrep: dockerfile.security.missing-user.missing-user
+CMD ["/usr/local/bin/entrypoint.sh"]

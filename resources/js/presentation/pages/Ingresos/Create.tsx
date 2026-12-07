@@ -3,16 +3,20 @@ import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/presentation/components/ui/button';
 import { Input } from '@/presentation/components/ui/input';
-import { Trash2, Plus } from 'lucide-react';
+import { Textarea } from '@/presentation/components/ui/textarea';
+import { AlertTriangle, ListChecks, Plus, Save, Trash2 } from 'lucide-react';
 import axios from 'axios';
 import { PageProps as InertiaPageProps } from '@inertiajs/core';
 import { OutputSelectionModal } from '@/presentation/components/impresion/OutputSelectionModal';
 import toast from 'react-hot-toast';
+import { BentoCard, BentoGrid, CountPill, Field, FormActions, PageHeader, denseInput } from '@/presentation/components/bento/bento-ui';
+import { SaldoCajaResumen, bs, type SaldoCaja } from '@/presentation/components/caja/SaldoCajaResumen';
 
 interface TipoOperacion { id: number; nombre: string }
 interface PageProps extends InertiaPageProps {
-    [key: string]: any;
+    [key: string]: unknown;
     tipos_operacion: TipoOperacion[];
+    saldo_caja: SaldoCaja | null;
 }
 
 interface DetalleForm {
@@ -29,29 +33,42 @@ const detalleVacio = (): DetalleForm => ({
     monto_transferencia: 0,
 });
 
+const selectCls =
+    'h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
+const th = 'px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground';
+const td = 'px-1.5 py-1 align-middle';
+
 export default function CreateIngreso() {
     const { props } = usePage<PageProps>();
-    const [descripcion, setDescripcion] = useState(
-        `Ingreso Diario - ${new Date().toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
-    );
+    // Si se entró desde Cajas (?volver=cajas), al terminar o cancelar se vuelve ahí
+    const desdeCajas = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('volver') === 'cajas';
+    const destino = desdeCajas ? '/cajas' : '/ingresos';
+    const fechaHoy = new Date().toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const [descripcion, setDescripcion] = useState(`Ingreso Diario - ${fechaHoy}`);
     const [detalles, setDetalles] = useState<DetalleForm[]>([detalleVacio()]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [outputModal, setOutputModal] = useState<{ isOpen: boolean; ingresoId?: number }>({ isOpen: false });
 
     const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: string | number) => {
-        setDetalles(prev => prev.map((d, i) => (i === index ? { ...d, [campo]: valor } : d)));
+        setDetalles((prev) => prev.map((d, i) => (i === index ? { ...d, [campo]: valor } : d)));
     };
-
-    const agregarDetalle = () => setDetalles(prev => [...prev, detalleVacio()]);
-
-    const quitarDetalle = (index: number) => setDetalles(prev => prev.filter((_, i) => i !== index));
+    const agregarDetalle = () => setDetalles((prev) => [...prev, detalleVacio()]);
+    const quitarDetalle = (index: number) => setDetalles((prev) => prev.filter((_, i) => i !== index));
 
     const totalDetalle = (d: DetalleForm) => d.monto_efectivo + d.monto_transferencia;
-    const totalIngreso = detalles.reduce((sum, d) => sum + totalDetalle(d), 0);
+    const saldoCaja = props.saldo_caja ?? null;
+    const totalEfectivo = detalles.reduce((sum, d) => sum + d.monto_efectivo, 0);
+    const totalTransferencia = detalles.reduce((sum, d) => sum + d.monto_transferencia, 0);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!saldoCaja) {
+            const mensaje = 'Debe tener una caja abierta para registrar ingresos';
+            setError(mensaje);
+            toast.error(mensaje);
+            return;
+        }
         setLoading(true);
         setError('');
         try {
@@ -60,8 +77,9 @@ export default function CreateIngreso() {
                 toast.success('Ingreso registrado correctamente');
                 setOutputModal({ isOpen: true, ingresoId: response.data.ingreso_id });
             }
-        } catch (err: any) {
-            const mensaje = err.response?.data?.message || 'Error al crear ingreso';
+        } catch (err) {
+            const resp = axios.isAxiosError(err) ? err.response?.data : undefined;
+            const mensaje = resp?.message || 'Error al crear ingreso';
             setError(mensaje);
             toast.error(mensaje);
         } finally {
@@ -70,150 +88,169 @@ export default function CreateIngreso() {
     };
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Ingresos', href: '/ingresos' }, { title: 'Nuevo', href: '/ingresos/create' }]}>
+        <AppLayout breadcrumbs={[desdeCajas ? { title: 'Cajas', href: '/cajas' } : { title: 'Ingresos', href: '/ingresos' }, { title: 'Nuevo', href: '/ingresos/create' }]}>
             <Head title="Nuevo Ingreso" />
-            <div className="space-y-4 p-2">
-                <h1 className="text-3xl font-bold dark:text-white">Nuevo Ingreso</h1>
+
+            <form onSubmit={handleSubmit} className="mx-auto w-full max-w-7xl px-4 py-5">
+                <PageHeader title="Nuevo ingreso" description={`Entrada de dinero a la caja · ${fechaHoy}`} />
+
                 {error && (
-                    <div className="rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700 dark:border-red-700 dark:bg-red-900 dark:text-red-200">
+                    <div className="mb-3 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
                         {error}
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-2 rounded-lg border bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-                    <div>
-                        <label className="mb-2 block text-sm font-medium dark:text-gray-100">Descripción General</label>
-                        <textarea
-                            value={descripcion}
-                            onChange={(e) => setDescripcion(e.target.value)}
-                            className="w-full rounded-lg border px-2 py-2 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
-                            placeholder="Descripción general del ingreso (opcional)"
-                        />
-                    </div>
+                <BentoGrid>
+                    <div className="grid content-start gap-3 md:col-span-4">
+                        <BentoCard title="Datos generales" bodyClassName="p-3">
+                            <Field label="Descripción" htmlFor="descripcion">
+                                <Textarea
+                                    id="descripcion"
+                                    rows={2}
+                                    className="min-h-14 text-sm"
+                                    value={descripcion}
+                                    onChange={(e) => setDescripcion(e.target.value)}
+                                    placeholder="Descripción general del ingreso (opcional)"
+                                />
+                            </Field>
+                        </BentoCard>
 
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="font-bold dark:text-white">Detalles del Ingreso</h3>
-                            <Button type="button" variant="outline" onClick={agregarDetalle} className="dark:border-slate-600 dark:text-white">
-                                <Plus className="mr-2 h-4 w-4" /> Agregar Detalle
-                            </Button>
-                        </div>
-
-                        <div className="overflow-x-auto">
-                            <table className="w-full border-collapse">
-                                <thead>
-                                    <tr className="bg-gray-100 dark:bg-slate-700">
-                                        <th className="border px-2 py-2 text-left text-sm font-semibold dark:border-slate-600 dark:text-gray-100">Tipo de Operación</th>
-                                        <th className="border px-2 py-2 text-left text-sm font-semibold dark:border-slate-600 dark:text-gray-100">Concepto</th>
-                                        <th className="border px-2 py-2 text-right text-sm font-semibold dark:border-slate-600 dark:text-gray-100">Efectivo</th>
-                                        <th className="border px-2 py-2 text-right text-sm font-semibold dark:border-slate-600 dark:text-gray-100">Transferencia/QR</th>
-                                        <th className="border px-2 py-2 text-right text-sm font-semibold dark:border-slate-600 dark:text-gray-100">Total</th>
-                                        <th className="border px-2 py-2 text-center text-sm font-semibold dark:border-slate-600 dark:text-gray-100">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {detalles.map((detalle, index) => (
-                                        <tr key={index} className="border-b hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800">
-                                            <td className="border px-2 py-2 dark:border-slate-600">
-                                                <select
-                                                    value={detalle.tipo_operacion_caja_id}
-                                                    onChange={(e) => actualizarDetalle(index, 'tipo_operacion_caja_id', e.target.value)}
-                                                    className="w-full rounded border px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-                                                    required
-                                                >
-                                                    <option value="">Seleccionar...</option>
-                                                    {props.tipos_operacion.map((t) => (
-                                                        <option key={t.id} value={t.id}>{t.nombre}</option>
-                                                    ))}
-                                                </select>
-                                            </td>
-                                            <td className="border px-2 py-2 dark:border-slate-600">
-                                                <Input
-                                                    value={detalle.concepto}
-                                                    onChange={(e) => actualizarDetalle(index, 'concepto', e.target.value)}
-                                                    placeholder="Concepto (opcional)"
-                                                    className="text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-                                                />
-                                            </td>
-                                            <td className="border px-2 py-2 dark:border-slate-600">
-                                                <Input
-                                                    type="number"
-                                                    value={detalle.monto_efectivo}
-                                                    onChange={(e) => actualizarDetalle(index, 'monto_efectivo', parseFloat(e.target.value) || 0)}
-                                                    step="0.01"
-                                                    min="0"
-                                                    placeholder="0.00"
-                                                    className="text-right text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-                                                />
-                                            </td>
-                                            <td className="border px-2 py-2 dark:border-slate-600">
-                                                <Input
-                                                    type="number"
-                                                    value={detalle.monto_transferencia}
-                                                    onChange={(e) => actualizarDetalle(index, 'monto_transferencia', parseFloat(e.target.value) || 0)}
-                                                    step="0.01"
-                                                    min="0"
-                                                    placeholder="0.00"
-                                                    className="text-right text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-                                                />
-                                            </td>
-                                            <td className="border px-2 py-2 text-right font-bold dark:border-slate-600 dark:text-white">
-                                                Bs. {totalDetalle(detalle).toFixed(2)}
-                                            </td>
-                                            <td className="border px-2 py-2 text-center dark:border-slate-600">
-                                                {detalles.length > 1 && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => quitarDetalle(index)}
-                                                        className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900"
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div className="rounded-lg border-2 border-green-200 bg-gradient-to-r from-green-100 to-green-50 p-2 dark:border-green-700 dark:from-green-900 dark:to-green-800">
-                        <p className="mb-2 text-center text-gray-600 dark:text-gray-300">Total del Ingreso</p>
-                        <p className="text-center text-4xl font-bold text-green-600 dark:text-green-300">Bs. {totalIngreso.toFixed(2)}</p>
-                    </div>
-
-                    <div className="flex gap-4">
-                        <Button type="submit" disabled={loading}>
-                            {loading ? 'Guardando...' : 'Guardar Ingreso'}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => router.visit('/ingresos')}
-                            className="dark:border-slate-600 dark:text-white dark:hover:bg-slate-800"
+                        <BentoCard
+                            title="Detalle"
+                            icon={ListChecks}
+                            aside={
+                                <>
+                                    <CountPill>{detalles.length}</CountPill>
+                                    <Button type="button" variant="outline" size="sm" className="h-7" onClick={agregarDetalle}>
+                                        <Plus className="h-3.5 w-3.5" /> Línea
+                                    </Button>
+                                </>
+                            }
+                            bodyClassName="p-0"
                         >
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[640px] text-sm">
+                                    <thead className="border-b bg-muted/40">
+                                        <tr>
+                                            <th className={th}>Tipo de operación</th>
+                                            <th className={th}>Concepto</th>
+                                            <th className={`${th} w-28 text-right`}>Efectivo</th>
+                                            <th className={`${th} w-28 text-right`}>Transf./QR</th>
+                                            <th className={`${th} w-28 text-right`}>Total</th>
+                                            <th className="w-9" />
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {detalles.map((detalle, index) => (
+                                            <tr key={index} className="hover:bg-muted/30">
+                                                <td className={td}>
+                                                    <select
+                                                        value={detalle.tipo_operacion_caja_id}
+                                                        onChange={(e) => actualizarDetalle(index, 'tipo_operacion_caja_id', e.target.value)}
+                                                        className={selectCls}
+                                                        aria-label="Tipo de operación"
+                                                        required
+                                                    >
+                                                        <option value="">Seleccionar…</option>
+                                                        {props.tipos_operacion.map((t) => (
+                                                            <option key={t.id} value={t.id}>{t.nombre}</option>
+                                                        ))}
+                                                    </select>
+                                                </td>
+                                                <td className={td}>
+                                                    <Input
+                                                        value={detalle.concepto}
+                                                        onChange={(e) => actualizarDetalle(index, 'concepto', e.target.value)}
+                                                        placeholder="Concepto"
+                                                        aria-label="Concepto"
+                                                        className={denseInput}
+                                                    />
+                                                </td>
+                                                <td className={td}>
+                                                    <Input
+                                                        type="number"
+                                                        value={detalle.monto_efectivo}
+                                                        onChange={(e) => actualizarDetalle(index, 'monto_efectivo', parseFloat(e.target.value) || 0)}
+                                                        step="0.01"
+                                                        min="0"
+                                                        aria-label="Monto en efectivo"
+                                                        className={`${denseInput} text-right font-mono tabular-nums`}
+                                                    />
+                                                </td>
+                                                <td className={td}>
+                                                    <Input
+                                                        type="number"
+                                                        value={detalle.monto_transferencia}
+                                                        onChange={(e) => actualizarDetalle(index, 'monto_transferencia', parseFloat(e.target.value) || 0)}
+                                                        step="0.01"
+                                                        min="0"
+                                                        aria-label="Monto por transferencia o QR"
+                                                        className={`${denseInput} text-right font-mono tabular-nums`}
+                                                    />
+                                                </td>
+                                                <td className={`${td} text-right font-mono font-medium tabular-nums`}>{bs(totalDetalle(detalle))}</td>
+                                                <td className={`${td} text-center`}>
+                                                    {detalles.length > 1 && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="h-7 w-7 p-0 text-muted-foreground hover:text-red-600"
+                                                            onClick={() => quitarDetalle(index)}
+                                                            aria-label="Quitar línea"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                    <tfoot className="border-t bg-muted/40 font-mono text-sm font-semibold tabular-nums">
+                                        <tr>
+                                            <td colSpan={2} className="px-2 py-1.5 font-sans text-xs font-medium text-muted-foreground">Totales</td>
+                                            <td className="px-3 py-1.5 text-right">{bs(totalEfectivo)}</td>
+                                            <td className="px-3 py-1.5 text-right">{bs(totalTransferencia)}</td>
+                                            <td className="px-2 py-1.5 text-right">{bs(totalEfectivo + totalTransferencia)}</td>
+                                            <td />
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </BentoCard>
+                    </div>
+
+                    <SaldoCajaResumen
+                        saldo={saldoCaja}
+                        montoEfectivo={totalEfectivo}
+                        montoTransferencia={totalTransferencia}
+                        tipo="ingreso"
+                        className="md:sticky md:top-4 md:col-span-2 md:self-start"
+                    />
+
+                    <FormActions saved={false}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => router.visit(destino)}>
                             Cancelar
                         </Button>
-                    </div>
-                </form>
-            </div>
+                        <Button type="submit" size="sm" disabled={loading || !saldoCaja}>
+                            <Save className="h-4 w-4" />
+                            {loading ? 'Guardando…' : !saldoCaja ? 'Sin caja abierta' : 'Guardar ingreso'}
+                        </Button>
+                    </FormActions>
+                </BentoGrid>
+            </form>
 
             {outputModal.ingresoId && (
                 <OutputSelectionModal
                     isOpen={outputModal.isOpen}
                     onClose={() => {
                         setOutputModal({ isOpen: false });
-                        setTimeout(() => router.visit('/ingresos'), 500);
+                        setTimeout(() => router.visit(destino), 500);
                     }}
                     documentoId={outputModal.ingresoId}
                     tipoDocumento="ingreso"
-                    documentoInfo={{
-                        numero: `Ingreso #${outputModal.ingresoId}`,
-                        fecha: new Date().toLocaleDateString('es-BO'),
-                    }}
+                    documentoInfo={{ numero: `Ingreso #${outputModal.ingresoId}`, fecha: new Date().toLocaleDateString('es-BO') }}
                 />
             )}
         </AppLayout>

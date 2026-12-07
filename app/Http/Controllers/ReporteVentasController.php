@@ -678,9 +678,18 @@ class ReporteVentasController extends Controller
      */
     public function imprimirDirecto(Request $request)
     {
+        // El nombre de impresora va a un comando de shell: solo letras, números,
+        // espacio, punto, guion y guion bajo (evita inyección de comandos).
+        // Fuera del try para que un nombre inválido responda 422 y no 500.
+        $request->validate([
+            'impresora' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9 ._-]+$/'],
+        ], [
+            'impresora.regex' => 'El nombre de la impresora solo puede tener letras, números, espacios, puntos, guiones y guiones bajos.',
+        ]);
+
         try {
             $user = auth()->user();
-            $nombreImpresora = $request->input('impresora', 'default');
+            $nombreImpresora = $request->input('impresora') ?: 'default';
 
             // Validar fechas
             $fechaDesde = $request->filled('fecha_desde') ? $request->date('fecha_desde') : now()->subMonth();
@@ -868,6 +877,11 @@ class ReporteVentasController extends Controller
                 'fechaDesde' => $fechaDesde->format('d/m/Y'),
                 'fechaHasta' => $fechaHasta->format('d/m/Y'),
                 'usuarioNombre' => $usuarioNombre,
+                // La vista también usa estos datos (igual que imprimirReporte)
+                'clienteNombre' => $request->filled('cliente_id') ? \App\Models\Cliente::find($request->integer('cliente_id'))?->nombre : null,
+                'productoNombre' => $request->filled('producto_id') ? \App\Models\Producto::find($request->integer('producto_id'))?->nombre : null,
+                'empresaNombre' => $user?->empresa?->nombre_comercial ?? $user?->empresa?->razon_social,
+                'generadoPor' => $user?->name,
                 'formato' => 'A4',
             ])->render();
 
@@ -880,27 +894,54 @@ class ReporteVentasController extends Controller
             @mkdir(dirname($rutaPDF), 0755, true);
             $pdf->save($rutaPDF);
 
-            // Enviar a impresora según el SO
+            // Enviar a impresora según el SO.
+            // escapeshellarg en cada argumento: además de la validación, nada de lo
+            // que llegue en la petición puede romper las comillas del comando.
             $comando = '';
             if (PHP_OS_FAMILY === 'Linux') {
                 // Linux: usar comando 'lp'
-                $comando = "lp -d '{$nombreImpresora}' '{$rutaPDF}' 2>&1";
+                $comando = sprintf('lp -d %s %s 2>&1', escapeshellarg($nombreImpresora), escapeshellarg($rutaPDF));
             } elseif (PHP_OS_FAMILY === 'Windows') {
                 // Windows: usar comando 'print'
-                $comando = "print /D:\\\\localhost\\{$nombreImpresora} \"{$rutaPDF}\" 2>&1";
+                $comando = sprintf(
+                    'print %s %s 2>&1',
+                    escapeshellarg('/D:\\\\localhost\\' . $nombreImpresora),
+                    escapeshellarg($rutaPDF)
+                );
             }
 
             if ($comando) {
-                $output = shell_exec($comando);
+                $salida = [];
+                $codigoSalida = 0;
+                // Seguro: $nombreImpresora pasa por la lista blanca del validador y cada
+                // argumento va con escapeshellarg (ver arriba).
+                // nosemgrep: php.lang.security.exec-use.exec-use
+                exec($comando, $salida, $codigoSalida);
 
                 // Limpiar archivo temporal después de un delay
                 sleep(2);
                 @unlink($rutaPDF);
 
+                // Antes se respondía "enviado" aunque el comando fallara (p. ej. sin `lp`
+                // instalado, como en el contenedor de producción). Ahora se revisa el código de salida.
+                if ($codigoSalida !== 0) {
+                    \Log::warning('No se pudo enviar el reporte a la impresora', [
+                        'impresora' => $nombreImpresora,
+                        'usuario' => $user->name,
+                        'codigo_salida' => $codigoSalida,
+                        'salida' => implode("\n", $salida),
+                    ]);
+
+                    return response()->json([
+                        'success' => false,
+                        'error' => 'No se pudo enviar el reporte a la impresora. Use la opción de imprimir desde el navegador.',
+                    ], 503);
+                }
+
                 \Log::info('Reporte enviado a impresora', [
                     'impresora' => $nombreImpresora,
                     'usuario' => $user->name,
-                    'output' => $output,
+                    'salida' => implode("\n", $salida),
                 ]);
 
                 return response()->json([
@@ -915,13 +956,20 @@ class ReporteVentasController extends Controller
             }
 
         } catch (\Exception $e) {
+            // El detalle (mensaje, archivo, traza) queda solo en el log; al usuario se le
+            // muestra un mensaje genérico con una referencia para buscarlo en el log.
+            $referencia = (string) \Illuminate\Support\Str::uuid();
+
             \Log::error('Error en ReporteVentasController::imprimirDirecto', [
+                'referencia' => $referencia,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
+
             return response()->json([
                 'success' => false,
-                'error' => 'Error al imprimir: ' . $e->getMessage(),
+                'error' => 'No se pudo generar el reporte para imprimir. Si el problema continúa, informe la referencia ' . $referencia . '.',
+                'referencia' => $referencia,
             ], 500);
         }
     }

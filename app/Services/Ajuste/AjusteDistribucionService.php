@@ -73,8 +73,19 @@ class AjusteDistribucionService
             // Agrupar ajustes por producto_id (extraer del StockProducto)
             $ajustesPorProducto = [];
 
+            // Bloquear los registros de stock (en orden de id para evitar interbloqueos): la cantidad se lee
+            // y se escribe dentro de la transacción, así una venta simultánea no se pisa con el ajuste
+            $ids = collect($ajustes)->pluck('stock_producto_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
+            $stocksBloqueados = StockProducto::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
             foreach ($ajustes as $ajuste) {
-                $stockProducto = StockProducto::findOrFail($ajuste['stock_producto_id']);
+                $stockProducto = $stocksBloqueados->get((int) $ajuste['stock_producto_id']);
+                if (! $stockProducto) {
+                    throw new Exception('Uno de los productos ya no existe. Recarga la página e intenta nuevamente.');
+                }
+                if ((int) $stockProducto->almacen_id !== (int) $almacenId) {
+                    throw new Exception('Todos los productos del ajuste deben ser del mismo almacén.');
+                }
                 $productoId = $stockProducto->producto_id;
 
                 if (!isset($ajustesPorProducto[$productoId])) {
@@ -117,7 +128,17 @@ class AjusteDistribucionService
                 // Procesar cada lote del producto a ajustar
                 foreach ($ajustesProducto as $ajuste) {
                     $stockProducto = $ajuste['stock_producto'];
-                    $nuevaCantidad = (float) ($ajuste['nueva_cantidad'] ?? 0);
+                    // Con 'diferencia' (+entra / -sale) se aplica sobre la cantidad actual bloqueada;
+                    // 'nueva_cantidad' (valor final) se mantiene para la tabla editable y la API
+                    $nuevaCantidad = array_key_exists('diferencia', $ajuste) && $ajuste['diferencia'] !== null
+                        ? (float) $stockProducto->cantidad + (float) $ajuste['diferencia']
+                        : (float) ($ajuste['nueva_cantidad'] ?? 0);
+                    if ($nuevaCantidad < 0) {
+                        throw new Exception("{$producto->nombre}: no se puede sacar más de lo que hay (" . round((float) $stockProducto->cantidad, 2) . ').');
+                    }
+                    if ($nuevaCantidad < (float) $stockProducto->cantidad_reservada) {
+                        throw new Exception("{$producto->nombre}: tiene " . round((float) $stockProducto->cantidad_reservada, 2) . ' reservadas en ventas o proformas; no puede quedar en ' . round($nuevaCantidad, 2) . '.');
+                    }
                     $observacion = $ajuste['observacion'] ?? 'Ajuste de inventario';
 
                     // Capturar ANTES (por lote)
@@ -224,6 +245,12 @@ class AjusteDistribucionService
                     'diferencia_total' => $diferenciaTotalProducto,
                     'tipo' => $tipo,
                 ]);
+
+                // Tipo de ajuste (motivo) del producto
+                $tipoAjusteId = collect($ajustesProducto)->map(fn ($a) => $a['tipo_ajuste_inventario_id'] ?? $a['tipo_ajuste_id'] ?? null)->filter()->first();
+                if ($tipoAjusteId) {
+                    $movimiento->update(['tipo_ajuste_inventario_id' => $tipoAjusteId]);
+                }
 
                 $movimientos[] = $movimiento;
             }

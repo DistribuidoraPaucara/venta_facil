@@ -1,353 +1,346 @@
-import { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
-import { toast } from 'react-hot-toast';
-import { ArrowLeft, Printer, XCircle } from 'lucide-react';
+/**
+ * Página: Detalle de ajuste de stock (/inventario/ajustes/{id})
+ *
+ * Por producto: tipo de ajuste, cuánto entró o salió, de qué lotes y el stock antes → después.
+ * Si fue anulado, muestra quién, cuándo, el motivo y la reversión del stock.
+ * Estilo Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui).
+ */
 import AppLayout from '@/layouts/app-layout';
-import { useAuth } from '@/application/hooks/use-auth';
-import { Button } from '@/presentation/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/presentation/components/ui/card';
-import { Textarea } from '@/presentation/components/ui/textarea';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/presentation/components/ui/table';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/presentation/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import AnularAjusteDialog from '@/presentation/components/ajustes/AnularAjusteDialog';
+import { BentoCard, CountPill, PageHeader, StatTile } from '@/presentation/components/bento/bento-ui';
 import { OutputSelectionModal } from '@/presentation/components/impresion/OutputSelectionModal';
+import { Button } from '@/presentation/components/ui/button';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpFromLine, Ban, Boxes, CheckCircle2, FileText, History, Printer, RotateCcw, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 
-interface DetalleAjuste {
-    id: number;
-    producto_id: number | null;
-    producto_nombre: string;
-    producto_sku: string | null;
+interface LoteDetalle {
     lote: string | null;
-    fecha_vencimiento: string | null;
-    tipo: 'entrada' | 'salida';
-    tipo_ajuste: string | null;
+    vence: string | null;
+    sector: string | null;
     cantidad: number;
-    stock_anterior: number;
-    stock_posterior: number;
-    anulado: boolean;
+    antes: number | null;
+    despues: number | null;
 }
 
-interface Usuario {
+interface Detalle {
     id: number;
-    name: string;
+    producto: { id: number | null; nombre: string; sku: string | null };
+    tipo_ajuste: string | null;
+    diferencia: number;
+    antes: number;
+    despues: number;
+    lotes: LoteDetalle[];
 }
 
-interface AjusteDetalle {
+interface Reversion {
+    id: number;
+    producto: string;
+    diferencia: number;
+    antes: number;
+    despues: number;
+    fecha: string | null;
+}
+
+interface Ajuste {
     id: number;
     numero: string;
-    estado: 'pendiente' | 'procesado' | 'anulado';
+    estado: 'procesado' | 'anulado' | 'pendiente';
     observacion: string | null;
-    created_at: string;
+    created_at: string | null;
     cantidad_productos: number;
     cantidad_entradas: number;
     cantidad_salidas: number;
     almacen: { id: number; nombre: string } | null;
-    user: Usuario | null;
+    user: { id: number; name: string } | null;
     fecha_anulacion: string | null;
     motivo_anulacion: string | null;
-    user_anulacion: Usuario | null;
-    detalles: DetalleAjuste[];
+    user_anulacion: { id: number; name: string } | null;
+    detalles: Detalle[];
+    reversion: Reversion[];
 }
 
-// Muestra solo los decimales necesarios (10 → "10", 2.5 → "2,5"), hasta 6 para productos fraccionados
-const formatCantidad = (valor: unknown) =>
-    new Intl.NumberFormat('es-BO', { maximumFractionDigits: 6 }).format(Number(valor) || 0);
+interface Props {
+    ajuste: Ajuste;
+    puede_anular: boolean;
+}
 
-const formatFecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-BO') : '—');
+const th = 'h-8 px-3 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap';
+const num = (v: unknown) => (Number(v) || 0).toLocaleString('es-BO', { maximumFractionDigits: 4 });
+const fechaHora = (iso: string) => new Date(iso).toLocaleString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fechaCorta = (f: string) => new Date(`${f.slice(0, 10)}T00:00:00`).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' });
 
-const ESTADOS: Record<AjusteDetalle['estado'], { label: string; className: string }> = {
-    procesado: { label: '✅ Procesado', className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' },
-    anulado: { label: '❌ Anulado', className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' },
-    pendiente: { label: '⏳ Pendiente', className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' },
-};
+function Delta({ valor, apagado }: { valor: number; apagado?: boolean }) {
+    if (!valor) return <span className="text-muted-foreground">0</span>;
+    return (
+        <span className={cn('font-mono font-semibold tabular-nums', !apagado && (valor > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'))}>
+            {valor > 0 ? `+${num(valor)}` : `−${num(-valor)}`}
+        </span>
+    );
+}
 
-export default function VerAjuste({ ajuste }: { ajuste: AjusteDetalle }) {
-    const { can, hasRole } = useAuth();
-    const [modalImpresionOpen, setModalImpresionOpen] = useState(false);
-    const [dialogAnularOpen, setDialogAnularOpen] = useState(false);
-    const [motivoAnulacion, setMotivoAnulacion] = useState('');
-    const [anulando, setAnulando] = useState(false);
+export default function VerAjuste({ ajuste, puede_anular }: Props) {
+    const [anular, setAnular] = useState(false);
+    const [imprimir, setImprimir] = useState(false);
 
-    const estado = ESTADOS[ajuste.estado] ?? ESTADOS.pendiente;
-    // Las observaciones de tipo se guardan como "texto | Tipos: X, Y"
-    const [observacion, tiposTexto] = (ajuste.observacion ?? '').split(' | Tipos: ');
+    const anulado = ajuste.estado === 'anulado';
+    const productos = ajuste.detalles.length;
 
-    const handleAnular = async () => {
-        setAnulando(true);
-        try {
-            const response = await fetch(`/api/inventario/ajuste/${ajuste.id}/anular`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
-                body: JSON.stringify({ motivo: motivoAnulacion }),
-            });
-            const data = await response.json();
-            if (data.success) {
-                toast.success(data.message || 'El ajuste ha sido anulado exitosamente');
-                setDialogAnularOpen(false);
-                router.reload();
-            } else {
-                toast.error(data.message || 'No se pudo anular el ajuste');
-            }
-        } catch {
-            toast.error('Ocurrió un error al anular el ajuste');
-        } finally {
-            setAnulando(false);
-        }
-    };
+    const breadcrumbs = [
+        { title: 'Inventario', href: '/inventario' },
+        { title: 'Ajustes de stock', href: '/inventario/ajuste' },
+        { title: ajuste.numero, href: `/inventario/ajustes/${ajuste.id}` },
+    ];
+
+    const pasos: { icon: LucideIcon; titulo: string; detalle?: string | null; fecha?: string | null; tono?: string }[] = [
+        { icon: CheckCircle2, titulo: 'Registrado y aplicado', detalle: ajuste.user?.name, fecha: ajuste.created_at, tono: anulado ? undefined : 'text-emerald-700 dark:text-emerald-400' },
+        ...(anulado ? [{ icon: Ban, titulo: 'Anulado (stock revertido)', detalle: ajuste.user_anulacion?.name, fecha: ajuste.fecha_anulacion, tono: 'text-red-600 dark:text-red-400' }] : []),
+    ];
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'Inventario', href: '/inventario/dashboard' },
-                { title: 'Ajustes', href: '/inventario/ajuste' },
-                { title: ajuste.numero, href: '#' },
-            ]}
-        >
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Ajuste ${ajuste.numero}`} />
 
-            <div className="space-y-6 p-4">
-                {/* Encabezado */}
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <Button variant="ghost" size="sm" onClick={() => router.visit('/inventario/ajuste')}>
-                            <ArrowLeft className="mr-2 h-4 w-4" />
-                            Volver
-                        </Button>
-                        <div>
-                            <h1 className="font-mono text-2xl font-bold text-gray-900 dark:text-white">{ajuste.numero}</h1>
-                            <p className="text-sm text-muted-foreground">Ajuste de inventario</p>
-                        </div>
-                        <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-sm font-semibold ${estado.className}`}>
-                            {estado.label}
+            <div className="space-y-3 p-3 md:p-4">
+                <PageHeader
+                    title={
+                        <span className="flex flex-wrap items-center gap-2">
+                            <span className={cn('font-mono', anulado && 'line-through decoration-1')}>{ajuste.numero}</span>
+                            {anulado ? (
+                                <span className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                                    <Ban className="h-3 w-3" /> Anulado
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                    <CheckCircle2 className="h-3 w-3" /> Aplicado
+                                </span>
+                            )}
                         </span>
-                    </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={() => setModalImpresionOpen(true)}>
-                            <Printer className="mr-2 h-4 w-4" />
-                            Imprimir
-                        </Button>
-                        {ajuste.estado !== 'anulado' && hasRole('admin') && (
-                            <Button variant="destructive" onClick={() => setDialogAnularOpen(true)}>
-                                <XCircle className="mr-2 h-4 w-4" />
-                                Anular
+                    }
+                    description={
+                        <>
+                            {ajuste.almacen?.nombre ?? 'Sin almacén'}
+                            {ajuste.created_at && ` · ${fechaHora(ajuste.created_at)}`}
+                            {ajuste.user && ` · ${ajuste.user.name}`}
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Button asChild variant="outline" size="sm" className="h-8 gap-1.5">
+                                <Link href="/inventario/ajuste">
+                                    <ArrowLeft className="h-3.5 w-3.5" /> Ajustes
+                                </Link>
                             </Button>
-                        )}
-                    </div>
-                </div>
+                            <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setImprimir(true)}>
+                                <Printer className="h-3.5 w-3.5" /> Imprimir
+                            </Button>
+                            {puede_anular && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1.5 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40"
+                                    onClick={() => setAnular(true)}
+                                >
+                                    <Ban className="h-3.5 w-3.5" /> Anular
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
-                {/* Aviso de anulación */}
-                {ajuste.estado === 'anulado' && (
-                    <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
-                        <strong>Ajuste anulado</strong>
-                        {ajuste.user_anulacion && ` por ${ajuste.user_anulacion.name}`}
-                        {ajuste.fecha_anulacion && ` el ${formatFecha(ajuste.fecha_anulacion)}`}. Los movimientos de stock fueron revertidos.
-                        {ajuste.motivo_anulacion && <span className="mt-1 block">Motivo: {ajuste.motivo_anulacion}</span>}
+                {anulado && (
+                    <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                        <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>
+                            Anulado{ajuste.user_anulacion && ` por ${ajuste.user_anulacion.name}`}
+                            {ajuste.fecha_anulacion && ` el ${fechaHora(ajuste.fecha_anulacion)}`}: el stock volvió a como estaba.
+                            {ajuste.motivo_anulacion && (
+                                <>
+                                    {' '}
+                                    Motivo: <strong>{ajuste.motivo_anulacion}</strong>
+                                </>
+                            )}
+                        </span>
                     </div>
                 )}
 
-                {/* Información general y resumen */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                    <Card className="md:col-span-3">
-                        <CardHeader>
-                            <CardTitle>Información General</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                            <div>
-                                <p className="text-muted-foreground">Almacén</p>
-                                <p className="font-medium">{ajuste.almacen?.nombre ?? 'Sin almacén'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground">Registrado por</p>
-                                <p className="font-medium">{ajuste.user?.name ?? 'Usuario desconocido'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground">Fecha</p>
-                                <p className="font-medium">{formatFecha(ajuste.created_at)}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground">Tipo de ajuste</p>
-                                <p className="font-medium">{tiposTexto || '—'}</p>
-                            </div>
-                            <div className="sm:col-span-2 lg:col-span-4">
-                                <p className="text-muted-foreground">Observación</p>
-                                <p className="font-medium whitespace-pre-line">{observacion || '(sin observación)'}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Resumen</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Productos</span>
-                                <span className="font-semibold">{ajuste.cantidad_productos}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">📥 Entradas</span>
-                                <span className="font-semibold text-green-600 dark:text-green-400">{formatCantidad(ajuste.cantidad_entradas)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">📤 Salidas</span>
-                                <span className="font-semibold text-red-600 dark:text-red-400">{formatCantidad(ajuste.cantidad_salidas)}</span>
-                            </div>
-                        </CardContent>
-                    </Card>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatTile className="md:col-span-1" label="Productos" icon={Boxes} value={num(productos)} hint={ajuste.cantidad_productos !== productos ? `${num(ajuste.cantidad_productos)} lotes` : ajuste.almacen?.nombre} />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Entró"
+                        icon={ArrowDownToLine}
+                        accent={ajuste.cantidad_entradas && !anulado ? 'emerald' : undefined}
+                        value={ajuste.cantidad_entradas ? `+${num(ajuste.cantidad_entradas)}` : '0'}
+                        hint={anulado ? 'Revertido' : 'Unidades sumadas'}
+                    />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Salió"
+                        icon={ArrowUpFromLine}
+                        accent={ajuste.cantidad_salidas && !anulado ? 'red' : undefined}
+                        value={ajuste.cantidad_salidas ? `−${num(ajuste.cantidad_salidas)}` : '0'}
+                        hint={anulado ? 'Revertido' : 'Unidades restadas'}
+                    />
+                    <StatTile
+                        className="md:col-span-1"
+                        label="Balance"
+                        icon={SlidersHorizontal}
+                        value={<Delta valor={ajuste.cantidad_entradas - ajuste.cantidad_salidas} apagado={anulado} />}
+                        hint={anulado ? 'Sin efecto (anulado)' : 'Neto en el stock'}
+                    />
                 </div>
 
-                {/* Detalle de productos */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Productos Ajustados</CardTitle>
-                        <CardDescription>Stock antes y después corresponde al total del producto en el almacén</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {ajuste.detalles.length === 0 ? (
-                            <p className="py-8 text-center text-muted-foreground">Este ajuste no tiene movimientos registrados</p>
-                        ) : (
-                            <div className="overflow-x-auto rounded-lg border">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="w-16">ID</TableHead>
-                                            <TableHead>Producto</TableHead>
-                                            <TableHead>Lote</TableHead>
-                                            <TableHead className="text-center">Movimiento</TableHead>
-                                            <TableHead className="text-right">Cantidad</TableHead>
-                                            <TableHead className="text-right">Stock antes</TableHead>
-                                            <TableHead className="text-right">Stock después</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {ajuste.detalles.map((detalle) => (
-                                            <TableRow key={detalle.id} className={detalle.anulado ? 'opacity-60' : ''}>
-                                                <TableCell className="font-mono text-muted-foreground">
-                                                    {detalle.producto_id && can('productos.manage') ? (
-                                                        <a
-                                                            href={`/productos/${detalle.producto_id}/edit`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-blue-600 hover:underline dark:text-blue-400"
-                                                            title="Abrir producto en otra pestaña"
-                                                        >
-                                                            {detalle.producto_id}
-                                                        </a>
-                                                    ) : (
-                                                        detalle.producto_id ?? '—'
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <div className="font-medium">{detalle.producto_nombre}</div>
-                                                    {detalle.producto_sku && (
-                                                        <div className="text-xs text-muted-foreground">SKU: {detalle.producto_sku}</div>
-                                                    )}
-                                                    {detalle.tipo_ajuste && (
-                                                        <div className="text-xs text-muted-foreground">{detalle.tipo_ajuste}</div>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-muted-foreground">
-                                                    {detalle.lote || '—'}
-                                                    {detalle.fecha_vencimiento && (
-                                                        <div className="text-xs">
-                                                            Vence: {new Date(`${detalle.fecha_vencimiento}T00:00:00`).toLocaleDateString('es-BO')}
+                <div className="grid gap-3 lg:grid-cols-3">
+                    <div className="space-y-3 lg:col-span-2">
+                        <BentoCard title="Productos ajustados" icon={SlidersHorizontal} aside={<CountPill>{productos}</CountPill>} bodyClassName="p-0">
+                            {productos === 0 ? (
+                                <div className="px-4 py-10 text-center text-xs text-muted-foreground">Este ajuste no tiene movimientos registrados.</div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full border-collapse text-[13px]">
+                                        <thead className="border-b bg-muted/40">
+                                            <tr>
+                                                <th className={th}>Producto</th>
+                                                <th className={th}>Tipo</th>
+                                                <th className={th}>Lote · stock del lote</th>
+                                                <th className={cn(th, 'text-right')}>Ajuste</th>
+                                                <th className={cn(th, 'text-right')}>Stock del producto</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y">
+                                            {ajuste.detalles.map((d) => (
+                                                <tr key={d.id} className={cn('align-top hover:bg-muted/40', anulado && 'text-muted-foreground')}>
+                                                    <td className="px-3 py-1.5">
+                                                        <div className="font-medium">{d.producto.nombre}</div>
+                                                        <div className="font-mono text-[11px] text-muted-foreground">
+                                                            {d.producto.id && `#${d.producto.id}`}
+                                                            {d.producto.sku && ` · ${d.producto.sku}`}
                                                         </div>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-center">
-                                                    <span
-                                                        className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
-                                                            detalle.tipo === 'entrada'
-                                                                ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                                                                : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
-                                                        }`}
-                                                    >
-                                                        {detalle.tipo === 'entrada' ? '📥 Entrada' : '📤 Salida'}
-                                                    </span>
-                                                    {detalle.anulado && <div className="mt-1 text-xs text-red-600">Revertido</div>}
-                                                </TableCell>
-                                                <TableCell
-                                                    className={`text-right font-semibold whitespace-nowrap ${
-                                                        detalle.tipo === 'entrada' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
-                                                    }`}
-                                                >
-                                                    {detalle.tipo === 'entrada' ? '+' : '−'}
-                                                    {formatCantidad(detalle.cantidad)}
-                                                </TableCell>
-                                                <TableCell className="text-right text-muted-foreground">{formatCantidad(detalle.stock_anterior)}</TableCell>
-                                                <TableCell className="text-right font-medium">{formatCantidad(detalle.stock_posterior)}</TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                    <TableFooter>
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="text-right font-medium">
-                                                Total ({ajuste.detalles.length} {ajuste.detalles.length === 1 ? 'producto' : 'productos'})
-                                            </TableCell>
-                                            <TableCell className="text-right text-sm whitespace-nowrap">
-                                                <div className="text-green-600 dark:text-green-400">
-                                                    +{formatCantidad(ajuste.detalles.filter((d) => d.tipo === 'entrada').reduce((t, d) => t + d.cantidad, 0))}
-                                                </div>
-                                                <div className="text-red-600 dark:text-red-400">
-                                                    −{formatCantidad(ajuste.detalles.filter((d) => d.tipo === 'salida').reduce((t, d) => t + d.cantidad, 0))}
-                                                </div>
-                                            </TableCell>
-                                            <TableCell colSpan={2} />
-                                        </TableRow>
-                                    </TableFooter>
-                                </Table>
-                            </div>
+                                                    </td>
+                                                    <td className="px-3 py-1.5">
+                                                        {d.tipo_ajuste ? (
+                                                            <span className="inline-flex rounded border bg-muted/50 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap">{d.tipo_ajuste}</span>
+                                                        ) : (
+                                                            <span className="text-muted-foreground">—</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 py-1.5">
+                                                        <div className="space-y-0.5">
+                                                            {d.lotes.map((l, i) => (
+                                                                <div key={i} className="flex flex-wrap items-center gap-x-1.5 text-[11px]">
+                                                                    <span className="font-mono">{l.lote ?? 'Sin lote'}</span>
+                                                                    {l.vence && <span className="text-muted-foreground">· vence {fechaCorta(l.vence)}</span>}
+                                                                    {l.sector && <span className="text-muted-foreground">· {l.sector}</span>}
+                                                                    {d.lotes.length > 1 && (
+                                                                        <span>
+                                                                            · <Delta valor={l.cantidad} apagado={anulado} />
+                                                                        </span>
+                                                                    )}
+                                                                    {l.antes !== null && l.despues !== null && (
+                                                                        <span className="inline-flex items-center gap-0.5 font-mono text-muted-foreground tabular-nums">
+                                                                            · {num(l.antes)} <ArrowRight className="h-2.5 w-2.5" /> {num(l.despues)}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-3 py-1.5 text-right">
+                                                        <Delta valor={d.diferencia} apagado={anulado} />
+                                                    </td>
+                                                    <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                                                        <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                                                            <span className="text-muted-foreground">{num(d.antes)}</span>
+                                                            <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                                            <span className="font-semibold">{num(d.despues)}</span>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </BentoCard>
+
+                        {ajuste.reversion.length > 0 && (
+                            <BentoCard title="Reversión por anulación" icon={RotateCcw} aside={<CountPill>{ajuste.reversion.length}</CountPill>} bodyClassName="p-0">
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full border-collapse text-[13px]">
+                                        <thead className="border-b bg-muted/40">
+                                            <tr>
+                                                <th className={th}>Producto</th>
+                                                <th className={cn(th, 'text-right')}>Revertido</th>
+                                                <th className={cn(th, 'text-right')}>Stock del producto</th>
+                                                <th className={th}>Fecha</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y">
+                                            {ajuste.reversion.map((r) => (
+                                                <tr key={r.id} className="hover:bg-muted/40">
+                                                    <td className="px-3 py-1.5 font-medium">{r.producto}</td>
+                                                    <td className="px-3 py-1.5 text-right">
+                                                        <Delta valor={r.diferencia} />
+                                                    </td>
+                                                    <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                                                        <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                                                            <span className="text-muted-foreground">{num(r.antes)}</span>
+                                                            <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                                            <span className="font-semibold">{num(r.despues)}</span>
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground tabular-nums">{r.fecha ? fechaHora(r.fecha) : '—'}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </BentoCard>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+
+                    <div className="space-y-3">
+                        <BentoCard title="Recorrido" icon={History}>
+                            <ol className="space-y-3">
+                                {pasos.map((p, i) => {
+                                    const Icon = p.icon;
+                                    return (
+                                        <li key={i} className="flex gap-2.5">
+                                            <span className={cn('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-muted/50 text-muted-foreground', p.tono)}>
+                                                <Icon className="h-3.5 w-3.5" />
+                                            </span>
+                                            <div className="min-w-0 text-xs">
+                                                <div className={cn('font-medium text-foreground', p.tono)}>{p.titulo}</div>
+                                                {p.detalle && <div className="text-muted-foreground">{p.detalle}</div>}
+                                                {p.fecha && <div className="text-muted-foreground tabular-nums">{fechaHora(p.fecha)}</div>}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        </BentoCard>
+
+                        <BentoCard title="Motivo" icon={FileText}>
+                            <p className="text-xs whitespace-pre-line">{ajuste.observacion ?? <span className="text-muted-foreground">Sin motivo registrado</span>}</p>
+                        </BentoCard>
+                    </div>
+                </div>
             </div>
 
-            <OutputSelectionModal
-                isOpen={modalImpresionOpen}
-                onClose={() => setModalImpresionOpen(false)}
-                documentoId={ajuste.id}
-                tipoDocumento="ajuste"
-                documentoInfo={{ numero: ajuste.numero }}
-            />
+            <AnularAjusteDialog ajuste={anular ? ajuste : null} onClose={() => setAnular(false)} onDone={() => router.reload()} />
 
-            <Dialog
-                open={dialogAnularOpen}
-                onOpenChange={(open) => {
-                    setDialogAnularOpen(open);
-                    if (!open) setMotivoAnulacion('');
-                }}
-            >
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>¿Anular ajuste?</DialogTitle>
-                        <DialogDescription>
-                            Esta acción revertirá todos los movimientos de stock asociados al ajuste {ajuste.numero}. No se puede deshacer.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-2 py-2">
-                        <label htmlFor="motivo-anulacion" className="text-sm font-medium">
-                            Motivo de anulación (opcional)
-                        </label>
-                        <Textarea
-                            id="motivo-anulacion"
-                            value={motivoAnulacion}
-                            onChange={(e) => setMotivoAnulacion(e.target.value)}
-                            placeholder="Ej: ajuste registrado por error"
-                        />
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDialogAnularOpen(false)} disabled={anulando}>
-                            Cancelar
-                        </Button>
-                        <Button variant="destructive" onClick={handleAnular} disabled={anulando}>
-                            {anulando ? 'Anulando...' : 'Anular ajuste'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            {imprimir && (
+                <OutputSelectionModal
+                    isOpen
+                    onClose={() => setImprimir(false)}
+                    documentoId={ajuste.id}
+                    tipoDocumento="ajuste"
+                    documentoInfo={{ numero: ajuste.numero, fecha: ajuste.created_at ? new Date(ajuste.created_at).toLocaleDateString('es-ES') : undefined }}
+                />
+            )}
         </AppLayout>
     );
 }
