@@ -62,7 +62,7 @@
         "gsap": "^3.13.0",
         "html2canvas": "^1.4.1",
         "jspdf": "^4.2.1",
-        "laravel-vite-plugin": "^2.0",
+        "laravel-vite-plugin": "^3.2",
         "leaflet": "^1.9.4",
         "leaflet-css": "^0.1.0",
         "lucide-react": "^0.475.0",
