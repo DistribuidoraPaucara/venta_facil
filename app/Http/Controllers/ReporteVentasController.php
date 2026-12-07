@@ -913,6 +913,9 @@ class ReporteVentasController extends Controller
             if ($comando) {
                 $salida = [];
                 $codigoSalida = 0;
+                // Seguro: $nombreImpresora pasa por la lista blanca del validador y cada
+                // argumento va con escapeshellarg (ver arriba).
+                // nosemgrep: php.lang.security.exec-use.exec-use
                 exec($comando, $salida, $codigoSalida);
 
                 // Limpiar archivo temporal después de un delay

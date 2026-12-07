@@ -1287,7 +1287,7 @@ class ImpresionService
             }
 
             $dir = storage_path('app/cache/logos');
-            $destino = $dir . '/' . md5($ruta . '|' . filemtime($ruta) . '|' . $ladoMax) . '.png';
+            $destino = $dir . '/' . hash('xxh128', $ruta . '|' . filemtime($ruta) . '|' . $ladoMax) . '.png';
             if (is_file($destino)) {
                 return $destino;
             }

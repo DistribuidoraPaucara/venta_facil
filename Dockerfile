@@ -104,5 +104,11 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 
 EXPOSE 8080
 
+# Sin "USER": el arranque necesita root para ajustar permisos del volumen (Railway
+# los monta como root) y copiar las imágenes del repo. El código PHP y las
+# peticiones web corren como www-data (workers de php-fpm y nginx); solo los
+# procesos maestros y el script de arranque son root, como en las imágenes oficiales.
+# nosemgrep: dockerfile.security.missing-user-entrypoint.missing-user-entrypoint
 ENTRYPOINT ["/sbin/tini", "--"]
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["/usr/local/bin/entrypoint.sh"]
