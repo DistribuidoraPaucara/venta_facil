@@ -300,6 +300,21 @@ class Empleado extends Model
         });
 
         static::updated(function (Empleado $empleado) {
+            // Mantener users.activo en sincronía con el acceso del empleado (la página de Usuarios muestra ese campo)
+            if ($empleado->wasChanged(['puede_acceder_sistema', 'estado']) && $empleado->user) {
+                $empleado->user->update(['activo' => $empleado->puedeAccederSistema()]);
+            }
+
+            // Al deshabilitar al empleado, cerrar sus sesiones de la app móvil (tokens Sanctum)
+            if ($empleado->wasChanged(['puede_acceder_sistema', 'estado']) && ! $empleado->puedeAccederSistema() && $empleado->user) {
+                $revocados = $empleado->user->tokens()->delete();
+                \Log::info('🔒 Empleado deshabilitado: tokens revocados', [
+                    'empleado_id' => $empleado->id,
+                    'user_id'     => $empleado->user_id,
+                    'tokens'      => $revocados,
+                ]);
+            }
+
             if ($empleado->tienRolClienteIncorrecto()) {
                 \Log::warning('Empleado actualizado con rol Cliente incorrecto', [
                     'empleado_id' => $empleado->id,

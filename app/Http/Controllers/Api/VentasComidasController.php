@@ -100,6 +100,14 @@ class VentasComidasController extends Controller
                 ], 422);
             }
 
+            // Tope de vuelto: evita montos tipeados por error (código de barras / referencia QR en el monto)
+            if ($totalPago - $totalVenta > \App\Services\PagoVentaService::MAX_VUELTO) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El vuelto supera el máximo permitido (Bs. ' . \App\Services\PagoVentaService::MAX_VUELTO . '). Revisa el monto recibido.',
+                ], 422);
+            }
+
             // Calcular vuelto (cambio)
             $vuelto = $totalPago - $totalVenta;
 

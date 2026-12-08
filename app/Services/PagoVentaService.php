@@ -9,6 +9,38 @@ use Illuminate\Support\Facades\DB;
 class PagoVentaService
 {
     /**
+     * Vuelto máximo aceptado en una venta (Bs). Un vuelto mayor casi siempre es un error de tipeo
+     * (código de barras o número de referencia del QR escrito en el campo de monto).
+     */
+    public const MAX_VUELTO = 1000;
+
+    /**
+     * Valida los montos de pago de una venta contra su total: el vuelto no puede superar MAX_VUELTO.
+     * (Se permite vuelto en efectivo sobre pagos QR: el cliente transfiere de más y se le devuelve en efectivo.)
+     *
+     * @param array<int, array{tipo_pago_id:int|string, monto:float|int|string}> $pagos
+     * @return string|null Mensaje de error o null si es válido
+     */
+    public static function validarMontosPago(array $pagos, float $total): ?string
+    {
+        $totalPagos = 0.0;
+        foreach ($pagos as $pago) {
+            $monto = (float) ($pago['monto'] ?? 0);
+            if ($monto > 0 && !empty($pago['tipo_pago_id'])) {
+                $totalPagos += $monto;
+            }
+        }
+
+        $vuelto = $totalPagos - $total;
+        if ($vuelto > self::MAX_VUELTO) {
+            return 'El vuelto calculado (Bs. ' . number_format($vuelto, 2) . ') supera el máximo permitido (Bs. ' .
+                number_format(self::MAX_VUELTO, 2) . '). Revisa el monto recibido.';
+        }
+
+        return null;
+    }
+
+    /**
      * ✅ MEJORADO: Registrar pago automático basado en tipo_pago de la venta
      *
      * Se llama automáticamente después de crear cada venta
@@ -73,6 +105,10 @@ class PagoVentaService
                 throw new \Exception(
                     "Suma de pagos ({$totalPagos}) debe ser mayor o igual al total de la venta ({$venta->total})"
                 );
+            }
+
+            if ($error = self::validarMontosPago($pagos, (float) $venta->total)) {
+                throw new \InvalidArgumentException($error);
             }
 
             // Calcular cambio si aplica

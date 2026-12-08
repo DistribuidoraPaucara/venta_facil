@@ -317,8 +317,8 @@ class EmpleadoController extends Controller
                 ->with('error', 'Este empleado no tiene un usuario del sistema.');
         }
 
-        // Obtener todos los roles disponibles
-        $roles = Role::orderBy('name')->get();
+        // Roles que el usuario actual puede asignar
+        $roles = $this->filtrarRolesAsignables(Role::orderBy('name')->get());
 
         // Obtener todos los permisos agrupados por categoría
         $permissions = Permission::all()->groupBy(function ($permission) {
@@ -355,8 +355,8 @@ class EmpleadoController extends Controller
                 ];
             });
 
-        // Obtener todos los roles disponibles con sus permisos
-        $allRoles = Role::with('permissions')->orderBy('name')->get();
+        // Roles que el usuario actual puede asignar (admin / Super Admin solo para Super Admin)
+        $allRoles = $this->filtrarRolesAsignables(Role::with('permissions')->orderBy('name')->get());
 
         // Obtener todos los permisos agrupados por categoría
         $allPermissions = Permission::all()->groupBy(function ($permission) {
@@ -638,6 +638,15 @@ class EmpleadoController extends Controller
                     }
                 }
 
+                // Quien no es Super Admin no ve admin / Super Admin en el formulario: conservar los que ya tenía
+                if (! $this->puedeAsignarRolesProtegidos()) {
+                    $exactRoleNames = array_values(array_diff($exactRoleNames, self::ROLES_PROTEGIDOS));
+                    $exactRoleNames = array_values(array_unique(array_merge(
+                        $exactRoleNames,
+                        $user->roles->pluck('name')->intersect(self::ROLES_PROTEGIDOS)->all()
+                    )));
+                }
+
                 // Sincronizar con nombres exactos - REEMPLAZA todos los roles con estos
                 Log::info('Sincronizando roles', ['roles' => $exactRoleNames, 'user_id' => $user->id]);
                 $user->syncRoles($exactRoleNames);
@@ -736,6 +745,21 @@ class EmpleadoController extends Controller
      * Define la jerarquía de roles y qué roles puede asignar cada uno
      * Retorna un array con los roles que el usuario actual puede asignar
      */
+    /** Roles que solo un Super Admin puede ver/asignar/quitar */
+    private const ROLES_PROTEGIDOS = ['admin', 'Super Admin'];
+
+    private function puedeAsignarRolesProtegidos(): bool
+    {
+        return (bool) auth()->user()?->hasRole('Super Admin');
+    }
+
+    /** Filtra una colección de roles dejando solo los que el usuario actual puede asignar */
+    private function filtrarRolesAsignables($roles)
+    {
+        $permitidos = $this->getRolesAsignablesPorUsuario();
+        return $roles->filter(fn ($r) => in_array(strtolower($r->name), $permitidos, true))->values();
+    }
+
     private function getRolesAsignablesPorUsuario(): array
     {
         $user = auth()->user();
@@ -756,7 +780,8 @@ class EmpleadoController extends Controller
         // ✅ MODIFICADO: Obtener TODOS los roles de la BD (excepto Super Admin)
         // Esto permite que cualquier nuevo rol creado en la BD esté automáticamente disponible
         if ($user->exists) {
-            $rolesDisponibles = Role::where('name', '!=', 'Super Admin')
+            $rolesDisponibles = Role::query()
+                ->when(! $this->puedeAsignarRolesProtegidos(), fn ($q) => $q->whereNotIn('name', self::ROLES_PROTEGIDOS))
                 ->pluck('name')
                 ->map(fn($role) => strtolower($role))
                 ->toArray();

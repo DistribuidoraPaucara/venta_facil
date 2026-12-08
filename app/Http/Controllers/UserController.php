@@ -58,9 +58,46 @@ class UserController extends Controller
         ]);
     }
 
+    /** Roles que no se ofrecen ni se pueden asignar desde crear/editar usuario (solo un Super Admin puede) */
+    private const ROLES_PROTEGIDOS = ['admin', 'Super Admin'];
+
+    private function puedeAsignarProtegidos(): bool
+    {
+        return (bool) Auth::user()?->hasRole('Super Admin');
+    }
+
+    /** Roles que el usuario actual puede asignar */
+    private function rolesAsignables()
+    {
+        return Role::query()
+            ->when(! $this->puedeAsignarProtegidos(), fn ($q) => $q->whereNotIn('name', self::ROLES_PROTEGIDOS))
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Nombres de rol a sincronizar: solo los asignables y, si quien edita no puede tocar los protegidos,
+     * se conservan los protegidos que el usuario ya tenía.
+     */
+    private function rolesParaSincronizar(array $roleIds, ?User $usuario = null): array
+    {
+        $nombres = $this->rolesAsignables()->whereIn('id', $roleIds)->pluck('name');
+
+        if ($usuario && ! $this->puedeAsignarProtegidos()) {
+            $nombres = $nombres->merge($usuario->roles->pluck('name')->intersect(self::ROLES_PROTEGIDOS));
+        }
+
+        return $nombres->unique()->values()->all();
+    }
+
+    private function esRolProtegidoNoPermitido(string $rol): bool
+    {
+        return in_array($rol, self::ROLES_PROTEGIDOS, true) && ! $this->puedeAsignarProtegidos();
+    }
+
     public function create()
     {
-        $roles       = Role::all();
+        $roles       = $this->rolesAsignables();
         $permissions = Permission::all()->groupBy(function ($permission) {
             return explode('.', $permission->name)[0];
         });
@@ -95,7 +132,7 @@ class UserController extends Controller
 
         // Asignar roles
         if (isset($validated['roles'])) {
-            $user->syncRoles(Role::whereIn('id', $validated['roles'])->pluck('name'));
+            $user->syncRoles($this->rolesParaSincronizar($validated['roles']));
         }
 
         // Asignar permisos directos
@@ -124,7 +161,7 @@ class UserController extends Controller
     {
         // Cargar permisos directos y permisos de los roles para que la vista pueda identificar permisos heredados
         $usuario->load(['roles.permissions', 'permissions']);
-        $roles       = Role::all();
+        $roles       = $this->rolesAsignables();
         $permissions = Permission::all()->groupBy(function ($permission) {
             return explode('.', $permission->name)[0];
         });
@@ -168,11 +205,7 @@ class UserController extends Controller
         }
 
         // Sincronizar roles
-        if (isset($validated['roles'])) {
-            $usuario->syncRoles(Role::whereIn('id', $validated['roles'])->pluck('name'));
-        } else {
-            $usuario->syncRoles([]);
-        }
+        $usuario->syncRoles($this->rolesParaSincronizar($validated['roles'] ?? [], $usuario));
 
         // Sincronizar permisos directos
         if (isset($validated['permissions'])) {
@@ -218,6 +251,10 @@ class UserController extends Controller
             'role' => ['required', 'exists:roles,name'],
         ]);
 
+        if ($this->esRolProtegidoNoPermitido($request->role)) {
+            return back()->with('error', 'Solo un Super Admin puede asignar este rol.');
+        }
+
         $usuario->assignRole($request->role);
 
         return back()->with('success', 'Rol asignado exitosamente.');
@@ -228,6 +265,10 @@ class UserController extends Controller
         $request->validate([
             'role' => ['required', 'exists:roles,name'],
         ]);
+
+        if ($this->esRolProtegidoNoPermitido($request->role)) {
+            return back()->with('error', 'Solo un Super Admin puede quitar este rol.');
+        }
 
         $usuario->removeRole($request->role);
 

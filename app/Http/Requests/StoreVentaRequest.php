@@ -318,7 +318,18 @@ class StoreVentaRequest extends FormRequest
                             "La suma de pagos (Bs. " . number_format($totalPagos, 2) .
                             ") debe ser mayor o igual al total (Bs. " . number_format($total, 2) . ")"
                         );
+                    } elseif ($error = \App\Services\PagoVentaService::validarMontosPago($pagosValidos, $total)) {
+                        $validator->errors()->add('pagos', $error);
                     }
+                }
+            } elseif (!empty($data['monto_pagado_inicial']) && isset($data['total'], $data['tipo_pago_id'])) {
+                // Pago simple (sin desglose): mismas reglas de vuelto
+                $error = \App\Services\PagoVentaService::validarMontosPago(
+                    [['tipo_pago_id' => $data['tipo_pago_id'], 'monto' => $data['monto_pagado_inicial']]],
+                    (float) $data['total']
+                );
+                if ($error) {
+                    $validator->errors()->add('monto_pagado_inicial', $error);
                 }
             }
 

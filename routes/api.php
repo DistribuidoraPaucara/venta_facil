@@ -2058,8 +2058,8 @@ Route::prefix('egresos-analisis')->group(function () {
 
 // 💵 Egresos e ingresos desde la app móvil (token). Requieren caja abierta, igual que la venta.
 Route::middleware(['auth:sanctum'])->prefix('app')->group(function () {
-    Route::post('egresos', [\App\Http\Controllers\Api\EgresosController::class, 'store'])->middleware('caja.abierta');
-    Route::post('ingresos', [\App\Http\Controllers\Api\IngresosController::class, 'store'])->middleware('caja.abierta');
+    Route::post('egresos', [\App\Http\Controllers\Api\EgresosController::class, 'store'])->middleware(['permission:egresos.create', 'caja.abierta']);
+    Route::post('ingresos', [\App\Http\Controllers\Api\IngresosController::class, 'store'])->middleware(['permission:ingresos.create', 'caja.abierta']);
     // Listados para la app (solo lectura, con filtros de fecha y búsqueda)
     Route::get('egresos', [\App\Http\Controllers\Api\EgresosController::class, 'indexApp'])->middleware('permission:egresos.index');
     Route::get('ingresos', [\App\Http\Controllers\Api\IngresosController::class, 'indexApp'])->middleware('permission:ingresos.index');
