@@ -45,6 +45,31 @@ export const empleadosConfig: ModuleConfig<Empleado, EmpleadoFormData> = {
         { key: 'telefono', label: 'Teléfono', type: 'text', hideBelow: 'sm' },
         { key: 'email', label: 'Email', type: 'text', hideBelow: 'lg' },
         {
+            key: 'user.usernick',
+            label: 'Usuario',
+            type: 'text',
+            hideBelow: 'md',
+            render: (_value: unknown, entity: Empleado) => {
+                const userId = entity?.user?.id ?? entity?.user_id;
+                if (!userId) {
+                    return createElement('span', { className: 'text-xs text-muted-foreground italic' }, 'Sin usuario');
+                }
+                return createElement(
+                    'a',
+                    {
+                        href: `/usuarios/${userId}`,
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                        title: 'Ver el usuario en otra pestaña',
+                        onClick: (e: MouseEvent) => e.stopPropagation(), // no disparar el clic de la fila
+                        className: 'inline-flex items-center gap-1 font-mono text-xs hover:text-foreground hover:underline',
+                    },
+                    entity?.user?.usernick || entity?.usernick || `#${userId}`,
+                    ' ↗',
+                );
+            },
+        },
+        {
             key: 'user.roles',
             hideBelow: 'md',
             label: 'Roles',

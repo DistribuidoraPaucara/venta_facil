@@ -33,9 +33,7 @@ class CheckUserActive
                     'request_path' => $request->path(),
                 ]);
 
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
+                $this->cerrarSesion($request, $user);
 
                 $mensaje = 'Tu cuenta de usuario ha sido desactivada. Contacta al administrador.';
 
@@ -61,9 +59,7 @@ class CheckUserActive
                         'request_path' => $request->path(),
                     ]);
 
-                    Auth::logout();
-                    $request->session()->invalidate();
-                    $request->session()->regenerateToken();
+                    $this->cerrarSesion($request, $user);
 
                     $mensaje = 'Tu cuenta de cliente ha sido desactivada. Contacta al administrador.';
 
@@ -92,9 +88,7 @@ class CheckUserActive
                         'request_path' => $request->path(),
                     ]);
 
-                    Auth::logout();
-                    $request->session()->invalidate();
-                    $request->session()->regenerateToken();
+                    $this->cerrarSesion($request, $user);
 
                     $mensaje = 'Tu cuenta de empleado no tiene acceso al sistema.';
 
@@ -119,5 +113,26 @@ class CheckUserActive
         }
 
         return $next($request);
+    }
+
+    /**
+     * Cierra la sesión del usuario bloqueado sin romper en peticiones con token.
+     * - App móvil (token Sanctum): revoca todos sus tokens; el guard de token no tiene logout() ni hay sesión.
+     * - Web / SPA (sesión): logout del guard web e invalidar la sesión.
+     */
+    private function cerrarSesion(Request $request, $user): void
+    {
+        if (method_exists($user, 'tokens')) {
+            $user->tokens()->delete();
+        }
+
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+        }
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
     }
 }

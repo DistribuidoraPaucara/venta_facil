@@ -239,10 +239,20 @@ export default function EmpleadosShow({ empleado }: EmpleadosShowProps) {
                 </div>
               </div>
               
-              {empleado.puede_acceder_sistema && empleado.usernick && (
+              {(empleado.user?.id ?? empleado.user_id) && (
                 <div>
                   <strong>Usuario:</strong>
-                  <p className="font-mono">{empleado.usernick}</p>
+                  <p>
+                    <a
+                      href={`/usuarios/${empleado.user?.id ?? empleado.user_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono hover:underline"
+                      title="Ver el usuario en otra pestaña"
+                    >
+                      {empleado.user?.usernick || empleado.usernick || `#${empleado.user?.id ?? empleado.user_id}`} ↗
+                    </a>
+                  </p>
                 </div>
               )}
               

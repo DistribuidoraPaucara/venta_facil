@@ -34,7 +34,10 @@ import {
 } from '@/presentation/components/ui/dropdown-menu';
 import {
     AlertTriangle,
+    ArrowDown,
     ArrowDownLeft,
+    ArrowUp,
+    ArrowUpDown,
     ArrowUpRight,
     Ban,
     Banknote,
@@ -74,6 +77,8 @@ interface Props {
     totalDetallesPago?: number; // ✅ NUEVO: Dinero real pagado por ventas (desde detalles_pago_venta)
     cargandoDatos?: boolean; // ✅ NUEVO: Indicador si se están cargando datos del servidor
 }
+
+type ColumnaOrden = 'id' | 'tipo' | 'estado' | 'pago' | 'monto' | 'fecha' | 'descripcion';
 
 // ✅ NUEVO: Función para detectar discrepancias en ventas
 const tieneDiscrepancia = (movimiento: MovimientoCaja): boolean => {
@@ -132,7 +137,10 @@ export function MovimientosDelDiaTable({
     const [montoMax, setMontoMax] = useState<string>('');
     const [filtroUsuario, setFiltroUsuario] = useState<string>('');
     const [filtroEstadoVenta, setFiltroEstadoVenta] = useState<'todos' | 'APROBADO' | 'ANULADO'>('todos'); // ✅ NUEVO: Filtro estado venta
-    const [ordenarPor, setOrdenarPor] = useState<'fecha' | 'monto' | 'tipo'>('fecha');
+    // Orden por columna (clic en el encabezado). Por defecto: más recientes primero
+    const [orden, setOrden] = useState<{ col: ColumnaOrden; dir: 'asc' | 'desc' }>({ col: 'fecha', dir: 'desc' });
+    const ordenarPorColumna = (col: ColumnaOrden) =>
+        setOrden((o) => (o.col === col ? { col, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: col === 'fecha' || col === 'monto' || col === 'id' ? 'desc' : 'asc' }));
     const [filtrosVisibles, setFiltrosVisibles] = useState(false);
     const [mostrarModalMovimientoIndividual, setMostrarModalMovimientoIndividual] = useState(false);
     const [movimientoSeleccionado, setMovimientoSeleccionado] = useState<MovimientoCaja | null>(null);
@@ -144,7 +152,7 @@ export function MovimientosDelDiaTable({
     // Al cambiar un filtro o el orden, volver a la primera página
     useEffect(() => {
         setPagina(1);
-    }, [filtroTipo, horaDesde, horaHasta, filtroSigno, filtroPago, busqueda, montoMin, montoMax, filtroUsuario, filtroEstadoVenta, ordenarPor]);
+    }, [filtroTipo, horaDesde, horaHasta, filtroSigno, filtroPago, busqueda, montoMin, montoMax, filtroUsuario, filtroEstadoVenta, orden]);
 
     if (!cajaAbiertaHoy || movimientosHoy.length === 0) {
         return (
@@ -334,19 +342,33 @@ export function MovimientosDelDiaTable({
         return true;
     });
 
-    // ✅ Aplicar ordenamiento
-    movimientosAMostrar = [...movimientosAMostrar].sort((a, b) => {
-        switch (ordenarPor) {
-            case 'fecha':
-                // ✅ CORREGIDO: Ordenar por fecha DESCENDENTE (más nuevos primero)
-                return new Date(b.fecha).getTime() - new Date(a.fecha).getTime();
-            case 'monto':
-                return Math.abs(toNumber(b.monto)) - Math.abs(toNumber(a.monto));
+    // Ordenamiento por la columna elegida; a igualdad, el más reciente primero
+    const estadoDe = (m: MovimientoCaja) => m.venta?.estado_documento?.nombre || m.pago?.estado || m.egreso?.estado_documento?.nombre || '';
+    const valorOrden = (m: MovimientoCaja): number | string => {
+        switch (orden.col) {
+            case 'id':
+                return m.id;
             case 'tipo':
-                return a.tipo_operacion.nombre.localeCompare(b.tipo_operacion.nombre);
+                return m.tipo_operacion.nombre;
+            case 'estado':
+                return estadoDe(m);
+            case 'pago':
+                return m.tipo_pago?.nombre || '';
+            case 'monto':
+                return toNumber(m.monto);
+            case 'descripcion':
+                return m.observaciones || '';
+            case 'fecha':
             default:
-                return 0;
+                return new Date(m.fecha).getTime();
         }
+    };
+    const factor = orden.dir === 'asc' ? 1 : -1;
+    movimientosAMostrar = [...movimientosAMostrar].sort((a, b) => {
+        const va = valorOrden(a);
+        const vb = valorOrden(b);
+        const cmp = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'es', { sensitivity: 'base' });
+        return cmp !== 0 ? cmp * factor : new Date(b.fecha).getTime() - new Date(a.fecha).getTime();
     });
 
     // Totales de lo filtrado (ej. "¿cuánto entró por QR?")
@@ -510,9 +532,26 @@ export function MovimientosDelDiaTable({
     };
     const montoCls = (m: number) => (m < 0 ? 'text-red-600 dark:text-red-400' : m > 0 ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground');
     const fmtSigno = (m: number) => `${m < 0 ? '−' : m > 0 ? '+' : ''}${formatCurrency(Math.abs(m))}`;
-    const avanzadosActivos = [horaDesde || horaHasta, montoMin || montoMax, filtroUsuario, filtroEstadoVenta !== 'todos', ordenarPor !== 'fecha'].filter(Boolean).length;
+    const avanzadosActivos = [horaDesde || horaHasta, montoMin || montoMax, filtroUsuario, filtroEstadoVenta !== 'todos'].filter(Boolean).length;
     const inputDenso = 'h-8 rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:bg-input/30';
     const th = 'h-8 px-3 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase';
+    const thOrdenable = (col: ColumnaOrden, etiqueta: string, derecha = false) => {
+        const activo = orden.col === col;
+        const Icono = !activo ? ArrowUpDown : orden.dir === 'asc' ? ArrowUp : ArrowDown;
+        return (
+            <th className={cn(th, derecha && 'text-right')} aria-sort={activo ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                <button
+                    type="button"
+                    onClick={() => ordenarPorColumna(col)}
+                    className={cn('inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground', activo && 'text-foreground', derecha && 'flex-row-reverse')}
+                    title={`Ordenar por ${etiqueta.toLowerCase()}`}
+                >
+                    {etiqueta}
+                    <Icono className={cn('h-3 w-3', !activo && 'opacity-40')} />
+                </button>
+            </th>
+        );
+    };
 
     return (
         <div className="rounded-lg border bg-card text-card-foreground shadow-xs">
@@ -683,7 +722,7 @@ export function MovimientosDelDiaTable({
 
                     {/* Filtros avanzados */}
                     {filtrosVisibles && (
-                        <div className="grid grid-cols-1 gap-3 rounded-md border bg-muted/30 p-3 sm:grid-cols-2 xl:grid-cols-5">
+                        <div className="grid grid-cols-1 gap-3 rounded-md border bg-muted/30 p-3 sm:grid-cols-2 xl:grid-cols-4">
                             <div className="grid gap-1">
                                 <span className="text-xs font-medium text-muted-foreground">Hora (turno)</span>
                                 <div className="flex items-center gap-1">
@@ -715,14 +754,6 @@ export function MovimientosDelDiaTable({
                                     <option value="todos">Todas</option>
                                     <option value="APROBADO">Aprobadas</option>
                                     <option value="ANULADO">Anuladas</option>
-                                </select>
-                            </label>
-                            <label className="grid gap-1">
-                                <span className="text-xs font-medium text-muted-foreground">Ordenar por</span>
-                                <select value={ordenarPor} onChange={(e) => setOrdenarPor(e.target.value as 'fecha' | 'monto' | 'tipo')} className={cn(inputDenso, 'w-full')}>
-                                    <option value="fecha">Más reciente</option>
-                                    <option value="monto">Mayor monto</option>
-                                    <option value="tipo">Tipo de operación</option>
                                 </select>
                             </label>
                         </div>
@@ -766,13 +797,13 @@ export function MovimientosDelDiaTable({
                         <table className="w-full min-w-[900px] text-sm">
                             <thead className="sticky top-0 z-10 border-b bg-muted/40 backdrop-blur">
                                 <tr>
-                                    <th className={th}>#</th>
-                                    <th className={th}>Tipo de operación</th>
-                                    <th className={th}>Estado</th>
-                                    <th className={th}>Pago</th>
-                                    <th className={cn(th, 'text-right')}>Monto</th>
-                                    <th className={th}>Hora</th>
-                                    <th className={th}>Descripción</th>
+                                    {thOrdenable('id', '#')}
+                                    {thOrdenable('tipo', 'Tipo de operación')}
+                                    {thOrdenable('estado', 'Estado')}
+                                    {thOrdenable('pago', 'Pago')}
+                                    {thOrdenable('monto', 'Monto', true)}
+                                    {thOrdenable('fecha', 'Hora')}
+                                    {thOrdenable('descripcion', 'Descripción')}
                                     <th className="w-16" />
                                 </tr>
                             </thead>

@@ -43,6 +43,15 @@ class AuthController extends Controller
             ]);
         }
 
+        // Empleado deshabilitado (sin acceso al sistema o con estado distinto de activo)
+        if ($user->empleado && ! $user->empleado->puedeAccederSistema()) {
+            throw ValidationException::withMessages([
+                'login' => [$user->empleado->estaActivo()
+                    ? 'Ya no tienes permisos para acceder al sistema. Contacta al administrador.'
+                    : 'Tu cuenta de empleado ha sido desactivada. Contacta al administrador.'],
+            ]);
+        }
+
         // ✅ NUEVO: Verificar acceso a plataforma móvil
         if (! $user->can_access_mobile) {
             throw ValidationException::withMessages([

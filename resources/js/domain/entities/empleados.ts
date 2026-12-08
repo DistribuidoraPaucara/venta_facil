@@ -12,6 +12,7 @@ export interface Empleado extends BaseEntity {
     fecha_ingreso: string;
     estado: string;
     puede_acceder_sistema: boolean;
+    user_id?: Id | null;
     created_at: string;
     updated_at: string;
 
