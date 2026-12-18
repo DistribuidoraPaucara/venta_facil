@@ -308,6 +308,103 @@ show.head = (args: { id: string | number } | [id: string | number ] | string | n
     
     show.form = showForm
 /**
+* @see \App\Http\Controllers\VentaController::ticketEscpos
+ * @see app/Http/Controllers/VentaController.php:2059
+ * @route '/api/app/ventas/{id}/ticket-escpos'
+ */
+export const ticketEscpos = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: ticketEscpos.url(args, options),
+    method: 'get',
+})
+
+ticketEscpos.definition = {
+    methods: ["get","head"],
+    url: '/api/app/ventas/{id}/ticket-escpos',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\VentaController::ticketEscpos
+ * @see app/Http/Controllers/VentaController.php:2059
+ * @route '/api/app/ventas/{id}/ticket-escpos'
+ */
+ticketEscpos.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { id: args }
+    }
+
+    
+    if (Array.isArray(args)) {
+        args = {
+                    id: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        id: args.id,
+                }
+
+    return ticketEscpos.definition.url
+            .replace('{id}', parsedArgs.id.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\VentaController::ticketEscpos
+ * @see app/Http/Controllers/VentaController.php:2059
+ * @route '/api/app/ventas/{id}/ticket-escpos'
+ */
+ticketEscpos.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: ticketEscpos.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\VentaController::ticketEscpos
+ * @see app/Http/Controllers/VentaController.php:2059
+ * @route '/api/app/ventas/{id}/ticket-escpos'
+ */
+ticketEscpos.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: ticketEscpos.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\VentaController::ticketEscpos
+ * @see app/Http/Controllers/VentaController.php:2059
+ * @route '/api/app/ventas/{id}/ticket-escpos'
+ */
+    const ticketEscposForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: ticketEscpos.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\VentaController::ticketEscpos
+ * @see app/Http/Controllers/VentaController.php:2059
+ * @route '/api/app/ventas/{id}/ticket-escpos'
+ */
+        ticketEscposForm.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: ticketEscpos.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\VentaController::ticketEscpos
+ * @see app/Http/Controllers/VentaController.php:2059
+ * @route '/api/app/ventas/{id}/ticket-escpos'
+ */
+        ticketEscposForm.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: ticketEscpos.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    ticketEscpos.form = ticketEscposForm
+/**
 * @see \App\Http\Controllers\VentaController::anular
  * @see app/Http/Controllers/VentaController.php:1322
  * @route '/api/app/ventas/{id}/anular'
@@ -554,6 +651,7 @@ const ventas = {
 store,
 catalogos,
 show,
+ticketEscpos,
 anular,
 update,
 destroy,

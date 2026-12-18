@@ -165,6 +165,17 @@ class UpdateProductoRequest extends FormRequest
             'puede_tener_producto_adicional' => ['nullable', 'boolean'], // ✨ NUEVO - Indica si puede tener adicionales
             'es_alquilable'            => ['nullable', 'boolean'], // ✨ NUEVO - Indica si el producto es alquilable
             'es_combo'                 => ['nullable', 'boolean'], // ✨ NUEVO - Indica si el producto es un combo
+            // Composición del combo (se valida a fondo en ComboComposicionService)
+            'combo_enviado'                  => ['sometimes', 'boolean'],
+            'combo_items'                    => ['nullable', 'array'],
+            'combo_items.*.producto_id'      => ['required', 'integer', 'exists:productos,id'],
+            'combo_items.*.cantidad'         => ['required', 'numeric', 'gt:0'],
+            'combo_items.*.precio_unitario'  => ['nullable', 'numeric', 'min:0'],
+            'combo_items.*.tipo_precio_id'   => ['nullable', 'integer', 'exists:tipos_precio,id'],
+            'combo_items.*.es_obligatorio'   => ['nullable', 'boolean'],
+            'combo_grupo'                    => ['nullable', 'array'],
+            'combo_grupo.cantidad_a_llevar'  => ['nullable', 'integer', 'min:1'],
+            'combo_grupo.precio_grupo'       => ['nullable', 'numeric', 'min:0'],
             'es_servicio'              => ['nullable', 'boolean'], // Servicio sin stock (comisión de transferencias)
             'conversiones'             => ['nullable', 'array'],
             'conversiones.*.unidad_base_id' => ['required_with:conversiones', 'integer', 'exists:unidades_medida,id'],

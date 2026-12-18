@@ -28,14 +28,17 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (! DB::table('empresas')->where('id', self::EMPRESA_ID)->exists()) {
-            throw new RuntimeException('La empresa id=' . self::EMPRESA_ID . ' no existe; no se asigna nada.');
-        }
-
+        // La columna se agrega siempre (también en una base nueva)
         if (! Schema::hasColumn('compras', 'empresa_id')) {
             Schema::table('compras', function (Blueprint $table) {
                 $table->foreignId('empresa_id')->nullable()->after('id')->constrained('empresas')->nullOnDelete();
             });
+        }
+
+        // Base nueva: todavía no hay empresas (las crean los seeders). Lo que trajeron las migraciones
+        // (unidades de medida iniciales, etc.) queda sin empresa = compartido entre empresas.
+        if (! DB::table('empresas')->where('id', self::EMPRESA_ID)->exists()) {
+            return;
         }
 
         foreach (array_merge(self::TABLAS, ['compras']) as $tabla) {

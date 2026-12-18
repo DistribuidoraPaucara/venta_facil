@@ -1,8 +1,8 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { usePage } from '@inertiajs/react';
-import { NotificationService } from '@/infrastructure/services/notification.service';
 import type { Producto } from '@/domain/entities/ventas';
+import { NotificationService } from '@/infrastructure/services/notification.service';
+import { usePage } from '@inertiajs/react';
 import Fuse from 'fuse.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Máximo de productos por búsqueda en API (el backend también lo limita a 100)
 const LIMITE_BUSQUEDA_API = '100';
@@ -73,13 +73,16 @@ export function useProductSearch({
             console.log(`🔄 [transformarProductoAPI] ENTRADA: ${p.nombre}`, {
                 codigosBarra: p.codigosBarra,
                 codigos_barras: p.codigos_barras,
-                codigos_producto: p.codigos_producto
+                codigos_producto: p.codigos_producto,
             });
         }
 
-        const stockDisponible = tipo === 'compra'
-            ? (p.stock_disponible !== null && p.stock_disponible !== undefined ? p.stock_disponible : (p.stock || 0))
-            : (p.stock_disponible || 0);
+        const stockDisponible =
+            tipo === 'compra'
+                ? p.stock_disponible !== null && p.stock_disponible !== undefined
+                    ? p.stock_disponible
+                    : p.stock || 0
+                : p.stock_disponible || 0;
 
         // ✅ NUEVO: Determinar el precio correcto según tipo (compra vs venta) y cliente
         let precioVenta = p.precio_base || 0;
@@ -92,28 +95,28 @@ export function useProductSearch({
             // y con la unidad_medida_id del producto (PAQUETE)
             if (p.precios && Array.isArray(p.precios) && p.precios.length > 0) {
                 // Estrategia 1: Buscar por tipo_precio_id recomendado + unidad base
-                const precioCosto = p.precios.find((pr: any) =>
-                    pr.tipo_precio_id === p.tipo_precio_id_recomendado &&
-                    pr.unidad_medida_id === p.unidad_medida_id
+                const precioCosto = p.precios.find(
+                    (pr: any) => pr.tipo_precio_id === p.tipo_precio_id_recomendado && pr.unidad_medida_id === p.unidad_medida_id,
                 );
 
                 if (precioCosto) {
                     precioVenta = precioCosto.precio || 0;
                     tipoPrecioUsado = precioCosto.nombre || 'Precio Costo';
                     tipoPrecioSeleccionado = precioCosto.tipo_precio_id;
-                    console.log(`💵 [transformarProductoAPI] MODO COMPRA (Estrategia 1) - ${p.nombre}: Precio Costo (${p.unidad_medida_nombre}) = ${precioVenta}`);
+                    console.log(
+                        `💵 [transformarProductoAPI] MODO COMPRA (Estrategia 1) - ${p.nombre}: Precio Costo (${p.unidad_medida_nombre}) = ${precioVenta}`,
+                    );
                 } else {
                     // Estrategia 2: Si no hay tipo_precio_id_recomendado, buscar COSTO (9) + unidad base
-                    const precioCostoExplicito = p.precios.find((pr: any) =>
-                        pr.tipo_precio_id === 9 &&
-                        pr.unidad_medida_id === p.unidad_medida_id
-                    );
+                    const precioCostoExplicito = p.precios.find((pr: any) => pr.tipo_precio_id === 9 && pr.unidad_medida_id === p.unidad_medida_id);
 
                     if (precioCostoExplicito) {
                         precioVenta = precioCostoExplicito.precio || 0;
                         tipoPrecioUsado = precioCostoExplicito.nombre || 'Precio Costo';
                         tipoPrecioSeleccionado = precioCostoExplicito.tipo_precio_id;
-                        console.log(`💵 [transformarProductoAPI] MODO COMPRA (Estrategia 2) - ${p.nombre}: Precio Costo Explícito (${p.unidad_medida_nombre}) = ${precioVenta}`);
+                        console.log(
+                            `💵 [transformarProductoAPI] MODO COMPRA (Estrategia 2) - ${p.nombre}: Precio Costo Explícito (${p.unidad_medida_nombre}) = ${precioVenta}`,
+                        );
                     } else {
                         // Estrategia 3: Último fallback, usar precio_costo
                         precioVenta = p.precio_costo || 0;
@@ -146,9 +149,10 @@ export function useProductSearch({
 
                 // Intentar encontrar el precio por nombre exacto
                 if (tipoNombreBuscado) {
-                    const precioBuscado = p.precios.find((pr: any) =>
-                        (pr.nombre?.toUpperCase() === tipoNombreBuscado?.toUpperCase() ||
-                         pr.tipoPrecio?.nombre?.toUpperCase() === tipoNombreBuscado?.toUpperCase())
+                    const precioBuscado = p.precios.find(
+                        (pr: any) =>
+                            pr.nombre?.toUpperCase() === tipoNombreBuscado?.toUpperCase() ||
+                            pr.tipoPrecio?.nombre?.toUpperCase() === tipoNombreBuscado?.toUpperCase(),
                     );
 
                     if (precioBuscado) {
@@ -177,11 +181,14 @@ export function useProductSearch({
 
             // 🔍 Logging: Mostrar qué precio se seleccionó en VENTA
             if (p.precios && p.precios.length > 0) {
-                console.log(`💰 [transformarProductoAPI] MODO VENTA - ${p.nombre} | Precio: ${precioVenta} (${tipoPrecioUsado}) | Tipos disponibles:`, p.precios.map((pr: any) => ({
-                    tipo: pr.nombre || pr.tipoPrecio?.nombre,
-                    precio: pr.precio,
-                    esMarcado: pr.tipo_precio_id === tipoPrecioSeleccionado
-                })));
+                console.log(
+                    `💰 [transformarProductoAPI] MODO VENTA - ${p.nombre} | Precio: ${precioVenta} (${tipoPrecioUsado}) | Tipos disponibles:`,
+                    p.precios.map((pr: any) => ({
+                        tipo: pr.nombre || pr.tipoPrecio?.nombre,
+                        precio: pr.precio,
+                        esMarcado: pr.tipo_precio_id === tipoPrecioSeleccionado,
+                    })),
+                );
             }
         }
 
@@ -197,7 +204,7 @@ export function useProductSearch({
                 console.log(`✅ [transformarProductoAPI] ${p.nombre}: Códigos de barras desde codigosBarra:`, codigosBarrasExtraidos);
             }
         } else if (p.codigos_barras && Array.isArray(p.codigos_barras) && p.codigos_barras.length > 0) {
-            codigosBarrasExtraidos = p.codigos_barras.map((cb: any) => typeof cb === 'string' ? cb : cb.codigo);
+            codigosBarrasExtraidos = p.codigos_barras.map((cb: any) => (typeof cb === 'string' ? cb : cb.codigo));
             if (p.nombre && (p.nombre.includes('Paceña') || p.nombre.includes('Corona'))) {
                 console.log(`✅ [transformarProductoAPI] ${p.nombre}: Códigos de barras desde codigos_barras:`, codigosBarrasExtraidos);
             }
@@ -220,7 +227,7 @@ export function useProductSearch({
             precio_venta: precioVenta,
             precio_costo: p.precio_costo || 0,
             // ✅ FIJO: En modo COMPRA usar precioVenta calculado (90 PAQUETE), en modo VENTA usar precio_costo
-            precio_compra: tipo === 'compra' ? precioVenta : (p.precio_costo || 0),
+            precio_compra: tipo === 'compra' ? precioVenta : p.precio_costo || 0,
             stock: stockDisponible,
             stock_disponible_calc: stockDisponible,
             stock_total_calc: p.stock_total || 0,
@@ -237,17 +244,16 @@ export function useProductSearch({
             conversiones: p.conversiones || [],
             // Familia de fraccionamiento: IDs de padres e hijos + objetos completos (familia_productos) para cambiar la línea
             familia_fraccionamiento: p.familia_fraccionamiento ?? { padres: [], hijos: [] },
-            familia_productos: Object.fromEntries(
-                Object.entries(p.familia_productos ?? {}).map(([id, nodo]) => [id, transformarProductoAPI(nodo)]),
-            ),
-            precios: p.precios?.map((pr: any) => ({
-                id: pr.id,
-                tipo_precio_id: pr.tipo_precio_id,
-                nombre: pr.nombre || pr.tipoPrecio?.nombre,
-                precio: pr.precio,
-                unidad_medida_id: pr.unidad_medida_id, // ✅ IMPORTANTE para productos fraccionados
-                tipo_precio: pr.tipo_precio ?? null, // código (COSTO) y % de ganancia por defecto (compras)
-            })) || [],
+            familia_productos: Object.fromEntries(Object.entries(p.familia_productos ?? {}).map(([id, nodo]) => [id, transformarProductoAPI(nodo)])),
+            precios:
+                p.precios?.map((pr: any) => ({
+                    id: pr.id,
+                    tipo_precio_id: pr.tipo_precio_id,
+                    nombre: pr.nombre || pr.tipoPrecio?.nombre,
+                    precio: pr.precio,
+                    unidad_medida_id: pr.unidad_medida_id, // ✅ IMPORTANTE para productos fraccionados
+                    tipo_precio: pr.tipo_precio ?? null, // código (COSTO) y % de ganancia por defecto (compras)
+                })) || [],
             proveedores_producto: p.proveedores_producto || [], // Compras: código de catálogo y último precio por proveedor
             tipo_precio_id_recomendado: tipoPrecioSeleccionado || p.tipo_precio_id_recomendado,
             tipo_precio_nombre_recomendado: tipoPrecioUsado || p.tipo_precio_nombre_recomendado,
@@ -260,7 +266,7 @@ export function useProductSearch({
             unidad: p.unidad ? { id: p.unidad.id, nombre: p.unidad.nombre, codigo: p.unidad.codigo } : null,
             categoria: p.categoria ? { id: p.categoria.id, nombre: p.categoria.nombre } : null,
             principio_activo: p.principio_activo || null,
-            uso_de_medicacion: p.uso_de_medicacion || null
+            uso_de_medicacion: p.uso_de_medicacion || null,
         };
 
         // 🔍 Logging de salida - mostrar resumen
@@ -268,7 +274,7 @@ export function useProductSearch({
             console.log(`📤 [transformarProductoAPI] SALIDA: ${p.nombre}`, {
                 codigo: resultado.codigo,
                 codigos_barras: resultado.codigos_barras,
-                codigosCount: resultado.codigos_barras.length
+                codigosCount: resultado.codigos_barras.length,
             });
         }
 
@@ -277,7 +283,7 @@ export function useProductSearch({
 
     // ✅ Helper: Filtrar productos válidos según tipo
     const filtrarProductosValidos = (productosAPI: Producto[]): Producto[] => {
-        return productosAPI.filter(p => {
+        return productosAPI.filter((p) => {
             if (tipo === 'venta') {
                 const esCombo = (p as any).es_combo || false;
                 const tieneComponentes = ((p as any).combo_items?.length || 0) > 0;
@@ -323,7 +329,7 @@ export function useProductSearch({
                 setIsLoading(true);
                 const params = new URLSearchParams({
                     limite: '2000', // ⚡ Cargar todos los productos
-                    tipo: tipo
+                    tipo: tipo,
                 });
 
                 if (almacen_id) params.append('almacen_id', almacen_id.toString());
@@ -339,8 +345,8 @@ export function useProductSearch({
                         limite: params.get('limite'),
                         tipo: params.get('tipo'),
                         almacen_id: params.get('almacen_id'),
-                        cliente_id: params.get('cliente_id')
-                    }
+                        cliente_id: params.get('cliente_id'),
+                    },
                 });
 
                 const response = await fetch(url);
@@ -358,13 +364,14 @@ export function useProductSearch({
                     success: data.success,
                     total: data.data?.length,
                     permiteSinStock: data.data?.filter((p: any) => p.permite_venta_sin_stock)?.length || 0,
-                    primerosProductos: data.data?.slice(0, 5).map((p: any) => ({
-                        id: p.id,
-                        nombre: p.nombre,
-                        permiteSinStock: p.permite_venta_sin_stock,
-                        stock: p.stock_disponible || p.stock,
-                        precios: p.precios?.length || 0
-                    })) || []
+                    primerosProductos:
+                        data.data?.slice(0, 5).map((p: any) => ({
+                            id: p.id,
+                            nombre: p.nombre,
+                            permiteSinStock: p.permite_venta_sin_stock,
+                            stock: p.stock_disponible || p.stock,
+                            precios: p.precios?.length || 0,
+                        })) || [],
                 });
 
                 console.log('📊 [useProductSearch] DATOS CRUDOS:', data);
@@ -384,12 +391,12 @@ export function useProductSearch({
                         { name: 'nombre', weight: 0.5 },
                         { name: 'codigo', weight: 0.3 },
                         { name: 'marca.nombre', weight: 0.1 },
-                        { name: 'categoria.nombre', weight: 0.1 }
+                        { name: 'categoria.nombre', weight: 0.1 },
                     ],
                     threshold: 0.3, // 🎯 Tolerancia 0-1 (menor = más estricto)
                     minMatchCharLength: 2,
                     limit: 10,
-                    isCaseSensitive: false
+                    isCaseSensitive: false,
                 });
 
                 console.log(`✨ [useProductSearch] Fuse.js inicializado con ${productosValidos.length} productos`);
@@ -402,8 +409,8 @@ export function useProductSearch({
                         nombre: 0.5,
                         codigo: 0.3,
                         marca: 0.1,
-                        categoria: 0.1
-                    }
+                        categoria: 0.1,
+                    },
                 });
             } catch (error) {
                 console.error('❌ [useProductSearch] Error cargando productos:', error);
@@ -489,85 +496,89 @@ export function useProductSearch({
     };
 
     // ✅ NIVEL 1 + 2: Función de búsqueda con debounce, caché y Fuse.js
-    const buscarProductos = useCallback(async (searchTerm?: string) => {
-        // ✅ IMPORTANTE: Usar argumento si se proporciona, sino usar estado actual
-        const term = searchTerm !== undefined ? searchTerm.trim() : productSearch.trim();
+    const buscarProductos = useCallback(
+        async (searchTerm?: string) => {
+            // ✅ IMPORTANTE: Usar argumento si se proporciona, sino usar estado actual
+            const term = searchTerm !== undefined ? searchTerm.trim() : productSearch.trim();
 
-        // Toda búsqueda nueva invalida la anterior (la que espera el debounce o la que está en curso)
-        if (searchTimeoutRef.current) {
-            clearTimeout(searchTimeoutRef.current);
-        }
-        const id = ++busquedaVigenteRef.current;
-
-        // Si no hay búsqueda o es muy corta, no hacer request
-        if (term.length < 2) {
-            setProductosDisponibles([]);
-            setSearchError(null);
-            setIsLoading(false);
-            setTerminoBuscado('');
-            return;
-        }
-
-        // 💾 Revisar caché primero - ✅ MODIFICADO (2026-05-26): Incluir permitirProductosSinStock en clave
-        const cacheKey = `${term}_${tipo}_${almacen_id}_${cliente_id}_${permitirProductosSinStock}`;
-        if (searchCacheRef.current.has(cacheKey)) {
-            console.log('✅ [useProductSearch] Resultado del caché para:', term);
-            setProductosDisponibles(searchCacheRef.current.get(cacheKey) || []);
-            setSearchError(null);
-            setIsLoading(false);
-            setTerminoBuscado(term);
-            return;
-        }
-
-        // El indicador se enciende YA (también durante la espera del debounce), no recién al llamar a la API
-        setIsLoading(true);
-        setSearchError(null);
-
-        // ⏰ Esperar 300ms antes de buscar (debounce)
-        searchTimeoutRef.current = setTimeout(async () => {
-
-            try {
-                let resultados: Producto[] = [];
-
-                // ✅ NIVEL 2: Si Fuse.js está disponible, usar búsqueda local
-                if (useFuseSearch && fuseIndexRef.current && productosInicioCargados) {
-                    console.log('🔍 [useProductSearch] Búsqueda LOCAL con Fuse.js para:', term);
-                    const resultadosFuse = fuseIndexRef.current.search(term);
-                    resultados = resultadosFuse.map(r => r.item);
-                    console.log(`✨ [useProductSearch] Resultados Fuse.js: ${resultados.length} productos`);
-                    if (resultados.length > 0) {
-                        console.table(resultados.map(p => ({
-                            nombre: p.nombre,
-                            código: p.codigo,
-                            precio: p.precio_venta,
-                            stock: p.stock,
-                            unidad: p.unidad_medida_nombre
-                        })));
-                    }
-                } else {
-                    // ✅ NIVEL 1: Fallback a búsqueda por API
-                    resultados = await buscarEnApi(term);
-                }
-
-                // 💾 Guardar en caché
-                searchCacheRef.current.set(cacheKey, resultados);
-                if (id !== busquedaVigenteRef.current) return; // llegó tarde: ya se escribió otra cosa
-                setProductosDisponibles(resultados);
-                setTerminoBuscado(term);
-                console.log(`🎯 [useProductSearch] Resultado final para mostrar: ${resultados.length} productos`);
-
-                // Mientras se escribe NO se agrega nada solo, aunque haya un único resultado: con una pausa
-                // a mitad de un código se agregaba un producto equivocado. Se agrega con clic, Enter o escáner.
-            } catch (error) {
-                if (id !== busquedaVigenteRef.current) return;
-                console.error('❌ [useProductSearch] Error:', error);
-                setSearchError('Error al buscar productos');
-                setProductosDisponibles([]);
-            } finally {
-                if (id === busquedaVigenteRef.current) setIsLoading(false);
+            // Toda búsqueda nueva invalida la anterior (la que espera el debounce o la que está en curso)
+            if (searchTimeoutRef.current) {
+                clearTimeout(searchTimeoutRef.current);
             }
-        }, 300); // ⏱️ 300ms debounce
-    }, [productSearch, tipo, almacen_id, cliente_id, useFuseSearch, productosInicioCargados, empresaId, buscarEnApi]);
+            const id = ++busquedaVigenteRef.current;
+
+            // Si no hay búsqueda o es muy corta, no hacer request
+            if (term.length < 2) {
+                setProductosDisponibles([]);
+                setSearchError(null);
+                setIsLoading(false);
+                setTerminoBuscado('');
+                return;
+            }
+
+            // 💾 Revisar caché primero - ✅ MODIFICADO (2026-05-26): Incluir permitirProductosSinStock en clave
+            const cacheKey = `${term}_${tipo}_${almacen_id}_${cliente_id}_${permitirProductosSinStock}`;
+            if (searchCacheRef.current.has(cacheKey)) {
+                console.log('✅ [useProductSearch] Resultado del caché para:', term);
+                setProductosDisponibles(searchCacheRef.current.get(cacheKey) || []);
+                setSearchError(null);
+                setIsLoading(false);
+                setTerminoBuscado(term);
+                return;
+            }
+
+            // El indicador se enciende YA (también durante la espera del debounce), no recién al llamar a la API
+            setIsLoading(true);
+            setSearchError(null);
+
+            // ⏰ Esperar 300ms antes de buscar (debounce)
+            searchTimeoutRef.current = setTimeout(async () => {
+                try {
+                    let resultados: Producto[] = [];
+
+                    // ✅ NIVEL 2: Si Fuse.js está disponible, usar búsqueda local
+                    if (useFuseSearch && fuseIndexRef.current && productosInicioCargados) {
+                        console.log('🔍 [useProductSearch] Búsqueda LOCAL con Fuse.js para:', term);
+                        const resultadosFuse = fuseIndexRef.current.search(term);
+                        resultados = resultadosFuse.map((r) => r.item);
+                        console.log(`✨ [useProductSearch] Resultados Fuse.js: ${resultados.length} productos`);
+                        if (resultados.length > 0) {
+                            console.table(
+                                resultados.map((p) => ({
+                                    nombre: p.nombre,
+                                    código: p.codigo,
+                                    precio: p.precio_venta,
+                                    stock: p.stock,
+                                    unidad: p.unidad_medida_nombre,
+                                })),
+                            );
+                        }
+                    } else {
+                        // ✅ NIVEL 1: Fallback a búsqueda por API
+                        resultados = await buscarEnApi(term);
+                    }
+
+                    // 💾 Guardar en caché
+                    searchCacheRef.current.set(cacheKey, resultados);
+                    if (id !== busquedaVigenteRef.current) return; // llegó tarde: ya se escribió otra cosa
+                    setProductosDisponibles(resultados);
+                    setTerminoBuscado(term);
+                    console.log(`🎯 [useProductSearch] Resultado final para mostrar: ${resultados.length} productos`);
+
+                    // Mientras se escribe NO se agrega nada solo, aunque haya un único resultado: con una pausa
+                    // a mitad de un código se agregaba un producto equivocado. Se agrega con clic, Enter o escáner.
+                } catch (error) {
+                    if (id !== busquedaVigenteRef.current) return;
+                    console.error('❌ [useProductSearch] Error:', error);
+                    setSearchError('Error al buscar productos');
+                    setProductosDisponibles([]);
+                } finally {
+                    if (id === busquedaVigenteRef.current) setIsLoading(false);
+                }
+            }, 300); // ⏱️ 300ms debounce
+        },
+        [productSearch, tipo, almacen_id, cliente_id, useFuseSearch, productosInicioCargados, empresaId, buscarEnApi],
+    );
 
     // ✅ Limpiar timeout al desmontar o cuando cambian dependencias
     useEffect(() => {
@@ -586,44 +597,48 @@ export function useProductSearch({
     }, [productSearch, buscarProductos]);
 
     // ✅ Manejar resultado del escáner (búsqueda EXACTA por código de barras)
-    const handleScannerResult = useCallback(async (result: string) => {
-        if (!result) return;
+    const handleScannerResult = useCallback(
+        async (result: string) => {
+            if (!result) return;
 
-        console.log(`🔍 [Scanner] Escaneando código: "${result}"`);
+            console.log(`🔍 [Scanner] Escaneando código: "${result}"`);
 
-        try {
-            setIsLoading(true);
-            setSearchError(null);
+            try {
+                setIsLoading(true);
+                setSearchError(null);
 
-            const producto = await buscarCodigoExacto(result);
-            if (!producto) {
-                NotificationService.error('No se encontró producto con ese código de barras');
-                return;
+                const producto = await buscarCodigoExacto(result);
+                if (!producto) {
+                    NotificationService.error('No se encontró producto con ese código de barras');
+                    return;
+                }
+
+                const motivo = motivoNoAgregable(producto);
+                if (motivo) {
+                    NotificationService.error(motivo);
+                    return;
+                }
+
+                handleAgregarProductoYLimpiar(producto);
+                NotificationService.success(`Producto escaneado: ${producto.nombre}`);
+            } catch (error) {
+                console.error('❌ [Scanner] Error:', error);
+                NotificationService.error('Error al buscar producto escaneado');
+            } finally {
+                setIsLoading(false);
             }
-
-            const motivo = motivoNoAgregable(producto);
-            if (motivo) {
-                NotificationService.error(motivo);
-                return;
-            }
-
-            handleAgregarProductoYLimpiar(producto);
-            NotificationService.success(`Producto escaneado: ${producto.nombre}`);
-        } catch (error) {
-            console.error('❌ [Scanner] Error:', error);
-            NotificationService.error('Error al buscar producto escaneado');
-        } finally {
-            setIsLoading(false);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [buscarCodigoExacto, tipo]);
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        },
+        [buscarCodigoExacto, tipo],
+    );
 
     // ✅ Enter en el buscador (también lo envían los lectores de código de barras tipo teclado):
     // 1) si el texto es un código exacto (barras/SKU, o el ID si ninguno coincide) agrega ese producto;
     // 2) si no, muestra la búsqueda normal y agrega solo si hay un único resultado (Enter = intención explícita).
-    const confirmarBusqueda = useCallback(async () => {
+    // Devuelve el producto agregado y si fue por código exacto (escáner) o por texto (null si no agregó nada)
+    const confirmarBusqueda = useCallback(async (): Promise<{ producto: Producto; porCodigo: boolean } | null> => {
         const term = productSearch.trim();
-        if (term.length < 2) return;
+        if (term.length < 2) return null;
 
         // Cancelar la búsqueda con espera que dejó el tipeo: Enter decide ahora
         if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
@@ -633,28 +648,29 @@ export function useProductSearch({
         setSearchError(null);
         try {
             const exacto = await buscarCodigoExacto(term);
-            if (id !== busquedaVigenteRef.current) return; // se siguió escribiendo
+            if (id !== busquedaVigenteRef.current) return null; // se siguió escribiendo
             if (exacto) {
                 const motivo = motivoNoAgregable(exacto);
                 if (motivo) {
                     NotificationService.error(`${exacto.nombre}: ${motivo}`);
-                    return;
+                    return null;
                 }
                 handleAgregarProductoYLimpiar(exacto);
-                return;
+                return { producto: exacto, porCodigo: true };
             }
 
             const resultados = await buscarEnApi(term);
             searchCacheRef.current.set(`${term}_${tipo}_${almacen_id}_${cliente_id}_${permitirProductosSinStock}`, resultados);
-            if (id !== busquedaVigenteRef.current) return;
+            if (id !== busquedaVigenteRef.current) return null;
             if (resultados.length === 1) {
                 handleAgregarProductoYLimpiar(resultados[0]);
+                return { producto: resultados[0], porCodigo: false };
             } else {
                 setProductosDisponibles(resultados);
                 setTerminoBuscado(term);
             }
         } catch (error) {
-            if (id !== busquedaVigenteRef.current) return;
+            if (id !== busquedaVigenteRef.current) return null;
             console.error('❌ [useProductSearch] Error al confirmar búsqueda:', error);
             setSearchError('Error al buscar productos');
             setProductosDisponibles([]);
@@ -663,7 +679,6 @@ export function useProductSearch({
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [productSearch, buscarCodigoExacto, buscarEnApi, tipo, almacen_id, cliente_id, permitirProductosSinStock]);
-
 
     return {
         productSearch,
@@ -677,6 +692,6 @@ export function useProductSearch({
         buscarProductos,
         confirmarBusqueda,
         handleScannerResult,
-        handleAgregarProductoYLimpiar
+        handleAgregarProductoYLimpiar,
     };
 }

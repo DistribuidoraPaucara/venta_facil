@@ -52,13 +52,16 @@ class ProductoPlanillaController extends Controller
     }
 
     /**
-     * GET productos/importar-exportar/descargar?empresa_id=X&inactivos=1
+     * GET productos/importar-exportar/descargar?empresa_id=X&inactivos=1&sin_ids=1
+     * sin_ids: planilla sin columnas ID ni SKU (productos enlazados por nombre), para cargar en otra base.
      */
     public function descargar(Request $request): StreamedResponse
     {
         $empresa = $this->resolverEmpresa($request);
 
-        return $this->planillaService->paraEmpresa($empresa)->descargar($request->boolean('inactivos'));
+        return $this->planillaService->paraEmpresa($empresa)
+            ->porNombre($request->boolean('sin_ids'))
+            ->descargar($request->boolean('inactivos'));
     }
 
     /**
@@ -70,7 +73,7 @@ class ProductoPlanillaController extends Controller
         $empresa = $this->resolverEmpresa($request);
 
         try {
-            $resultado = $this->planillaService->paraEmpresa($empresa)->validar($archivo, $this->incluirStock($request));
+            $resultado = $this->planillaService->paraEmpresa($empresa)->porNombre($request->boolean('sin_ids'))->validar($archivo, $this->incluirStock($request));
         } catch (\Throwable $e) {
             return $this->errorLectura($e);
         }
@@ -86,8 +89,11 @@ class ProductoPlanillaController extends Controller
         $archivo = $this->validarArchivo($request);
         $empresa = $this->resolverEmpresa($request);
 
+        // Una migración completa (miles de productos con stock) puede tardar varios minutos
+        set_time_limit(1800);
+
         try {
-            $resultado = $this->planillaService->paraEmpresa($empresa)->importar($archivo, $this->incluirStock($request));
+            $resultado = $this->planillaService->paraEmpresa($empresa)->porNombre($request->boolean('sin_ids'))->importar($archivo, $this->incluirStock($request));
         } catch (\Throwable $e) {
             return $this->errorLectura($e);
         }
@@ -102,6 +108,7 @@ class ProductoPlanillaController extends Controller
                 'nuevos'             => $resultado['nuevos'],
                 'stock'              => $resultado['stock']['resumen'] ?? null,
                 'catalogos'          => $resultado['catalogos']['resumen'] ?? null,
+                'relaciones'         => array_map(fn($r) => $r['resumen'], $resultado['relaciones'] ?? []),
                 'documento'          => $resultado['documento'] ?? null,
             ]);
         }
@@ -153,6 +160,7 @@ class ProductoPlanillaController extends Controller
             'archivo'       => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
             'empresa_id'    => ['nullable', 'integer', 'exists:empresas,id'],
             'incluir_stock' => ['nullable', 'boolean'],
+            'sin_ids'       => ['nullable', 'boolean'],
         ], [
             'archivo.mimes' => 'El archivo debe ser Excel (.xlsx, .xls) o CSV.',
             'archivo.max'   => 'El archivo no puede pesar más de 5 MB.',
@@ -174,8 +182,13 @@ class ProductoPlanillaController extends Controller
             'stock'   => $resultado['stock'] ? [
                 'resumen' => $resultado['stock']['resumen'],
                 'muestra' => $resultado['stock']['filas'],
+                'almacenesNuevos' => $resultado['stock']['almacenes_nuevos'] ?? [],
             ] : null,
             'documento' => $resultado['documento'] ?? null,
+            // true si se identificó por nombre (pedido o detectado porque el archivo no trae SKU)
+            'porNombre' => (bool) ($resultado['por_nombre'] ?? false),
+            // Hojas Precios, Códigos de barra, Conversiones, Combos (solo las que traía el archivo)
+            'relaciones' => (object) $this->planillaService->relacionesParaRespuesta($resultado['relaciones'] ?? []),
             'catalogos' => isset($resultado['catalogos']) ? [
                 'resumen' => $resultado['catalogos']['resumen'],
                 'nuevos'  => $resultado['catalogos']['nuevos'],

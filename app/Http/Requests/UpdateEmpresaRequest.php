@@ -45,6 +45,7 @@ class UpdateEmpresaRequest extends FormRequest
             'permite_productos_combo' => ['nullable', 'boolean'],
             'permite_productos_adicionales' => ['nullable', 'boolean'],
             'permite_productos_produccion' => ['nullable', 'boolean'],
+            'logistica_envios' => ['nullable', 'boolean'],
         ];
     }
 
@@ -114,6 +115,10 @@ class UpdateEmpresaRequest extends FormRequest
             $this->merge([
                 'permite_productos_adicionales' => $this->permite_productos_adicionales === true || $this->permite_productos_adicionales === 'true' || $this->permite_productos_adicionales === '1' || $this->permite_productos_adicionales === 1,
             ]);
+        }
+
+        if ($this->has('logistica_envios')) {
+            $this->merge(['logistica_envios' => $this->boolean('logistica_envios')]);
         }
 
         // ✨ NUEVO: Convertir permite_productos_produccion

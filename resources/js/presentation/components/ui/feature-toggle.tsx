@@ -9,7 +9,7 @@ interface FeatureToggleProps {
     description: string;
     hint?: string;
     additionalContent?: React.ReactNode;
-    colorScheme?: 'orange' | 'purple' | 'green' | 'blue';
+    colorScheme?: 'orange' | 'purple' | 'green' | 'blue' | 'amber' | 'pink';
 }
 
 const colorSchemes = {
@@ -29,6 +29,14 @@ const colorSchemes = {
         border: 'border-blue-200 dark:border-blue-700',
         bg: 'from-blue-50 to-cyan-50 dark:from-blue-950/30 dark:to-cyan-950/30',
     },
+    amber: {
+        border: 'border-amber-200 dark:border-amber-700',
+        bg: 'from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/30',
+    },
+    pink: {
+        border: 'border-pink-200 dark:border-pink-700',
+        bg: 'from-pink-50 to-rose-50 dark:from-pink-950/30 dark:to-rose-950/30',
+    },
 };
 
 export function FeatureToggle({
@@ -42,7 +50,7 @@ export function FeatureToggle({
     additionalContent,
     colorScheme = 'blue',
 }: FeatureToggleProps) {
-    const colors = colorSchemes[colorScheme];
+    const colors = colorSchemes[colorScheme] ?? colorSchemes.blue; // color desconocido: no romper la página
 
     const tooltipContent = (
         <div className="space-y-1 max-w-xs">

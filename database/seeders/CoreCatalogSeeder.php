@@ -3,6 +3,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class CoreCatalogSeeder extends Seeder
 {
@@ -130,7 +131,24 @@ class CoreCatalogSeeder extends Seeder
             ['nombre' => 'Almacen Principal', 'activo' => true, 'direccion' => 'Ubicación principal del depósito'],
             ['nombre' => 'Sala de Ventas', 'activo' => true, 'direccion' => 'Ubicación de la sala de ventas'],
         ];
-        DB::table('almacenes')->upsert($almacenes, ['nombre'], ['activo', 'direccion']);
+        // El nombre es único por empresa (uq nombre + empresa_id): se crean en la primera empresa
+        // (la que crea EmpresaSeeder) o como compartidos si todavía no hay ninguna.
+        $empresaId = DB::table('empresas')->orderBy('id')->value('id');
+        foreach ($almacenes as $almacen) {
+            if ($almacen['nombre'] === 'Almacen Principal' && Schema::hasColumn('almacenes', 'permite_venta')) {
+                $almacen['permite_venta'] = true; // mismo criterio que la migración habilitar_venta_almacen_principal
+            }
+            DB::table('almacenes')->updateOrInsert(
+                ['nombre' => $almacen['nombre'], 'empresa_id' => $empresaId],
+                $almacen
+            );
+        }
+
+        // Almacén por defecto de la empresa (si aún no tiene)
+        if ($empresaId && Schema::hasColumn('empresas', 'almacen_id')) {
+            $principal = DB::table('almacenes')->where('empresa_id', $empresaId)->where('nombre', 'Almacen Principal')->value('id');
+            DB::table('empresas')->where('id', $empresaId)->whereNull('almacen_id')->update(['almacen_id' => $principal]);
+        }
 
         // marcas para COCA COLA y PEPSI
         /*$marcas = [

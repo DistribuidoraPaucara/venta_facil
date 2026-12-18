@@ -1,12 +1,12 @@
-import { CopyPlus, Trash2 } from 'lucide-react';
 import type { Producto } from '@/domain/entities/ventas';
 import { obtenerNombreConUnidad } from '@/infrastructure/helpers/nombre-dinamico-unidad.helper';
 import { validarStockDisponible } from '@/infrastructure/helpers/validar-stock-conversion.helper';
 import { formatCurrency, formatCurrencyMinimalDecimals } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/presentation/components/ui/tooltip';
+import { CopyPlus, Trash2 } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { codigosDeProveedores, costoNetoLinea, type DetalleProducto } from '../types';
-import ComboExpandedRows from './ComboExpandedRows';
+import ComboExpandedRows, { stockComponenteEnAlmacen } from './ComboExpandedRows';
 import FamiliaFraccionamientoSelect from './FamiliaFraccionamientoSelect';
 
 interface ProductoTableRowProps {
@@ -18,7 +18,9 @@ interface ProductoTableRowProps {
     setEditingField: (value: { index: number; field: string; value: string } | null) => void;
     manuallySelectedTipoPrecio?: Record<number, boolean>;
     selectedTipoPrecio: Record<string, string | number>;
-    setSelectedTipoPrecio: (value: Record<string, string | number> | ((prev: Record<string, string | number>) => Record<string, string | number>)) => void;
+    setSelectedTipoPrecio: (
+        value: Record<string, string | number> | ((prev: Record<string, string | number>) => Record<string, string | number>),
+    ) => void;
     expandedCombos: Record<number, boolean>;
     setExpandedCombos: (value: Record<number, boolean>) => void;
     tieneDiferencia: boolean;
@@ -40,6 +42,8 @@ interface ProductoTableRowProps {
     normalizeDateForInput?: (fecha: string | null) => string;
     onUpdateDetailUnidadConPrecio?: (index: number, unidadId: number, precio: number) => void;
     proformaConvertida?: boolean;
+    /** Columnas visibles de la tabla (para que el panel del combo ocupe toda la fila) */
+    totalColumnas?: number;
     // Compras: columnas de precios de venta (una por tipo) y los precios registrados de esta línea por tipo
     tiposPrecioVenta?: Array<{ tipo_precio_id: number; nombre: string; porcentaje_ganancia?: number }>; // porcentaje_ganancia: por defecto del tipo
     preciosVentaPorTipo?: Record<number, { id: number; precio: number; tipo_precio_id: number; nombre: string }>;
@@ -87,6 +91,7 @@ export default function ProductoTableRow({
     normalizeDateForInput = (fecha) => fecha || '',
     onUpdateDetailUnidadConPrecio,
     proformaConvertida = false,
+    totalColumnas = 8,
     tiposPrecioVenta = [],
     preciosVentaPorTipo = {},
     transferencia,
@@ -195,6 +200,28 @@ export default function ProductoTableRow({
             }
         }
     }
+    // Combos: no tienen stock propio. El disponible es cuántos combos se pueden armar con el stock de sus componentes
+    // en el almacén de la línea
+    // (misma regla que ComboStockService::calcularCapacidadCombos: mínimo de stock ÷ cantidad por combo),
+    // contando los obligatorios y los opcionales elegidos
+    if (esCombo) {
+        const itemsCombo: any[] = productoInfo?.combo_items || (detalle as any)?.combo_items || [];
+        const itemsDelMapa: any[] | undefined = comboItemsMap[productoInfo?.id];
+        const idsElegidos = new Set(((detalle as any)?.combo_items_seleccionados || []).map((i: any) => i.id));
+        const capacidades = itemsCombo
+            .map((item) => {
+                const delMapa = itemsDelMapa?.find((i) => i.id === item.id);
+                const cantidad = Number(delMapa?.cantidad ?? item.cantidad) || 0;
+                const incluido = item.es_obligatorio === true || (delMapa?._isChecked ?? idsElegidos.has(item.id));
+                return { cantidad, incluido, stock: stockComponenteEnAlmacen(item, detalle.almacen_id) };
+            })
+            .filter((i) => i.incluido && i.cantidad > 0)
+            .map((i) => Math.floor(Math.max(0, i.stock) / i.cantidad));
+        if (capacidades.length > 0) {
+            stockDisponible = Math.min(...capacidades);
+            unidadDisplay = 'combos';
+        }
+    }
     // En ventas el disponible se descuenta en vivo con la cantidad ingresada (no aplica a proformas ya convertidas: su stock está reservado)
     // Misma regla que el backend (VentaController::verificarStock): sin stock solo para farmacias con el producto marcado
     // Servicios (es_servicio) no manejan stock, en cualquier empresa
@@ -202,18 +229,14 @@ export default function ProductoTableRow({
     const validarStockVenta = tipo === 'venta' && !proformaConvertida && !permiteVentaSinStock;
     const stockRestante = stockDisponible - Number(detalle.cantidad || 0);
     // Código del producto: código de barras si tiene; si no, el SKU (o el código interno); null si no hay ninguno
-    const codigoBarrasProducto =
-        productoInfo?.codigo_barras || productoInfo?.codigos_barras?.[0] || productoInfo?.codigosBarra?.[0]?.codigo;
+    const codigoBarrasProducto = productoInfo?.codigo_barras || productoInfo?.codigos_barras?.[0] || productoInfo?.codigosBarra?.[0]?.codigo;
     const skuProducto = productoInfo?.sku || productoInfo?.codigo;
     const codigoProducto = codigoBarrasProducto ? (
         <span className="font-mono text-xs font-semibold text-foreground/80" title="Código de barras">
             {codigoBarrasProducto}
         </span>
     ) : skuProducto ? (
-        <span
-            className="items-center rounded border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
-            title="SKU"
-        >
+        <span className="items-center rounded border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground" title="SKU">
             {skuProducto}
         </span>
     ) : null;
@@ -243,10 +266,7 @@ export default function ProductoTableRow({
         // En COMPRA, no validamos stock porque la compra AUMENTA el stock
         if (tipo === 'venta' && detalle.es_fraccionado && (detalle.conversiones?.length || 0) > 0) {
             const stockBase =
-                (productoInfo as any)?.stock_disponible_calc ??
-                (productoInfo as any)?.stock_disponible ??
-                (productoInfo as any)?.stock ??
-                0;
+                (productoInfo as any)?.stock_disponible_calc ?? (productoInfo as any)?.stock_disponible ?? (productoInfo as any)?.stock ?? 0;
 
             const validacion = validarStockDisponible(
                 num,
@@ -320,18 +340,26 @@ export default function ProductoTableRow({
     const content = (
         <tr
             key={detalle.producto_id}
-            className={`hover:bg-muted/40 ${tipo === 'compra' && tieneDiferencia && esAumento
-                ? 'bg-amber-50 px-2 py-2 dark:bg-amber-950/10'
-                : tipo === 'compra' && tieneDiferencia && !esAumento
-                    ? 'bg-green-50 px-2 py-2 dark:bg-green-950/10'
-                    : ''
-                }`}
+            // Navegación con teclado (ProductosTable): fila del documento y su producto
+            data-linea={index}
+            data-producto-id={detalle.producto_id}
+            className={`hover:bg-muted/40 ${
+                tipo === 'compra' && tieneDiferencia && esAumento
+                    ? 'bg-amber-50 px-2 py-2 dark:bg-amber-950/10'
+                    : tipo === 'compra' && tieneDiferencia && !esAumento
+                      ? 'bg-green-50 px-2 py-2 dark:bg-green-950/10'
+                      : ''
+            }`}
         >
             {/* ID (en compras va encima del nombre, en la columna Producto) */}
             {tipo !== 'compra' && <td className="items-start px-2 py-2 whitespace-nowrap">{enlaceProducto}</td>}
 
             {/* Código / SKU (en compras va debajo del nombre, en la columna Producto) */}
-            {tipo !== 'compra' && <td className="items-left px-2 py-2 whitespace-nowrap">{codigoProducto ?? <span className="text-xs text-muted-foreground/60">-</span>}</td>}
+            {tipo !== 'compra' && (
+                <td className="items-left px-2 py-2 whitespace-nowrap">
+                    {codigoProducto ?? <span className="text-xs text-muted-foreground/60">-</span>}
+                </td>
+            )}
 
             {/* Producto Nombre */}
             <td className="items-start px-2 py-2">
@@ -350,11 +378,11 @@ export default function ProductoTableRow({
                     const nombreDinamico =
                         detalle.es_fraccionado && conversiones && conversiones.length > 0
                             ? obtenerNombreConUnidad(
-                                productoInfo?.nombre || 'Producto no encontrado',
-                                unidadActualVenta,
-                                detalle.unidad_medida_id,
-                                conversiones,
-                            )
+                                  productoInfo?.nombre || 'Producto no encontrado',
+                                  unidadActualVenta,
+                                  detalle.unidad_medida_id,
+                                  conversiones,
+                              )
                             : productoInfo?.nombre || 'Producto no encontrado';
 
                     console.log(`🏷️ [obtenerNombreConUnidad RESULTADO] nombre final: "${nombreDinamico}"`);
@@ -374,13 +402,15 @@ export default function ProductoTableRow({
 
                     // Marca y categoría se muestran en un tooltip sobre el nombre
                     const marca = typeof productoInfo?.marca === 'string' ? productoInfo.marca : productoInfo?.marca?.nombre;
-                    const categoria =
-                        typeof productoInfo?.categoria === 'string' ? productoInfo.categoria : productoInfo?.categoria?.nombre;
+                    const categoria = typeof productoInfo?.categoria === 'string' ? productoInfo.categoria : productoInfo?.categoria?.nombre;
 
                     const nombre = (
                         <div
-                            className={`items-start text-sm font-medium text-foreground ${marca || categoria ? 'cursor-help decoration-muted-foreground decoration-dotted underline-offset-2 hover:underline' : ''
-                                }`}
+                            className={`items-start text-sm font-medium text-foreground ${
+                                marca || categoria
+                                    ? 'cursor-help decoration-muted-foreground decoration-dotted underline-offset-2 hover:underline'
+                                    : ''
+                            }`}
                         >
                             {/* ✅ Mostrar nombre personalizado con icono 📦 si es fraccionado */}
                             {detalle.es_fraccionado && (
@@ -435,7 +465,9 @@ export default function ProductoTableRow({
                         <div
                             key={`${cod.proveedor}-${cod.codigo}`}
                             className={`mt-0.5 text-xs ${cod.esDelProveedor ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
-                            title={cod.esDelProveedor ? 'Código en el catálogo del proveedor de la compra' : 'Código en el catálogo de otro proveedor'}
+                            title={
+                                cod.esDelProveedor ? 'Código en el catálogo del proveedor de la compra' : 'Código en el catálogo de otro proveedor'
+                            }
                         >
                             🏷️ <span className="font-mono font-semibold">{cod.codigo}</span> <span className="opacity-80">· {cod.proveedor}</span>
                         </div>
@@ -459,13 +491,15 @@ export default function ProductoTableRow({
                 {/* Transferencia de caja: vive en la misma fila del servicio (la comisión va en PRECIO) */}
                 {esServicio && tipo === 'venta' && onTransferenciaChange && (
                     <div className="mt-2 rounded-md border border-dashed border-input bg-muted/30 p-2">
-                        <div className="mb-1 text-[11px] font-semibold text-muted-foreground">Transferencia (efectivo por caja, no suma al total)</div>
+                        <div className="mb-1 text-[11px] font-semibold text-muted-foreground">
+                            Transferencia (efectivo por caja, no suma al total)
+                        </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                             <select
                                 disabled={readOnly}
                                 value={transferencia?.tipo ?? ''}
                                 onChange={(e) => onTransferenciaChange({ tipo: (e.target.value || null) as 'ENTRADA' | 'SALIDA' | null })}
-                                className="h-7 rounded-md border border-input px-1.5 text-xs bg-transparent dark:bg-input/30 disabled:opacity-50"
+                                className="h-7 rounded-md border border-input bg-transparent px-1.5 text-xs disabled:opacity-50 dark:bg-input/30"
                             >
                                 <option value="">Sin transferencia</option>
                                 <option value="SALIDA">Cliente transfirió → sale de caja</option>
@@ -479,13 +513,12 @@ export default function ProductoTableRow({
                                 value={transferencia?.monto ?? ''}
                                 placeholder="Monto Bs"
                                 onChange={(e) => onTransferenciaChange({ monto: e.target.value === '' ? null : Number(e.target.value) })}
-                                className="w-24 h-7 rounded-md border border-input px-1.5 font-mono text-xs bg-transparent dark:bg-input/30 disabled:opacity-50"
+                                className="h-7 w-24 rounded-md border border-input bg-transparent px-1.5 font-mono text-xs disabled:opacity-50 dark:bg-input/30"
                             />
                         </div>
                         {transferenciaError && <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">{transferenciaError}</p>}
                     </div>
                 )}
-
             </td>
 
             {/* Cantidad (el stock disponible se muestra debajo, recalculado en vivo: en ventas resta, en compras suma) */}
@@ -494,6 +527,7 @@ export default function ProductoTableRow({
                     <input
                         type="text"
                         inputMode="decimal"
+                        data-campo="cantidad"
                         disabled={readOnly || (tipo === 'venta' && esServicio)}
                         value={editingField?.index === index && editingField?.field === 'cantidad' ? editingField.value : detalle.cantidad.toString()}
                         placeholder="0.00"
@@ -519,10 +553,11 @@ export default function ProductoTableRow({
                             setValidacionError(null);
                         }}
                         // Ancho propio como el resto de inputs de la fila (sin w-* el navegador le daba ~20 caracteres)
-                        className={`w-24 h-8 rounded-md border px-2 text-right font-mono text-xs font-semibold tabular-nums focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30 ${validacionError
-                            ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500 dark:border-red-600 dark:bg-red-950/30'
-                            : 'border-input focus-visible:ring-ring/50'
-                            }`}
+                        className={`h-8 w-24 rounded-md border bg-transparent px-2 text-right font-mono text-xs font-semibold tabular-nums focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 ${
+                            validacionError
+                                ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500 dark:border-red-600 dark:bg-red-950/30'
+                                : 'border-input focus-visible:ring-ring/50'
+                        }`}
                     />
                     {/* ✅ NUEVO (2026-09-07): Mostrar error de validación de stock */}
                     {validacionError && <div className="text-xs text-red-600 dark:text-red-400">⚠️ {validacionError}</div>}
@@ -550,7 +585,7 @@ export default function ProductoTableRow({
                         <div
                             className="flex flex-col items-center gap-0.5"
                             title={
-                                eligeAlmacen
+                                eligeAlmacen && !esCombo
                                     ? `Total en almacenes de venta: ${formatearCantidad(
                                           almacenesVenta.reduce((t, a) => t + Number(productoInfo?.stock_por_almacen?.[a.id] ?? 0), 0),
                                       )} ${unidadDisplay}\n${almacenesVenta
@@ -559,26 +594,26 @@ export default function ProductoTableRow({
                                     : undefined
                             }
                         >
-                            {/* Almacén del precio elegido: su stock es el que se muestra */}
-                            {eligeAlmacen && almacenLinea && (
-                                <span className="max-w-[7rem] truncate text-[10px] font-semibold uppercase text-muted-foreground" title={almacenLinea.nombre}>
-                                    {almacenLinea.nombre}
-                                </span>
-                            )}
                             <span
-                                className={`min-w-[3.5rem] rounded-md px-2 py-1 font-mono text-base font-bold text-white ${
-                                    stockDisponible <= 0 || stockRestante < 0
-                                        ? 'bg-red-600'
-                                        : stockRestante < 5
-                                          ? 'bg-orange-500'
-                                          : 'bg-emerald-600'
+                                className={`min-w-[2.75rem] rounded px-1.5 py-0.5 font-mono text-xs leading-4 font-bold text-white ${
+                                    stockDisponible <= 0 || stockRestante < 0 ? 'bg-red-600' : stockRestante < 5 ? 'bg-orange-500' : 'bg-emerald-600'
                                 }`}
                             >
                                 {stockDisponible <= 0 ? 0 : formatearCantidad(Math.max(0, stockRestante))}
                             </span>
-                            {/* Total del almacén (abajo) */}
-                            <span className="text-[10px] font-semibold uppercase text-muted-foreground">
-                                {stockDisponible <= 0 ? 'Sin stock' : `de ${formatearCantidad(stockDisponible)} ${unidadDisplay}`}
+                            {/* Almacén del precio elegido (si hay varios) y total del almacén, en una sola línea */}
+                            <span
+                                className="max-w-[9rem] truncate text-[10px] leading-3 text-muted-foreground uppercase"
+                                title={
+                                    esCombo
+                                        ? 'Combos que se pueden armar con el stock de los componentes'
+                                        : eligeAlmacen && almacenLinea
+                                          ? almacenLinea.nombre
+                                          : undefined
+                                }
+                            >
+                                {eligeAlmacen && almacenLinea && !esCombo && <span className="font-semibold">{almacenLinea.nombre} · </span>}
+                                {stockDisponible <= 0 ? 'sin stock' : `de ${formatearCantidad(stockDisponible)} ${unidadDisplay}`}
                             </span>
                         </div>
                     ) : (
@@ -632,12 +667,13 @@ export default function ProductoTableRow({
                                         onBlur={() => {
                                             setEditingField(null);
                                         }}
-                                        className={`w-28 h-8 rounded-md border px-2 font-mono text-xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30 ${tieneDiferencia
-                                            ? esAumento
-                                                ? 'border-amber-400 bg-amber-50 dark:border-amber-600 dark:bg-amber-900/20'
-                                                : 'border-green-400 bg-green-50 dark:border-green-600 dark:bg-green-900/20'
-                                            : 'border-input'
-                                            }`}
+                                        className={`h-8 w-28 rounded-md border bg-transparent px-2 font-mono text-xs font-semibold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 ${
+                                            tieneDiferencia
+                                                ? esAumento
+                                                    ? 'border-amber-400 bg-amber-50 dark:border-amber-600 dark:bg-amber-900/20'
+                                                    : 'border-green-400 bg-green-50 dark:border-green-600 dark:bg-green-900/20'
+                                                : 'border-input'
+                                        }`}
                                     />
                                 </span>
                             </TooltipTrigger>
@@ -657,12 +693,9 @@ export default function ProductoTableRow({
                             className="mt-0.5 text-xs text-muted-foreground"
                             title="Costo registrado actualmente. Al aprobar la compra se actualiza con el costo neto (precio menos el descuento de la línea)"
                         >
-                            Reg.{' '}
-                            <span className="font-mono font-semibold">{precioCosto > 0 ? formatCurrencyMinimalDecimals(precioCosto) : '-'}</span>
+                            Reg. <span className="font-mono font-semibold">{precioCosto > 0 ? formatCurrencyMinimalDecimals(precioCosto) : '-'}</span>
                         </div>
                     </td>
-
-
 
                     {/* Total Bs. (cantidad × precio, antes del descuento). Al escribirlo se despeja el precio unitario:
                         así se copia el importe de la nota aunque su precio impreso esté redondeado */}
@@ -694,7 +727,7 @@ export default function ProductoTableRow({
                                 }
                             }}
                             onBlur={() => setEditingField(null)}
-                            className="w-28 h-8 rounded-md border border-input px-2 font-mono text-xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30"
+                            className="h-8 w-28 rounded-md border border-input bg-transparent px-2 font-mono text-xs font-semibold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                         />
                     </td>
                 </>
@@ -702,7 +735,7 @@ export default function ProductoTableRow({
 
             {/* Precio Venta - Con selector de precios para fraccionados */}
             {tipo === 'venta' && (
-                <td className="font-small px-2 py-2 text-xs text-center">
+                <td className="font-small px-2 py-2 text-center text-xs">
                     {(() => {
                         const precios = detalle.producto?.precios || [];
                         // Unidades que son otro producto (conversión con producto destino, ej. paquete 2125 → unidad 209):
@@ -736,9 +769,7 @@ export default function ProductoTableRow({
                                     }
                                     placeholder="0.00"
                                     title="Monto de la comisión del servicio"
-                                    onFocus={() =>
-                                        setEditingField({ index, field: 'precio_servicio', value: String(detalle.precio_unitario ?? '') })
-                                    }
+                                    onFocus={() => setEditingField({ index, field: 'precio_servicio', value: String(detalle.precio_unitario ?? '') })}
                                     onChange={(e) => {
                                         const valor = e.target.value.replace(',', '.');
                                         setEditingField({ index, field: 'precio_servicio', value: valor });
@@ -747,18 +778,14 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className="w-28 h-8 rounded-md border border-input px-2 font-mono text-xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30"
+                                    className="h-8 w-28 rounded-md border border-input bg-transparent px-2 font-mono text-xs font-semibold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                                 />
                             );
                         }
 
                         // ✅ Si solo hay un tipo de precio, mostrar solo lectura
                         if (preciosVenta.length <= 1) {
-                            return (
-                                <span className="font-semibold text-foreground">
-                                    {formatearPrecioVenta(detalle.precio_unitario)}
-                                </span>
-                            );
+                            return <span className="font-semibold text-foreground">{formatearPrecioVenta(detalle.precio_unitario)}</span>;
                         }
 
                         // ✅ Si hay múltiples precios, mostrar selector
@@ -775,9 +802,10 @@ export default function ProductoTableRow({
                             const unidadIdGuardada = partesGuardadas[1] ? parseInt(partesGuardadas[1]) : null;
 
                             // ✅ Buscar el precio usando el tipo_precio_id y unidad guardados
-                            const precioSeleccionado = preciosVenta.find((p: any) =>
-                                String(p.tipo_precio_id) === String(tipoPrecioIdGuardado) &&
-                                (unidadIdGuardada === null || Number(p.unidad_medida_id) === unidadIdGuardada)
+                            const precioSeleccionado = preciosVenta.find(
+                                (p: any) =>
+                                    String(p.tipo_precio_id) === String(tipoPrecioIdGuardado) &&
+                                    (unidadIdGuardada === null || Number(p.unidad_medida_id) === unidadIdGuardada),
                             );
 
                             if (precioSeleccionado?.unidad_medida_id) {
@@ -815,13 +843,13 @@ export default function ProductoTableRow({
                                     console.log(`🔄 [ProductoTableRow onChange] Seleccionó precio:`, {
                                         producto_id: detalle.producto_id,
                                         valorSeleccionado,
-                                        preciosDisponibles: preciosVenta.map(p => ({
+                                        preciosDisponibles: preciosVenta.map((p) => ({
                                             id: p.id,
                                             tipo_precio_id: p.tipo_precio_id,
                                             unidad_medida_id: p.unidad_medida_id,
                                             precio: p.precio,
-                                            nombre: p.nombre
-                                        }))
+                                            nombre: p.nombre,
+                                        })),
                                     });
 
                                     if (valorSeleccionado === 'otros') {
@@ -846,19 +874,21 @@ export default function ProductoTableRow({
                                         (p) =>
                                             String(p.tipo_precio_id) === String(tipoPrecioIdSeleccionado) &&
                                             (unidadMedidaIdSeleccionada === null
-                                                ? p.unidad_medida_id === null  // Si buscamos sin unidad, debe ser ESPECÍFICAMENTE sin unidad
+                                                ? p.unidad_medida_id === null // Si buscamos sin unidad, debe ser ESPECÍFICAMENTE sin unidad
                                                 : Number(p.unidad_medida_id) === unidadMedidaIdSeleccionada),
                                     );
 
                                     console.log(`🔍 [ProductoTableRow] Búsqueda de precio:`, {
                                         tipoPrecioIdSeleccionado,
                                         unidadMedidaIdSeleccionada,
-                                        precioEncontrado: precioSeleccionado ? {
-                                            id: precioSeleccionado.id,
-                                            tipo_precio_id: precioSeleccionado.tipo_precio_id,
-                                            unidad_medida_id: precioSeleccionado.unidad_medida_id,
-                                            precio: precioSeleccionado.precio
-                                        } : 'NO ENCONTRADO'
+                                        precioEncontrado: precioSeleccionado
+                                            ? {
+                                                  id: precioSeleccionado.id,
+                                                  tipo_precio_id: precioSeleccionado.tipo_precio_id,
+                                                  unidad_medida_id: precioSeleccionado.unidad_medida_id,
+                                                  precio: precioSeleccionado.precio,
+                                              }
+                                            : 'NO ENCONTRADO',
                                     });
 
                                     if (precioSeleccionado) {
@@ -902,7 +932,7 @@ export default function ProductoTableRow({
                                         }
                                     }
                                 }}
-                                className="w-full h-7 rounded-md border border-input px-1.5 text-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30"
+                                className="h-7 w-full rounded-md border border-input bg-transparent px-1.5 text-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                             >
                                 {!valorInicial && <option value="">Seleccionar precio</option>}
                                 {preciosVenta.map((precio) => {
@@ -915,7 +945,9 @@ export default function ProductoTableRow({
 
                                     let unidadNombre = 'Unidad';
                                     if (precio.unidad_medida_id) {
-                                        const conversion = productoInfo?.conversiones?.find((c: any) => c.unidad_destino_id === precio.unidad_medida_id);
+                                        const conversion = productoInfo?.conversiones?.find(
+                                            (c: any) => c.unidad_destino_id === precio.unidad_medida_id,
+                                        );
                                         if (conversion?.unidad_destino_nombre) {
                                             unidadNombre = conversion.unidad_destino_nombre;
                                         } else {
@@ -965,8 +997,8 @@ export default function ProductoTableRow({
                                         editingField?.index === index && editingField?.field === 'descuento'
                                             ? editingField.value
                                             : descuento === 0
-                                                ? ''
-                                                : mostrarDosDecimales(descuento)
+                                              ? ''
+                                              : mostrarDosDecimales(descuento)
                                     }
                                     placeholder="0"
                                     title="Descuento de toda la línea, en monto"
@@ -981,12 +1013,13 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className={`w-24 h-8 rounded-md border px-2 font-mono text-xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30 ${excede
-                                        ? 'border-red-500 bg-red-50 dark:border-red-600 dark:bg-red-900/20'
-                                        : descuento > 0
-                                            ? 'border-green-400 bg-green-50 dark:border-green-600 dark:bg-green-900/20'
-                                            : 'border-input'
-                                        }`}
+                                    className={`h-8 w-24 rounded-md border bg-transparent px-2 font-mono text-xs font-semibold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 ${
+                                        excede
+                                            ? 'border-red-500 bg-red-50 dark:border-red-600 dark:bg-red-900/20'
+                                            : descuento > 0
+                                              ? 'border-green-400 bg-green-50 dark:border-green-600 dark:bg-green-900/20'
+                                              : 'border-input'
+                                    }`}
                                 />
                                 {excede && (
                                     <div className="mt-0.5 text-xs font-semibold text-red-600 dark:text-red-400">
@@ -997,7 +1030,6 @@ export default function ProductoTableRow({
                         );
                     })()}
                 </td>
-
             )}
             {/* Subtotal ("Total a cobrar" en compras, ya con descuento): en compras es editable y completa el precio unitario */}
             <td className="items-left px-2 py-2">
@@ -1027,7 +1059,7 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className="w-28 h-8 rounded-md border border-input px-2 font-mono text-xs font-bold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30"
+                                    className="h-8 w-28 rounded-md border border-input bg-transparent px-2 font-mono text-xs font-bold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                                 />
                             </span>
                         </TooltipTrigger>
@@ -1077,7 +1109,7 @@ export default function ProductoTableRow({
                         }}
                         // El aviso se mantiene al salir: explica por qué el campo volvió al valor anterior
                         onBlur={() => setEditingField(null)}
-                        className="w-28 h-8 rounded-md border border-input px-2 font-mono text-xs font-bold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30"
+                        className="h-8 w-28 rounded-md border border-input bg-transparent px-2 font-mono text-xs font-bold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                     />
                 ) : (
                     <span className="text-sm font-semibold text-foreground">{formatCurrencyMinimalDecimals(detalle.subtotal)}</span>
@@ -1096,7 +1128,7 @@ export default function ProductoTableRow({
                             onChange={(e) => {
                                 onUpdateDetail(index, 'lote', e.target.value);
                             }}
-                            className="w-28 h-8 rounded-md border border-input px-2 text-xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30"
+                            className="h-8 w-28 rounded-md border border-input bg-transparent px-2 text-xs font-semibold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                         />
                     </td>
 
@@ -1109,13 +1141,11 @@ export default function ProductoTableRow({
                             onChange={(e) => {
                                 onUpdateDetail(index, 'fecha_vencimiento', e.target.value);
                             }}
-                            className="w-32 h-8 rounded-md border border-input px-2 text-xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30"
+                            className="h-8 w-32 rounded-md border border-input bg-transparent px-2 text-xs font-semibold tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                         />
                     </td>
                 </>
             )}
-
-
 
             {/* Compras: por cada tipo de precio de venta, 3 columnas: precio (nuevo y debajo el registrado), % ganancia y ganancia Bs.
                 La ganancia se aplica sobre el nuevo costo (neto del descuento de la línea) */}
@@ -1186,8 +1216,9 @@ export default function ProductoTableRow({
                                         }
                                     }}
                                     onBlur={() => setEditingField(null)}
-                                    className={`${tipoGanancia === 'precio' ? 'w-20' : 'w-16'} h-7 rounded-md border px-2 text-right font-mono text-xs font-semibold focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 bg-transparent dark:bg-input/30 ${editado ? 'border-foreground/40 bg-muted/60' : 'border-input'
-                                        }`}
+                                    className={`${tipoGanancia === 'precio' ? 'w-20' : 'w-16'} h-7 rounded-md border bg-transparent px-2 text-right font-mono text-xs font-semibold focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 ${
+                                        editado ? 'border-foreground/40 bg-muted/60' : 'border-input'
+                                    }`}
                                 />
                                 <span className="text-xs text-muted-foreground">{sufijo}</span>
                             </div>
@@ -1275,7 +1306,7 @@ export default function ProductoTableRow({
                             title={expandedCombos[index] ? 'Ocultar componentes' : 'Mostrar componentes'}
                         >
                             <svg
-                                className={`h-5 w-5 transition-transform ${expandedCombos[index] ? 'rotate-180' : ''}`}
+                                className={`h-4 w-4 transition-transform ${expandedCombos[index] ? 'rotate-180' : ''}`}
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
@@ -1326,7 +1357,7 @@ export default function ProductoTableRow({
                         disabled={readOnly}
                         tabIndex={-1}
                         onClick={() => onRemoveDetail(index)}
-                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                         title="Eliminar producto"
                         aria-label="Eliminar producto"
                     >
@@ -1348,6 +1379,7 @@ export default function ProductoTableRow({
                     tipo={tipo}
                     readOnly={readOnly}
                     comboItemsMap={comboItemsMap}
+                    totalColumnas={totalColumnas}
                     setComboItemsMap={setComboItemsMap}
                     onComboItemsChange={onComboItemsChange}
                 />

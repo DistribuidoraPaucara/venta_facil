@@ -23,6 +23,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * - Nunca se eliminan registros; para dejar de usarlos se marca Activo = NO.
  * - Registros compartidos (empresa_id NULL): solo se pueden modificar si el sistema tiene una sola empresa,
  *   porque en un sistema con varias empresas el cambio afectaría a todas.
+ * - Modo "por nombre" (planilla sin ID, para migrar a otra base): no hay columna ID; cada fila se empareja
+ *   con el registro de igual nombre (código en Unidades) y, si no existe, se crea.
  */
 class PlanillaCatalogosService
 {
@@ -74,6 +76,15 @@ class PlanillaCatalogosService
 
     private Empresa $empresa;
 
+    private bool $porNombre = false;
+
+    public function porNombre(bool $porNombre): static
+    {
+        $this->porNombre = $porNombre;
+
+        return $this;
+    }
+
     public function paraEmpresa(Empresa $empresa): static
     {
         $this->empresa = $empresa;
@@ -106,6 +117,9 @@ class PlanillaCatalogosService
             $hoja->setTitle($cfg['hoja']);
 
             $columnas = self::columnas($tipo);
+            if ($this->porNombre) {
+                unset($columnas['id']);
+            }
             $hoja->fromArray(array_values($columnas), null, 'A1');
             $ultimaCol = $hoja->getHighestColumn();
             $hoja->getStyle("A1:{$ultimaCol}1")->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
@@ -116,7 +130,7 @@ class PlanillaCatalogosService
 
             $r = 2;
             foreach ($this->visibles($cfg['modelo']) as $m) {
-                $fila = [$m->id];
+                $fila = $this->porNombre ? [] : [$m->id];
                 foreach (array_keys($cfg['campos']) as $campo) {
                     $fila[] = $m->{$campo};
                 }
@@ -134,7 +148,7 @@ class PlanillaCatalogosService
             // Columnas informativas en gris
             $ultimaFila = max(2, $r - 1);
             $cols       = array_keys($columnas);
-            foreach (['id', 'compartido', 'productos'] as $info) {
+            foreach (array_intersect(['id', 'compartido', 'productos'], $cols) as $info) {
                 $letra = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(array_search($info, $cols) + 1);
                 $hoja->getStyle("{$letra}2:{$letra}{$ultimaFila}")->getFont()->getColor()->setRGB('888888');
             }
@@ -218,10 +232,24 @@ class PlanillaCatalogosService
             foreach (array_keys($cfg['campos']) as $campo) {
                 $valores[$campo] = $this->texto($fila[$campo] ?? null);
             }
-            $id = $this->texto($fila['id'] ?? null);
+            $id = $this->porNombre ? null : $this->texto($fila['id'] ?? null);
 
             if ($id === null && collect($valores)->filter()->isEmpty()) {
                 continue; // fila vacía
+            }
+
+            // Sin ID: un nombre repetido en la hoja es el mismo registro (se usa la primera fila)
+            if ($this->porNombre && $valores[$clave] !== null) {
+                $norm = $this->normalizar($valores[$clave]);
+                if (isset($vistos["nombre:{$norm}"])) {
+                    continue;
+                }
+                $vistos["nombre:{$norm}"] = $numFila;
+            }
+
+            // Sin ID: si ya hay un registro con ese nombre/código se usa tal cual (no se modifica); si no, se crea
+            if ($this->porNombre && $valores[$clave] !== null && $porClave->has($this->normalizar($valores[$clave]))) {
+                continue;
             }
 
             $e      = [];

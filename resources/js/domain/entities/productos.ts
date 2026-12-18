@@ -117,6 +117,22 @@ export type ProveedorProducto = {
   ultima_compra_numero?: string | null;
 };
 
+// `type` (no interface): useForm de Inertia necesita la firma de índice implícita
+export type ComboItemFormData = {
+  producto_id: number;
+  producto_nombre?: string;
+  producto_sku?: string;
+  cantidad: number | string;
+  precio_unitario: number | string;
+  tipo_precio_id?: number | null;
+  es_obligatorio: boolean;
+};
+
+export type ComboGrupoFormData = {
+  cantidad_a_llevar: number | string;
+  precio_grupo: number | string;
+};
+
 export interface ProductoFormData extends BaseFormData {
   id?: Id;
   proveedores: ProveedorProducto[];
@@ -135,6 +151,8 @@ export interface ProductoFormData extends BaseFormData {
   limite_venta?: number | null; // ✨ NUEVO: Límite máximo por venta
   activo?: boolean;
   es_combo?: boolean; // Indica si es un combo de productos
+  combo_items: ComboItemFormData[]; // Componentes del combo (si es_combo)
+  combo_grupo: ComboGrupoFormData; // Config del grupo opcional (sus productos son los ítems no obligatorios)
   es_fraccionado?: boolean; // ✨ NUEVO: Permite conversiones de unidades
   es_producto_comida?: boolean; // 🍦 NUEVO: Producto de comida/helado sin stock
   permite_venta_sin_stock?: boolean; // ✅ NUEVO (2026-05-08): Para servicios/inyectables en farmacias

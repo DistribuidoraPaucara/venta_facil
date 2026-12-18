@@ -687,7 +687,9 @@ class ImpresionService
             $pdf->setOption('enable_font_subsetting', true);
             $alto = $this->medirAltoContenido($pdf, (float) $config['paper'][2]);
             if ($alto !== null) {
-                $config['paper'][3] = $alto;
+                // La hoja nunca debe quedar más ancha que alta: si el ticket es corto (1-2 productos),
+                // Chrome/visores PDF la toman como apaisada, la giran y la imprimen diminuta en un costado.
+                $config['paper'][3] = max($alto, $config['paper'][2] + 40);
             }
         }
 

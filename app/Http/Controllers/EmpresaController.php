@@ -217,14 +217,7 @@ class EmpresaController extends Controller
             if ($request->hasFile($field)) {
                 // Eliminar logo anterior si existe
                 if ($empresa && $empresa->$field) {
-                    $logoAnterior = $empresa->$field;
-                    if (strpos($logoAnterior, 'http') === 0) {
-                        $path = str_replace(Storage::disk('public')->url(''), '', $logoAnterior);
-                    } else {
-                        $path = $logoAnterior;
-                    }
-                    $path = ltrim($path, '/');
-                    Storage::disk('public')->delete($path);
+                    $this->eliminarArchivoLogo($empresa->$field);
                 }
 
                 $file = $request->file($field);
@@ -247,14 +240,7 @@ class EmpresaController extends Controller
         if ($request->hasFile('fav_ico')) {
             // Eliminar favicon anterior si existe
             if ($empresa && $empresa->fav_ico) {
-                $favAnterior = $empresa->fav_ico;
-                if (strpos($favAnterior, 'http') === 0) {
-                    $path = str_replace(Storage::disk('public')->url(''), '', $favAnterior);
-                } else {
-                    $path = $favAnterior;
-                }
-                $path = ltrim($path, '/');
-                Storage::disk('public')->delete($path);
+                $this->eliminarArchivoLogo($empresa->fav_ico);
             }
 
             // Guardar nuevo favicon
@@ -285,6 +271,8 @@ class EmpresaController extends Controller
             ? str_replace(Storage::disk('public')->url(''), '', $ruta)
             : $ruta;
 
-        Storage::disk('public')->delete(ltrim($path, '/'));
+        // Se guarda como "/storage/empresas/x.png", pero en el disco public el archivo es "empresas/x.png"
+        // (antes se intentaba borrar "storage/empresas/x.png" y el archivo viejo quedaba)
+        Storage::disk('public')->delete(preg_replace('#^/?storage/#', '', ltrim($path, '/')));
     }
 }

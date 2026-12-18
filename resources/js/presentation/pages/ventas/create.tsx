@@ -8,11 +8,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useClienteSearch } from '@/infrastructure/hooks/use-api-search';
 import ProductosTable, { DetalleProducto } from '@/presentation/components/ProductosTable';
 import EntregaSearchSelector from '@/presentation/components/entregas/EntregaSearchSelector';
-import QrCobroModal from '@/presentation/components/ventas/QrCobroModal';
+import { imprimirTicketVenta } from '@/presentation/components/impresion/imprimirTicket';
 import InputSearch from '@/presentation/components/ui/input-search';
 import ModalCrearCliente from '@/presentation/components/ui/modal-crear-cliente';
-// import { imprimirPdfSilencioso } from '@/presentation/components/impresion/imprimirPdfSilencioso'; // Desactivado por ahora
 import SearchSelect, { SelectOption } from '@/presentation/components/ui/search-select';
+import QrCobroModal from '@/presentation/components/ventas/QrCobroModal';
 
 // Importar servicios adicionales
 import { usePrecioRangoCarrito } from '@/application/hooks/use-precio-rango-carrito';
@@ -31,7 +31,7 @@ import {
 } from '@/infrastructure/helpers/prestables.helper';
 import ventasService from '@/infrastructure/services/ventas.service';
 import { cn, formatCurrencyMinimalDecimals } from '@/lib/utils';
-import { BentoCard, CountPill, Field, PageHeader } from '@/presentation/components/bento/bento-ui';
+import { BentoCard, Field } from '@/presentation/components/bento/bento-ui';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -43,6 +43,7 @@ import {
     AlertDialogTitle,
 } from '@/presentation/components/ui/alert-dialog';
 import { Button } from '@/presentation/components/ui/button';
+import { enfocarCampo, ID_BUSCADOR_PRODUCTOS, Tecla, useAtajosDocumento } from '@/presentation/hooks/use-atajos-documento';
 import {
     AlertTriangle,
     ArrowLeft,
@@ -56,11 +57,8 @@ import {
     MapPin,
     Phone,
     Save,
-    ShoppingCart,
     Store,
     Truck,
-    User,
-    Wallet,
     Zap,
 } from 'lucide-react';
 
@@ -304,9 +302,6 @@ export default function VentaForm() {
     const [showCreateClienteModal, setShowCreateClienteModal] = useState(false);
     const [clienteSearchQuery, setClienteSearchQuery] = useState('');
 
-    // Farmacia: pestaña abierta al enviar la venta (se llena con la impresión cuando la venta se crea)
-    const ventanaImpresionRef = useRef<Window | null>(null);
-
     // ✅ NUEVO: Estado para manejar el cargando al guardar venta
     const [isSubmitting, setIsSubmitting] = useState(false);
     // Bloqueo síncrono: evita que dos clics/Enter pasen antes de que isSubmitting cambie
@@ -373,7 +368,10 @@ export default function VentaForm() {
             // Los demás tipos de pago siempre están disponibles
             return true;
         });
-        console.log('💳 [tiposPagoDisponibles] Tipos de pago disponibles:', disponibles.map(d => d.label));
+        console.log(
+            '💳 [tiposPagoDisponibles] Tipos de pago disponibles:',
+            disponibles.map((d) => d.label),
+        );
         return disponibles;
     }, [tiposPagoOptions, tiposPagoSeguro, clienteSeleccionado]);
 
@@ -454,9 +452,7 @@ export default function VentaForm() {
     useEffect(() => {
         if (isEditing) return;
         const hayServicio = detallesWithProducts.some(
-            (d) =>
-                Boolean((d.producto as any)?.es_servicio) ||
-                Boolean((productosSeguro.find((p) => p.id === d.producto_id) as any)?.es_servicio),
+            (d) => Boolean((d.producto as any)?.es_servicio) || Boolean((productosSeguro.find((p) => p.id === d.producto_id) as any)?.es_servicio),
         );
         if (!hayServicio && (data.transferencia_monto || data.transferencia_tipo !== 'SALIDA')) {
             setData('transferencia_monto', null);
@@ -972,12 +968,11 @@ export default function VentaForm() {
             }
         }
 
-        const precioRecomendado = preciosPropios.find((p: any) =>
-            p.tipo_precio_id === tipoPrecioIdRecomendado &&
-            p.unidad_medida_id === unidadBuscada
-        ) || preciosPropios.find((p: any) =>
-            p.tipo_precio_id === tipoPrecioIdRecomendado // Fallback: cualquier precio propio del tipo recomendado
-        );
+        const precioRecomendado =
+            preciosPropios.find((p: any) => p.tipo_precio_id === tipoPrecioIdRecomendado && p.unidad_medida_id === unidadBuscada) ||
+            preciosPropios.find(
+                (p: any) => p.tipo_precio_id === tipoPrecioIdRecomendado, // Fallback: cualquier precio propio del tipo recomendado
+            );
 
         // ✅ NUEVO (2026-09-06): Determinar unidad_venta_id inicial basándose en el precio recomendado
         // Si el precio recomendado tiene unidad_medida_id, usarla. Si no, usar unidad_medida_id del producto
@@ -987,8 +982,7 @@ export default function VentaForm() {
         const unidadPrecio = precioRecomendado?.unidad_medida_id;
         const unidadPrecioValida =
             !!unidadPrecio &&
-            (unidadPrecio === unidadBaseProducto ||
-                conversiones.some((c: any) => c.unidad_destino_id === unidadPrecio && c.activo !== false));
+            (unidadPrecio === unidadBaseProducto || conversiones.some((c: any) => c.unidad_destino_id === unidadPrecio && c.activo !== false));
         const unidadVentaInicial = unidadPrecioValida ? unidadPrecio : unidadBaseProducto;
 
         // ✅ IMPORTANTE: Siempre iniciar con cantidad=1, sin conversión automática
@@ -1156,9 +1150,7 @@ export default function VentaForm() {
             let precioEncontrado: number | null = null;
 
             if (productoInfo?.precios && Array.isArray(productoInfo.precios)) {
-                const precioPorUnidad = productoInfo.precios.find(
-                    (p: any) => p.unidad_medida_id === nuevaUnidadVentaId && p.activo
-                );
+                const precioPorUnidad = productoInfo.precios.find((p: any) => p.unidad_medida_id === nuevaUnidadVentaId && p.activo);
                 precioEncontrado = precioPorUnidad ? Number(precioPorUnidad.precio) : null;
             }
 
@@ -1401,16 +1393,9 @@ export default function VentaForm() {
         // Si ya hay un envío en curso (validación o guardado), ignorar el nuevo intento
         if (submitLockRef.current) return;
         submitLockRef.current = true;
-        // Farmacia: abrir la pestaña ya con el clic del usuario (los navegadores bloquean window.open tras un await)
-        if (!isEditing && isFarmacia) {
-            ventanaImpresionRef.current = window.open('about:blank', '_blank');
-        }
         try {
             await procesarEnvioVenta();
         } finally {
-            // Si la venta no llegó a crearse (cancelada o con error), la pestaña queda sin usar: se cierra
-            ventanaImpresionRef.current?.close();
-            ventanaImpresionRef.current = null;
             submitLockRef.current = false;
         }
     };
@@ -1683,21 +1668,15 @@ export default function VentaForm() {
                 setMontoTransferencia(''); // Limpiar monto transferencia
                 setPagos([]);
 
-                // Impresión automática del ticket al crear la venta: desactivada por ahora (no imprime directo a la impresora)
-                // if (!isEditing) {
-                //     imprimirPdfSilencioso(`/ventas/${ventaId}/imprimir?formato=TICKET_80&accion=stream`);
-                // }
-
-                // ✅ Farmacia: la impresión se abre directo en la pestaña preparada al enviar (solo al crear, no al editar)
-                if (!isEditing && isFarmacia) {
-                    const urlImpresion = `/ventas/${ventaId}/imprimir?formato=TICKET_80&accion=stream`;
-                    const pestana = ventanaImpresionRef.current;
-                    ventanaImpresionRef.current = null;
-                    if (pestana && !pestana.closed) {
-                        pestana.location.href = urlImpresion;
-                    } else {
-                        window.open(urlImpresion, '_blank');
-                    }
+                // Ticket de 80 mm a la impresora predeterminada (solo al crear; con Chrome en --kiosk-printing, sin diálogo).
+                // Farmacia incluida: el servidor elige su plantilla de ticket
+                if (!isEditing) {
+                    imprimirTicketVenta(ventaId).catch((error) => {
+                        console.error('[Venta] No se pudo imprimir el ticket:', error);
+                        NotificationService.error(
+                            `La venta se guardó, pero no se pudo imprimir el ticket (${error.message}). Puedes reimprimirlo desde la lista de ventas.`,
+                        );
+                    });
                 }
 
                 // ✅ NUEVO: Seleccionar automáticamente cliente GENERAL después de limpiar
@@ -1848,6 +1827,15 @@ export default function VentaForm() {
     const pagoExacto = montoPagado > 0 && Math.abs(diferenciaPago) < 0.01;
     const faltaPago = montoPagado > 0 && diferenciaPago < -0.01;
     const unidades = detallesWithProducts.reduce((s, d) => s + (Number(d.cantidad) || 0), 0);
+    // Teclado: F2 productos · F3 cliente · F4 cobro · F9 guardar
+    useAtajosDocumento({ terceroId: 'cliente_search', cobroId: 'monto_efectivo' });
+
+    // Cobro con Enter: Descuento → Efectivo → Transf./QR → botón Crear venta (Enter otra vez guarda)
+    const siguienteEnCobro: Record<string, string> = {
+        descuento_general: 'monto_efectivo',
+        monto_efectivo: 'monto_transferencia',
+    };
+
     const titulo = isEditing ? 'Editar venta' : 'Nueva venta';
 
     // Sin caja abierta no se puede vender
@@ -1866,7 +1854,9 @@ export default function VentaForm() {
                             <Lock className="h-5 w-5" />
                         </span>
                         <h3 className="mt-3 text-base font-semibold">Caja cerrada</h3>
-                        <p className="mt-1 text-sm text-muted-foreground">No puedes registrar ventas sin una caja abierta. Abre una caja desde el módulo de Cajas.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            No puedes registrar ventas sin una caja abierta. Abre una caja desde el módulo de Cajas.
+                        </p>
                         <Button asChild size="sm" className="mt-4 h-8">
                             <Link href="/cajas">Ir a Cajas</Link>
                         </Button>
@@ -1885,12 +1875,142 @@ export default function VentaForm() {
         >
             <Head title={titulo} />
 
-            <form onSubmit={handleSubmit} className="space-y-3 p-3 pb-28 md:p-4 md:pb-28">
-                <PageHeader
-                    title={titulo}
-                    description="Elige el cliente, agrega los productos y registra el cobro. El stock se descuenta al guardar."
-                    actions={
-                        <>
+            <form
+                onSubmit={handleSubmit}
+                onKeyDown={(e) => {
+                    // Enter en un campo nunca envía la venta por accidente (se guarda con F9 o con el botón)
+                    const el = e.target as HTMLElement;
+                    if (e.key !== 'Enter' || el.tagName === 'TEXTAREA' || el.tagName === 'BUTTON') return;
+                    e.preventDefault();
+                    if (siguienteEnCobro[el.id]) enfocarCampo(siguienteEnCobro[el.id]);
+                    else if (el.id === 'monto_transferencia') document.querySelector<HTMLButtonElement>('[data-atajo="guardar"]')?.focus();
+                }}
+                className="flex min-h-[calc(100svh-4rem)] flex-col gap-3 p-3 md:p-4"
+            >
+                {/* Aviso: caja sin abrir */}
+                {shouldShowBanner && <AlertSinCaja onAbrir={() => router.visit('/cajas')} onVerCajas={() => router.visit('/cajas')} />}
+
+                {/* Campos ocultos: número (lo genera el backend) y moneda (BOB) */}
+                <input type="hidden" value={data.numero} onChange={(e) => setData('numero', e.target.value)} />
+                <input type="hidden" value={data.moneda_id} onChange={(e) => setData('moneda_id', Number(e.target.value))} />
+
+                {/* Cliente, tipo de pago y entrega */}
+                <BentoCard accent="blue" bodyClassName="p-3">
+                    <div className="flex flex-wrap items-start gap-3 lg:flex-nowrap">
+                        <div className="grid min-w-0 flex-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_auto]">
+                            <div className="min-w-0">
+                                <InputSearch
+                                    id="cliente_search"
+                                    label="Cliente"
+                                    value={clienteValue}
+                                    displayValue={clienteDisplay}
+                                    onSearch={searchClientes}
+                                    onChange={(value, option) => {
+                                        setData('cliente_id', value || 0);
+                                        setClienteValue(value);
+                                        setClienteDisplay(option ? option.label : '');
+                                        // Cliente elegido: seguir con los productos sin tocar el mouse
+                                        if (value) setTimeout(() => enfocarCampo(ID_BUSCADOR_PRODUCTOS), 0);
+                                    }}
+                                    placeholder="Buscar cliente por nombre, NIT/CI o teléfono..."
+                                    emptyText="No se encontraron clientes"
+                                    error={errors.cliente_id}
+                                    required={true}
+                                    allowScanner={false}
+                                    showCreateButton={true}
+                                    buscarAlEnfocar={true}
+                                    onCreateClick={handleCreateCliente}
+                                    createButtonText="Crear Cliente"
+                                    showCreateIconButton={true}
+                                    createIconButtonTitle="Crear nuevo cliente"
+                                    className="w-full"
+                                />
+                                {selectedCliente && (selectedCliente.telefono || selectedCliente.nit || selectedCliente.email) && (
+                                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                                        {selectedCliente.telefono && (
+                                            <span className="flex items-center gap-1">
+                                                <Phone className="h-3 w-3" /> {selectedCliente.telefono}
+                                            </span>
+                                        )}
+                                        {selectedCliente.nit && <span className="font-mono">NIT {selectedCliente.nit}</span>}
+                                        {selectedCliente.email && (
+                                            <span className="flex min-w-0 items-center gap-1 truncate">
+                                                <Mail className="h-3 w-3 shrink-0" /> {selectedCliente.email}
+                                            </span>
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+
+                            {clienteSeleccionado && (
+                                <div className="min-w-0">
+                                    <SearchSelect
+                                        label="Tipo de pago"
+                                        placeholder="Seleccionar tipo de pago"
+                                        value={data.tipo_pago_id || ''}
+                                        options={tiposPagoDisponibles}
+                                        onChange={(value) => setData('tipo_pago_id', value ? Number(value) : 0)}
+                                        required
+                                        error={errors.tipo_pago_id}
+                                        searchPlaceholder="Buscar tipo de pago..."
+                                        emptyText="No se encontraron tipos de pago"
+                                    />
+                                    {creditoNoPermitido ? (
+                                        <p className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+                                            <AlertTriangle className="h-3 w-3" /> Este cliente no tiene crédito habilitado. Elige otro tipo de pago.
+                                        </p>
+                                    ) : (
+                                        clienteSeleccionado?.puede_tener_credito && (
+                                            <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+                                                <CheckCircle2 className="h-3 w-3" /> Puede comprar a crédito
+                                            </p>
+                                        )
+                                    )}
+                                </div>
+                            )}
+
+                            {logistica_envios && (
+                                <div className="grid gap-1.5">
+                                    <span className="text-xs font-medium text-muted-foreground">Entrega</span>
+                                    {/* Retira en local / envío a domicilio */}
+                                    <div
+                                        role="radiogroup"
+                                        aria-label="Tipo de entrega"
+                                        className="inline-flex h-9 rounded-md border border-input p-0.5"
+                                    >
+                                        {[
+                                            { valor: false, etiqueta: 'Retira', icono: Store },
+                                            { valor: true, etiqueta: 'Envío', icono: Truck },
+                                        ].map((op) => {
+                                            const activo = Boolean(data.requiere_envio) === op.valor;
+                                            const Icono = op.icono;
+                                            return (
+                                                <button
+                                                    key={op.etiqueta}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={activo}
+                                                    onClick={() => {
+                                                        setData('requiere_envio', op.valor);
+                                                        if (!op.valor) setData('direccion_cliente_id', null);
+                                                    }}
+                                                    className={cn(
+                                                        'inline-flex items-center gap-1.5 rounded px-3 text-sm transition-colors',
+                                                        activo
+                                                            ? 'bg-primary text-primary-foreground'
+                                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                                                    )}
+                                                >
+                                                    <Icono className="h-3.5 w-3.5" /> {op.etiqueta}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        {/* Acciones de la página (antes en el encabezado) */}
+                        <div className="flex shrink-0 items-center gap-1.5 pt-1">
                             {cargandoCaja && (
                                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Verificando caja…
@@ -1913,122 +2033,7 @@ export default function VentaForm() {
                                     <ArrowLeft className="h-3.5 w-3.5" /> Ventas
                                 </Link>
                             </Button>
-                        </>
-                    }
-                />
-
-                {/* Aviso: caja sin abrir */}
-                {shouldShowBanner && <AlertSinCaja onAbrir={() => router.visit('/cajas')} onVerCajas={() => router.visit('/cajas')} />}
-
-                {/* Campos ocultos: número (lo genera el backend) y moneda (BOB) */}
-                <input type="hidden" value={data.numero} onChange={(e) => setData('numero', e.target.value)} />
-                <input type="hidden" value={data.moneda_id} onChange={(e) => setData('moneda_id', Number(e.target.value))} />
-
-                {/* Cliente, tipo de pago y entrega */}
-                <BentoCard title="Cliente" icon={User} accent="blue" bodyClassName="p-3">
-                    <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_auto]">
-                        <div className="min-w-0">
-                            <InputSearch
-                                id="cliente_search"
-                                label="Cliente"
-                                value={clienteValue}
-                                displayValue={clienteDisplay}
-                                onSearch={searchClientes}
-                                onChange={(value, option) => {
-                                    setData('cliente_id', value || 0);
-                                    setClienteValue(value);
-                                    setClienteDisplay(option ? option.label : '');
-                                }}
-                                placeholder="Buscar cliente por nombre, NIT/CI o teléfono..."
-                                emptyText="No se encontraron clientes"
-                                error={errors.cliente_id}
-                                required={true}
-                                allowScanner={false}
-                                showCreateButton={true}
-                                buscarAlEnfocar={true}
-                                onCreateClick={handleCreateCliente}
-                                createButtonText="Crear Cliente"
-                                showCreateIconButton={true}
-                                createIconButtonTitle="Crear nuevo cliente"
-                                className="w-full"
-                            />
-                            {selectedCliente && (selectedCliente.telefono || selectedCliente.nit || selectedCliente.email) && (
-                                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                                    {selectedCliente.telefono && (
-                                        <span className="flex items-center gap-1">
-                                            <Phone className="h-3 w-3" /> {selectedCliente.telefono}
-                                        </span>
-                                    )}
-                                    {selectedCliente.nit && <span className="font-mono">NIT {selectedCliente.nit}</span>}
-                                    {selectedCliente.email && (
-                                        <span className="flex min-w-0 items-center gap-1 truncate">
-                                            <Mail className="h-3 w-3 shrink-0" /> {selectedCliente.email}
-                                        </span>
-                                    )}
-                                </p>
-                            )}
                         </div>
-
-                        {clienteSeleccionado && (
-                            <div className="min-w-0">
-                                <SearchSelect
-                                    label="Tipo de pago"
-                                    placeholder="Seleccionar tipo de pago"
-                                    value={data.tipo_pago_id || ''}
-                                    options={tiposPagoDisponibles}
-                                    onChange={(value) => setData('tipo_pago_id', value ? Number(value) : 0)}
-                                    required
-                                    error={errors.tipo_pago_id}
-                                    searchPlaceholder="Buscar tipo de pago..."
-                                    emptyText="No se encontraron tipos de pago"
-                                />
-                                {creditoNoPermitido ? (
-                                    <p className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                                        <AlertTriangle className="h-3 w-3" /> Este cliente no tiene crédito habilitado. Elige otro tipo de pago.
-                                    </p>
-                                ) : (
-                                    clienteSeleccionado?.puede_tener_credito && (
-                                        <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
-                                            <CheckCircle2 className="h-3 w-3" /> Puede comprar a crédito
-                                        </p>
-                                    )
-                                )}
-                            </div>
-                        )}
-
-                        {logistica_envios && (
-                            <div className="grid gap-1.5">
-                                <span className="text-xs font-medium text-muted-foreground">Entrega</span>
-                                {/* Retira en local / envío a domicilio */}
-                                <div role="radiogroup" aria-label="Tipo de entrega" className="inline-flex h-9 rounded-md border border-input p-0.5">
-                                    {[
-                                        { valor: false, etiqueta: 'Retira', icono: Store },
-                                        { valor: true, etiqueta: 'Envío', icono: Truck },
-                                    ].map((op) => {
-                                        const activo = Boolean(data.requiere_envio) === op.valor;
-                                        const Icono = op.icono;
-                                        return (
-                                            <button
-                                                key={op.etiqueta}
-                                                type="button"
-                                                role="radio"
-                                                aria-checked={activo}
-                                                onClick={() => {
-                                                    setData('requiere_envio', op.valor);
-                                                    if (!op.valor) setData('direccion_cliente_id', null);
-                                                }}
-                                                className={cn(
-                                                    'inline-flex items-center gap-1.5 rounded px-3 text-sm transition-colors',
-                                                    activo ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                                                )}
-                                            >
-                                                <Icono className="h-3.5 w-3.5" /> {op.etiqueta}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </BentoCard>
 
@@ -2055,7 +2060,12 @@ export default function VentaForm() {
                                                 activo ? 'border-orange-500/50 bg-orange-500/10' : 'border-input hover:bg-accent',
                                             )}
                                         >
-                                            <Icono className={cn('h-4 w-4 shrink-0', activo ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')} />
+                                            <Icono
+                                                className={cn(
+                                                    'h-4 w-4 shrink-0',
+                                                    activo ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground',
+                                                )}
+                                            />
                                             <span className="min-w-0">
                                                 <span className="block text-sm font-medium">{op.titulo}</span>
                                                 <span className="block text-xs text-muted-foreground">{op.ayuda}</span>
@@ -2091,7 +2101,10 @@ export default function VentaForm() {
                                 </Field>
                                 <div className="grid gap-1.5">
                                     <span className="text-xs font-medium text-muted-foreground">Asignar a entrega (opcional)</span>
-                                    <EntregaSearchSelector value={data.entrega_id} onValueChange={(value) => setData('entrega_id', value ? Number(value) : null)} />
+                                    <EntregaSearchSelector
+                                        value={data.entrega_id}
+                                        onValueChange={(value) => setData('entrega_id', value ? Number(value) : null)}
+                                    />
                                 </div>
                             </div>
 
@@ -2119,7 +2132,12 @@ export default function VentaForm() {
                                                         activa ? 'border-orange-500/50 bg-orange-500/10' : 'border-input hover:bg-accent',
                                                     )}
                                                 >
-                                                    <MapPin className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', activa ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')} />
+                                                    <MapPin
+                                                        className={cn(
+                                                            'mt-0.5 h-3.5 w-3.5 shrink-0',
+                                                            activa ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground',
+                                                        )}
+                                                    />
                                                     <span className="min-w-0 flex-1">
                                                         <span className="flex items-center justify-between gap-2">
                                                             <span className="truncate text-sm font-medium">{dir.observaciones || dir.direccion}</span>
@@ -2129,7 +2147,9 @@ export default function VentaForm() {
                                                                 </span>
                                                             )}
                                                         </span>
-                                                        {localidad && <span className="block truncate text-xs text-muted-foreground">{localidad}</span>}
+                                                        {localidad && (
+                                                            <span className="block truncate text-xs text-muted-foreground">{localidad}</span>
+                                                        )}
                                                     </span>
                                                     {activa && <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600 dark:text-orange-400" />}
                                                 </button>
@@ -2147,13 +2167,7 @@ export default function VentaForm() {
                 )}
 
                 {/* Productos */}
-                <BentoCard
-                    title="Productos"
-                    icon={ShoppingCart}
-                    accent="violet"
-                    aside={detallesWithProducts.length > 0 ? <CountPill>{detallesWithProducts.length}</CountPill> : undefined}
-                    bodyClassName="p-2"
-                >
+                <BentoCard accent="violet" bodyClassName="p-2">
                     <ProductosTable
                         productos={productosSeguro}
                         detalles={detallesWithProducts}
@@ -2190,12 +2204,55 @@ export default function VentaForm() {
                     />
                 </BentoCard>
 
-                {/* Cobro */}
-                {detallesWithProducts.length > 0 && (
-                    <BentoCard title="Cobro" icon={Wallet} accent="emerald" bodyClassName="p-3">
-                        <div className="grid gap-4 lg:grid-cols-3">
-                            <div className="grid content-start gap-3 sm:grid-cols-3 lg:col-span-2">
-                                <Field label="Descuento general" htmlFor="descuento_general">
+                {/* Barra de abajo (fija al hacer scroll): resumen, cobro y guardar */}
+                <div className="sticky bottom-3 z-30 mt-auto">
+                    <div className="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-lg border border-t-2 border-t-emerald-500 bg-card/95 px-3 py-2 shadow-lg backdrop-blur">
+                        {/* Resumen */}
+                        <div className="min-w-0 flex-1 basis-48 self-center text-xs">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                <span>
+                                    <span className="font-mono font-semibold tabular-nums">{detallesWithProducts.length}</span> producto(s)
+                                </span>
+                                <span>
+                                    <span className="font-mono font-semibold tabular-nums">{unidades.toLocaleString('es-BO')}</span> unidades
+                                </span>
+                            </div>
+                            <div className="mt-0.5 truncate text-muted-foreground">
+                                {[
+                                    clienteDisplay || 'Sin cliente',
+                                    tipoPagoSeleccionado?.nombre,
+                                    logistica_envios ? (data.requiere_envio ? 'Envío' : 'Retira en local') : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </div>
+                            {/* Atajos de teclado */}
+                            <div className="mt-1 hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground lg:flex">
+                                <span>
+                                    <Tecla>F2</Tecla> Productos
+                                </span>
+                                <span>
+                                    <Tecla>F3</Tecla> Cliente
+                                </span>
+                                <span>
+                                    <Tecla>F4</Tecla> Cobro
+                                </span>
+                                <span>
+                                    <Tecla>↑</Tecla> Última cantidad
+                                </span>
+                                <span>
+                                    <Tecla>Ctrl+Supr</Tecla> Quitar línea
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Cobro: el tipo de pago se ajusta solo según los montos; si el cliente entrega más, se muestra el cambio */}
+                        {detallesWithProducts.length > 0 && (
+                            <div
+                                className="flex items-end gap-2"
+                                title="El tipo de pago se ajusta solo según los montos. Si el cliente entrega más, se muestra el cambio."
+                            >
+                                <Field label="Descuento" htmlFor="descuento_general" className="w-28">
                                     <input
                                         id="descuento_general"
                                         type="number"
@@ -2214,7 +2271,7 @@ export default function VentaForm() {
                                         placeholder="0.00"
                                     />
                                 </Field>
-                                <Field label="Efectivo" htmlFor="monto_efectivo">
+                                <Field label="Efectivo" htmlFor="monto_efectivo" className="w-28">
                                     <input
                                         id="monto_efectivo"
                                         type="number"
@@ -2230,7 +2287,7 @@ export default function VentaForm() {
                                         placeholder="0.00"
                                     />
                                 </Field>
-                                <Field label="Transferencia / QR" htmlFor="monto_transferencia">
+                                <Field label="Transf. / QR" htmlFor="monto_transferencia" className="w-28">
                                     <input
                                         id="monto_transferencia"
                                         type="number"
@@ -2246,94 +2303,72 @@ export default function VentaForm() {
                                         placeholder="0.00"
                                     />
                                 </Field>
-                                <p className="text-[11px] text-muted-foreground sm:col-span-3">
-                                    El tipo de pago se ajusta solo según los montos. Si el cliente entrega más, se muestra el cambio.
-                                </p>
                             </div>
+                        )}
 
-                            <dl className="h-fit divide-y overflow-hidden rounded-md border text-sm">
-                                {data.descuento > 0 && (
-                                    <>
-                                        <div className="flex items-center justify-between px-3 py-1.5">
-                                            <dt className="text-xs text-muted-foreground">Subtotal</dt>
-                                            <dd className="font-mono tabular-nums">{formatCurrencyMinimalDecimals(data.subtotal)}</dd>
-                                        </div>
-                                        <div className="flex items-center justify-between px-3 py-1.5">
-                                            <dt className="text-xs text-muted-foreground">Descuento</dt>
-                                            <dd className="font-mono text-red-600 tabular-nums dark:text-red-400">− {formatCurrencyMinimalDecimals(data.descuento)}</dd>
-                                        </div>
-                                    </>
+                        {/* Total y cambio / falta */}
+                        <div className="min-w-[8.5rem] text-right">
+                            <div className="text-[11px] text-muted-foreground">
+                                {data.descuento > 0 ? (
+                                    <span title="Subtotal − descuento">
+                                        {formatCurrencyMinimalDecimals(data.subtotal)}{' '}
+                                        <span className="text-red-600 dark:text-red-400">− {formatCurrencyMinimalDecimals(data.descuento)}</span>
+                                    </span>
+                                ) : (
+                                    'Total a pagar'
                                 )}
-                                <div className="flex items-center justify-between bg-emerald-500/10 px-3 py-2">
-                                    <dt className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Total a pagar</dt>
-                                    <dd className="font-mono text-lg font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
-                                        {formatCurrencyMinimalDecimals(data.total)}
-                                    </dd>
+                            </div>
+                            <div className="font-mono text-xl leading-6 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                                {formatCurrencyMinimalDecimals(data.total)}
+                            </div>
+                            {montoPagado > 0 && (
+                                <div
+                                    className={cn(
+                                        'flex items-center justify-end gap-1 text-xs font-semibold',
+                                        faltaPago
+                                            ? 'text-red-700 dark:text-red-400'
+                                            : pagoExacto
+                                              ? 'text-emerald-700 dark:text-emerald-400'
+                                              : 'text-blue-700 dark:text-blue-400',
+                                    )}
+                                    title={`Recibido: ${formatCurrencyMinimalDecimals(montoPagado)}`}
+                                >
+                                    {faltaPago ? (
+                                        <AlertTriangle className="h-3 w-3" />
+                                    ) : pagoExacto ? (
+                                        <CheckCircle2 className="h-3 w-3" />
+                                    ) : (
+                                        <Banknote className="h-3 w-3" />
+                                    )}
+                                    {faltaPago ? 'Falta' : pagoExacto ? 'Pago exacto' : 'Cambio'}
+                                    {!pagoExacto && (
+                                        <span className="font-mono tabular-nums">{formatCurrencyMinimalDecimals(Math.abs(diferenciaPago))}</span>
+                                    )}
                                 </div>
-                                {montoPagado > 0 && (
-                                    <>
-                                        <div className="flex items-center justify-between px-3 py-1.5">
-                                            <dt className="text-xs text-muted-foreground">Recibido</dt>
-                                            <dd className="font-mono tabular-nums">{formatCurrencyMinimalDecimals(montoPagado)}</dd>
-                                        </div>
-                                        <div
-                                            className={cn(
-                                                'flex items-center justify-between px-3 py-2 font-semibold',
-                                                faltaPago
-                                                    ? 'bg-red-500/10 text-red-700 dark:text-red-400'
-                                                    : pagoExacto
-                                                      ? 'bg-emerald-500/5 text-emerald-700 dark:text-emerald-400'
-                                                      : 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-                                            )}
-                                        >
-                                            <dt className="flex items-center gap-1.5 text-xs">
-                                                {faltaPago ? <AlertTriangle className="h-3.5 w-3.5" /> : pagoExacto ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Banknote className="h-3.5 w-3.5" />}
-                                                {faltaPago ? 'Falta' : pagoExacto ? 'Pago exacto' : 'Cambio'}
-                                            </dt>
-                                            <dd className="font-mono text-base tabular-nums">
-                                                {formatCurrencyMinimalDecimals(pagoExacto ? 0 : Math.abs(diferenciaPago))}
-                                            </dd>
-                                        </div>
-                                    </>
-                                )}
-                            </dl>
+                            )}
                         </div>
-                    </BentoCard>
-                )}
 
-                {/* Barra fija: resumen y guardar */}
-                <div className="fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(56rem,calc(100%-1.5rem))]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/95 px-4 py-2.5 shadow-lg backdrop-blur">
-                        <div className="min-w-0 text-xs">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                                <span>
-                                    <span className="font-mono font-semibold tabular-nums">{detallesWithProducts.length}</span> producto(s)
-                                </span>
-                                <span>
-                                    <span className="font-mono font-semibold tabular-nums">{unidades.toLocaleString('es-BO')}</span> unidades
-                                </span>
-                                <span className="font-mono text-sm font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
-                                    {formatCurrencyMinimalDecimals(data.total)}
-                                </span>
-                            </div>
-                            <div className="mt-0.5 truncate text-muted-foreground">
-                                {[clienteDisplay || 'Sin cliente', tipoPagoSeleccionado?.nombre, logistica_envios ? (data.requiere_envio ? 'Envío' : 'Retira en local') : null]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-2">
+                        {/* Acciones */}
+                        <div className="flex items-center gap-2 self-center">
                             {!stockValido && !isCreditoPayment && detallesWithProducts.length > 0 && (
                                 <span className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
                                     <AlertTriangle className="h-3.5 w-3.5" /> Stock insuficiente
                                 </span>
                             )}
-                            <Button asChild variant="ghost" size="sm" className="h-8">
+                            <Button asChild variant="ghost" size="sm" className="h-9">
                                 <Link href="/ventas">Cancelar</Link>
                             </Button>
-                            <Button type="submit" size="sm" className="h-8 gap-1.5" disabled={botonDeshabilitado}>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                className="h-9 gap-1.5"
+                                disabled={botonDeshabilitado}
+                                data-atajo="guardar"
+                                title="Guardar (F9)"
+                            >
                                 {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                                 {isSubmitting ? 'Guardando…' : isEditing ? 'Actualizar venta' : 'Crear venta'}
+                                <Tecla className="border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground">F9</Tecla>
                             </Button>
                         </div>
                     </div>
@@ -2341,7 +2376,12 @@ export default function VentaForm() {
             </form>
 
             {/* Modal de QR de cobro (ayuda visual, no confirma el pago solo) */}
-            <QrCobroModal isOpen={showQrCobroModal} onClose={() => setShowQrCobroModal(false)} monto={Number(montoTransferencia) || data.total} monedaId={Number(data.moneda_id)} />
+            <QrCobroModal
+                isOpen={showQrCobroModal}
+                onClose={() => setShowQrCobroModal(false)}
+                monto={Number(montoTransferencia) || data.total}
+                monedaId={Number(data.moneda_id)}
+            />
 
             {/* Modal para crear cliente */}
             <ModalCrearCliente

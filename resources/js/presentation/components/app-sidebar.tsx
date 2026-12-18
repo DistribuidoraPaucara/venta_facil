@@ -105,6 +105,34 @@ const useSidebarModules = () => {
 
 const footerNavItems: NavItem[] = [];
 
+const SKELETON_TINTS = ['bg-blue-500/15', 'bg-emerald-500/15', 'bg-violet-500/15', 'bg-orange-500/15', 'bg-cyan-500/15', 'bg-rose-500/15', 'bg-amber-500/15', 'bg-indigo-500/15'];
+
+/** Cabecera: tarjeta compacta con el logo de la empresa y una franja de color de marca. */
+function SidebarBrand({ href }: { href: string }) {
+    return (
+        <SidebarHeader className="pb-0">
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        size="lg"
+                        asChild
+                        className={cn(
+                            'relative overflow-hidden rounded-lg border border-sidebar-foreground/10 bg-sidebar px-2 shadow-xs',
+                            'transition-colors duration-150 hover:border-sidebar-foreground/20 hover:bg-sidebar-foreground/5',
+                            'after:absolute after:inset-x-0 after:top-0 after:h-0.5 after:bg-gradient-to-r after:from-blue-500 after:via-violet-500 after:to-emerald-500',
+                            'group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:after:hidden',
+                        )}
+                    >
+                        <Link href={href} prefetch>
+                            <AppLogo />
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        </SidebarHeader>
+    );
+}
+
 export function AppSidebar() {
     const { modules, loading, error } = useSidebarModules();
     const dashboardRoute = useDashboardRoute();
@@ -113,32 +141,15 @@ export function AppSidebar() {
     if (loading) {
         return (
             <Sidebar collapsible="icon" variant="inset">
-                <SidebarHeader className="border-b border-sidebar-foreground/10 dark:border-sidebar-foreground/10">
-                    <SidebarMenu>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton
-                                size="lg"
-                                asChild
-                                className={cn(
-                                    "group relative flex items-center justify-center w-full p-1 rounded-lg",
-                                    "transition-all duration-200 ease-out",
-                                    "hover:bg-sidebar-accent/50 dark:hover:bg-sidebar-accent/40",
-                                    "border border-sidebar-foreground/10 dark:border-sidebar-foreground/10",
-                                    "hover:border-sidebar-accent/30 dark:hover:border-sidebar-accent/30"
-                                )}
-                            >
-                                <Link href={dashboardRoute} prefetch>
-                                    <AppLogo />
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    </SidebarMenu>
-                </SidebarHeader>
+                <SidebarBrand href={dashboardRoute} />
 
                 <SidebarContent>
-                    <div className="space-y-2 p-2">
-                        {[...Array(8)].map((_, i) => (
-                            <div key={i} className="h-7 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                    <div className="space-y-1.5 p-3">
+                        {SKELETON_TINTS.map((tint, i) => (
+                            <div key={i} className="flex h-8 items-center gap-2.5 px-1.5">
+                                <div className={cn('h-6 w-6 flex-shrink-0 animate-pulse rounded-md', tint)} />
+                                <div className="h-2.5 flex-1 animate-pulse rounded bg-sidebar-foreground/10" style={{ width: `${55 + ((i * 17) % 35)}%` }} />
+                            </div>
                         ))}
                     </div>
                 </SidebarContent>
@@ -153,33 +164,15 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader className="border-b border-sidebar-foreground/10 dark:border-sidebar-foreground/10">
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            size="lg"
-                            asChild
-                            className={cn(
-                                "group relative flex items-center justify-center w-full px-2 py-1.5 rounded-md",
-                                "transition-all duration-200 ease-out",
-                                "hover:bg-sidebar-accent/50 dark:hover:bg-sidebar-accent/40",
-                                "border border-sidebar-foreground/10 dark:border-sidebar-foreground/10",
-                                "hover:border-sidebar-accent/30 dark:hover:border-sidebar-accent/30"
-                            )}
-                        >
-                            <Link href={dashboardRoute} prefetch>
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarHeader>
+            <SidebarBrand href={dashboardRoute} />
 
             <SidebarContent>
                 {error ? (
-                    <div className="p-4 text-sm text-red-600 dark:text-red-400">
-                        <p>Error al cargar módulos:</p>
-                        <p className="text-xs">{error}</p>
+                    <div className="m-3 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-700 dark:text-red-400 group-data-[collapsible=icon]:hidden">
+                        <p className="flex items-center gap-1.5 font-semibold">
+                            <LucideIcons.TriangleAlert className="h-3.5 w-3.5" /> Error al cargar módulos
+                        </p>
+                        <p className="mt-1 text-[11px] opacity-80">{error}</p>
                     </div>
                 ) : (
                     <NavMain items={modules} />

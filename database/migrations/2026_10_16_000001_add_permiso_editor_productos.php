@@ -25,8 +25,11 @@ return new class extends Migration
     {
         $permiso = Permission::firstOrCreate(['name' => self::PERMISO, 'guard_name' => 'web']);
 
+        // Se revisan los permisos ya cargados del rol: hasPermissionTo() lanza una excepción si el permiso
+        // aún no existe (base nueva, donde los permisos los crean los seeders después de migrar)
         Role::with('permissions:id,name')->get()
-            ->filter(fn($rol) => $rol->hasPermissionTo('inventario.ajuste.form') && $rol->hasPermissionTo('productos.edit'))
+            ->filter(fn($rol) => $rol->permissions->pluck('name')->contains('inventario.ajuste.form')
+                && $rol->permissions->pluck('name')->contains('productos.edit'))
             ->each(fn($rol) => $rol->givePermissionTo($permiso));
 
         DB::table('modulos_sidebar')

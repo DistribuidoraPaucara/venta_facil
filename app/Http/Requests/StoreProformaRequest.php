@@ -53,6 +53,13 @@ class StoreProformaRequest extends FormRequest
             // Política de pago
             'politica_pago' => ['sometimes', 'string', 'in:CONTRA_ENTREGA,ANTICIPADO_100,MEDIO_MEDIO,CREDITO'],
 
+            // Envío
+            'requiere_envio' => ['sometimes', 'boolean'],
+            'tipo_entrega' => ['nullable', 'in:DELIVERY,PICKUP'],
+            'fecha_entrega_solicitada' => ['nullable', 'date'],
+            'direccion_entrega_solicitada_id' => ['nullable', 'integer', 'exists:direcciones_cliente,id'],
+            'preventista_id' => ['nullable', 'integer', 'exists:users,id'],
+
             // Opcionales
             'observaciones' => ['nullable', 'string', 'max:1000'],
             'canal' => ['nullable', 'string', 'in:PRESENCIAL,ONLINE,TELEFONO'],

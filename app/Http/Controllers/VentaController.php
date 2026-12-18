@@ -907,7 +907,7 @@ class VentaController extends Controller
                     'tipo_pago'      => $venta->tipoPago?->nombre ?? 'Contado',
                 ];
 
-                // La app no imprime: el PDF se descargará desde el listado de ventas
+                // La app imprime por su cuenta: pide el ticket (ticketEscpos) y lo envía a la impresora de la tienda
                 if (! $request->routeIs('api.app.ventas.store')) {
                     $this->printerService->printTicket($datosTicket);
                 }
@@ -2054,6 +2054,19 @@ class VentaController extends Controller
     }
 
     /**
+     * Ticket de 80 mm en ESC/POS para la app móvil: la app lo envía directo a la impresora de red de la tienda.
+     */
+    public function ticketEscpos(int $id, \App\Services\TicketEscposService $ticket): \Illuminate\Http\Response
+    {
+        $bytes = $ticket->venta(Venta::findOrFail($id), auth()->user()?->name);
+
+        return response($bytes, 200, [
+            'Content-Type'  => 'application/octet-stream',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /**
      * Imprimir venta en formato especificado
      *
      * @param Venta $venta
@@ -2117,6 +2130,37 @@ class VentaController extends Controller
                 : $this->impresionService->imprimirVenta($venta, $formato, $tipoReporte);
             // Solo incrusta los caracteres usados de las fuentes (DejaVu): PDF mucho más liviano
             $pdf->setOption('enable_font_subsetting', true);
+
+            // accion=html: el mismo ticket como página HTML, para imprimirlo desde el navegador (iframe oculto +
+            // print()). Un PDF en un iframe oculto no se imprime bien en Chrome; el HTML sí, y con Chrome abierto
+            // con --kiosk-printing va directo a la impresora predeterminada del equipo, sin diálogo.
+            // Es exactamente el HTML que dompdf recibió de la plantilla (sin renderizar el PDF).
+            if ($accion === 'html') {
+                $html = $pdf->getDomPDF()->getDom()->saveHTML();
+                // Ancho fluido: el ticket ocupa el 100% de la hoja que da el driver, sea cual sea (con un ancho fijo en
+                // mm la ZKP8008 cortaba el lado derecho). Margen extra a la derecha por el área no imprimible.
+                // Texto en negro puro: en "Print as image" la térmica convierte los grises en puntos casi ilegibles.
+                // La meta marca la página como ticket: el navegador solo imprime si la encuentra (no una página de error)
+                $estiloImpresion = '<meta name="ticket-impresion" content="venta">'
+                    . '<style>'
+                    . '@page{margin:0}'
+                    . 'html,body{width:auto !important;max-width:none !important;min-width:0 !important;margin:0 !important}'
+                    . 'body{padding:0 4mm 0 1mm !important}'
+                    . '*{color:#000 !important}'
+                    // Letra más grande y gruesa: la fina de 6-7 pt salía tenue en la térmica ("Print as image" + escala)
+                    . 'body{font-family:Arial,Helvetica,sans-serif !important;font-size:8.5pt !important;font-weight:600 !important;line-height:1.25 !important}'
+                    . '.small,.son,.pie,.caja,.empresa .info,.items .th td,.items .combo td{font-size:7.5pt !important}'
+                    . '.titulo td{font-size:10pt !important}.totales .total td{font-size:11pt !important}.empresa .nombre{font-size:11pt !important}'
+                    . 'img{max-width:100% !important;height:auto}'
+                    . '</style>';
+                $html = stripos($html, '</head>') !== false
+                    ? str_ireplace('</head>', $estiloImpresion . '</head>', $html)
+                    : $estiloImpresion . $html;
+
+                return response($html, 200)
+                    ->header('Content-Type', 'text/html; charset=UTF-8')
+                    ->header('Cache-Control', 'no-store');
+            }
 
             $nombreArchivo = "venta_{$venta->numero}_{$formato}.pdf";
 

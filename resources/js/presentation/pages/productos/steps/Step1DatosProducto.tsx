@@ -651,14 +651,15 @@ function Step1DatosProducto({
                     )}
 
                     {/* 📦 NUEVA SECCIÓN: Producto Combo (controlado por empresa) */}
-                    {permite_productos_combo && (
+                    {/* Visible también si el producto ya es combo, aunque la empresa haya apagado la opción */}
+                    {(permite_productos_combo || !!data.es_combo) && (
                         <FeatureToggle
                             id="es_combo"
                             checked={!!data.es_combo}
                             onCheckedChange={(v) => setData('es_combo', !!v)}
                             icon="📦"
                             title="Producto Combo"
-                            description="Marca este producto si es un combo que contiene múltiples productos."
+                            description="Marca este producto si es un combo; sus productos se editan en la pestaña Combo."
                             hint="Ejemplo: Combo promocional, paquete, kit"
                             colorScheme="pink"
                         />

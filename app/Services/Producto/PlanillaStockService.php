@@ -10,6 +10,7 @@ use App\Models\StockProducto;
 use App\Services\Producto\Concerns\LeePlanilla;
 use App\Services\Stock\MovimientoStockService;
 use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -25,6 +26,9 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * - Fila sin ID  → lote nuevo: se crea en 0 y se registra una entrada por la cantidad indicada.
  * - "Stock nuevo" vacío = no se toca ese lote. Nunca se eliminan lotes desde la planilla.
  * - No se permite bajar el stock de un lote con reservas (el ajuste de salida consumiría reservas).
+ * - Modo "por nombre" (planilla sin ID ni SKU, para migrar a otra base): no hay columnas ID ni SKU, el producto
+ *   se indica por su nombre y TODAS las filas son lotes nuevos. Al descargar, "Stock nuevo" viene con la
+ *   cantidad actual para que la carga recree el stock.
  */
 class PlanillaStockService
 {
@@ -50,6 +54,8 @@ class PlanillaStockService
 
     private Empresa $empresa;
 
+    private bool $porNombre = false;
+
     public function __construct(private MovimientoStockService $movimientos)
     {
     }
@@ -59,6 +65,27 @@ class PlanillaStockService
         $this->empresa = $empresa;
 
         return $this;
+    }
+
+    public function porNombre(bool $porNombre): static
+    {
+        $this->porNombre = $porNombre;
+
+        return $this;
+    }
+
+    /** Columnas de la hoja según el modo. */
+    public function columnas(): array
+    {
+        if (! $this->porNombre) {
+            return self::COLUMNAS;
+        }
+
+        $columnas = self::COLUMNAS;
+        unset($columnas['id'], $columnas['sku']);
+        $columnas['producto'] = 'Producto';
+
+        return $columnas;
     }
 
     // ─────────────────────────────── Descarga ───────────────────────────────
@@ -81,39 +108,56 @@ class PlanillaStockService
         $hojaAlm->getColumnDimension('A')->setWidth(40);
 
         // Hoja de stock
+        $columnas = $this->columnas();
+        $claves   = array_keys($columnas);
+        $letra    = fn(string $clave) => Coordinate::stringFromColumnIndex(array_search($clave, $claves, true) + 1);
+        $ultimaCol = $letra('stock_nuevo');
+
         $hoja = $libro->createSheet(1);
         $hoja->setTitle(self::HOJA);
-        $hoja->fromArray(array_values(self::COLUMNAS), null, 'A1');
-        $this->estiloEncabezado($hoja, 'I');
+        $hoja->fromArray(array_values($columnas), null, 'A1');
+        $this->estiloEncabezado($hoja, $ultimaCol);
         // Encabezado de "Stock nuevo" en verde: es la única columna que se edita normalmente
-        $hoja->getStyle('I1')->getFill()->getStartColor()->setRGB('059669');
+        $hoja->getStyle("{$ultimaCol}1")->getFill()->getStartColor()->setRGB('059669');
 
         $lotes = $this->lotesExportacion($incluirInactivos);
         foreach ($lotes as $i => $l) {
             $r = $i + 2;
-            $hoja->setCellValue("A{$r}", $l->id);
-            $hoja->setCellValueExplicit("B{$r}", (string) $l->producto?->sku, DataType::TYPE_STRING);
-            $hoja->setCellValue("C{$r}", $l->producto?->nombre);
-            $hoja->setCellValue("D{$r}", $l->almacen?->nombre);
+            if (! $this->porNombre) {
+                $hoja->setCellValue($letra('id') . $r, $l->id);
+                $hoja->setCellValueExplicit($letra('sku') . $r, (string) $l->producto?->sku, DataType::TYPE_STRING);
+            }
+            $hoja->setCellValue($letra('producto') . $r, $l->producto?->nombre);
+            $hoja->setCellValue($letra('almacen') . $r, $l->almacen?->nombre);
             if ($l->lote !== null) {
-                $hoja->setCellValueExplicit("E{$r}", (string) $l->lote, DataType::TYPE_STRING);
+                $hoja->setCellValueExplicit($letra('lote') . $r, (string) $l->lote, DataType::TYPE_STRING);
             }
             if ($l->fecha_vencimiento) {
-                $hoja->setCellValue("F{$r}", ExcelDate::PHPToExcel($l->fecha_vencimiento));
+                $hoja->setCellValue($letra('fecha_vencimiento') . $r, ExcelDate::PHPToExcel($l->fecha_vencimiento));
             }
-            $hoja->setCellValue("G{$r}", (float) $l->cantidad);
-            $hoja->setCellValue("H{$r}", (float) $l->cantidad_reservada);
+            $hoja->setCellValue($letra('stock_actual') . $r, (float) $l->cantidad);
+            $hoja->setCellValue($letra('reservado') . $r, (float) $l->cantidad_reservada);
+            if ($this->porNombre) {
+                // Para migrar: la carga crea cada lote con esta cantidad
+                $hoja->setCellValue($letra('stock_nuevo') . $r, (float) $l->cantidad);
+            }
         }
 
         $ultimaFila = max(2, $lotes->count() + 1);
-        $hoja->getStyle("F2:F" . ($ultimaFila + 500))->getNumberFormat()->setFormatCode('yyyy-mm-dd');
-        foreach (['A', 'C', 'G', 'H'] as $col) {
+        $venc       = $letra('fecha_vencimiento');
+        $hoja->getStyle("{$venc}2:{$venc}" . ($ultimaFila + 500))->getNumberFormat()->setFormatCode('yyyy-mm-dd');
+        foreach (array_intersect(['id', 'producto', 'stock_actual', 'reservado'], $claves) as $clave) {
+            if ($clave === 'producto' && $this->porNombre) {
+                continue; // en modo por nombre el producto sí se importa
+            }
+            $col = $letra($clave);
             $hoja->getStyle("{$col}2:{$col}{$ultimaFila}")->getFont()->getColor()->setRGB('888888');
         }
 
         // Lista desplegable de almacenes (también para filas nuevas que se agreguen abajo)
         if ($almacenes->isNotEmpty()) {
-            $validacion = $hoja->getCell('D2')->getDataValidation();
+            $alm        = $letra('almacen');
+            $validacion = $hoja->getCell("{$alm}2")->getDataValidation();
             $validacion->setType(DataValidation::TYPE_LIST)
                 ->setAllowBlank(true)
                 ->setShowDropDown(true)
@@ -121,11 +165,13 @@ class PlanillaStockService
                 ->setErrorTitle('Almacén no válido')
                 ->setError('Elige un almacén de la lista (hoja "Almacenes").')
                 ->setFormula1("'" . self::HOJA_ALMACENES . "'!\$A\$2:\$A\$" . ($almacenes->count() + 1));
-            $validacion->setSqref('D2:D' . ($ultimaFila + 500));
+            $validacion->setSqref("{$alm}2:{$alm}" . ($ultimaFila + 500));
         }
 
-        foreach (['A' => 12, 'B' => 16, 'C' => 40, 'D' => 24, 'E' => 16, 'F' => 14, 'G' => 16, 'H' => 16, 'I' => 14] as $col => $ancho) {
-            $hoja->getColumnDimension($col)->setWidth($ancho);
+        $anchos = ['id' => 12, 'sku' => 16, 'producto' => 40, 'almacen' => 24, 'lote' => 16, 'fecha_vencimiento' => 14,
+                   'stock_actual' => 16, 'reservado' => 16, 'stock_nuevo' => 14];
+        foreach (array_intersect_key($anchos, $columnas) as $clave => $ancho) {
+            $hoja->getColumnDimension($letra($clave))->setWidth($ancho);
         }
         $hoja->freezePane('A2');
     }
@@ -148,10 +194,12 @@ class PlanillaStockService
      * @param Worksheet|null $hoja      Hoja "Stock" del archivo subido
      * @param Collection     $productos Productos de la empresa indexados por SKU (mayúsculas)
      * @param array          $skusACrear SKUs que la hoja Productos va a crear en esta misma carga
+     *                                    (en modo por nombre: claves de producto = nombre normalizado)
+     * @param array          $ambiguos   En modo por nombre: nombres que corresponden a varios productos
      *
      * @return array{filas: array, errores: array, resumen: array}
      */
-    public function validar(?Worksheet $hoja, Collection $productos, array $skusACrear): array
+    public function validar(?Worksheet $hoja, Collection $productos, array $skusACrear, array $ambiguos = []): array
     {
         if (! $hoja) {
             return $this->resultado([], [[
@@ -164,7 +212,10 @@ class PlanillaStockService
         }
 
         [$encabezados, $datos] = $this->leerHoja($hoja);
-        $mapa = $this->mapearEncabezados($encabezados, self::COLUMNAS, ['id' => 'id', 'almacen' => 'almacen']);
+        $mapa = $this->mapearEncabezados($encabezados, self::COLUMNAS, ['id' => 'id', 'almacen' => 'almacen', 'producto' => 'producto']);
+        if ($this->porNombre) {
+            unset($mapa['id'], $mapa['sku']); // se ignoran: todas las filas son lotes nuevos
+        }
 
         if (! isset($mapa['stock_nuevo'])) {
             return $this->resultado([], [[
@@ -189,6 +240,8 @@ class PlanillaStockService
         $errores = [];
         $filas   = [];
         $vistos  = [];
+        $almacenesNuevos = [];
+        $indicePorClave  = [];
 
         foreach ($datos as $i => $celdas) {
             $numFila = $i + 2;
@@ -201,8 +254,8 @@ class PlanillaStockService
 
             $e          = [];
             $id         = $this->texto($fila['id'] ?? null);
-            $sku        = $this->texto($fila['sku'] ?? null);
-            $sku        = $sku !== null ? strtoupper($sku) : null;
+            $sku        = $this->texto($fila[$this->porNombre ? 'producto' : 'sku'] ?? null);
+            $sku        = $sku !== null ? ($this->porNombre ? $this->normalizarNombre($sku) : strtoupper($sku)) : null;
             $stockNuevo = $this->numero($fila['stock_nuevo'], 'Stock nuevo', $e);
             $venc       = $this->fecha($fila['fecha_vencimiento'] ?? null, 'Vencimiento', $e);
             $loteTexto  = $this->texto($fila['lote'] ?? null);
@@ -261,15 +314,28 @@ class PlanillaStockService
                 // ── Lote nuevo ──
                 $producto = null;
                 if ($sku === null) {
-                    $e[] = 'Para un lote nuevo indica el SKU del producto.';
+                    $e[] = $this->porNombre ? 'Indica el producto.' : 'Para un lote nuevo indica el SKU del producto.';
+                } elseif ($this->porNombre && isset($ambiguos[$sku])) {
+                    $e[] = "Hay varios productos llamados \"{$nombreProd}\" en la empresa; no se puede saber a cuál se refiere.";
                 } elseif (! $productos->has($sku) && ! in_array($sku, $skusACrear, true)) {
-                    $e[] = "No existe un producto con SKU {$sku} en esta empresa (ni en la hoja Productos).";
+                    $e[] = $this->porNombre
+                        ? "No existe el producto \"{$nombreProd}\" en esta empresa (ni en la hoja Productos)."
+                        : "No existe un producto con SKU {$sku} en esta empresa (ni en la hoja Productos).";
                 } else {
                     $producto = $productos->get($sku);
                 }
 
                 $almacen = $almTexto !== null ? $this->buscarAlmacen($almacenes, $almTexto) : $almacenPorDefecto;
-                if (! $almacen) {
+                $almacenNuevo = null;
+                if (! $almacen && $this->porNombre && $almTexto !== null) {
+                    // Migración a otra base: el almacén se crea al importar
+                    if (mb_strlen($almTexto) > 255) {
+                        $e[] = 'El nombre del almacén no puede tener más de 255 caracteres.';
+                    } else {
+                        $almacenNuevo = $almTexto;
+                        $almacenesNuevos[$this->normalizar($almTexto)] = $almTexto;
+                    }
+                } elseif (! $almacen) {
                     $e[] = $almTexto !== null
                         ? "El almacén \"{$almTexto}\" no existe en esta empresa (revisa la hoja Almacenes)."
                         : 'Indica el almacén (la empresa tiene varios).';
@@ -280,14 +346,25 @@ class PlanillaStockService
                 }
 
                 if (! $e) {
-                    $clave = "nuevo:{$sku}|{$almacen->id}|" . $this->normalizar($loteTexto);
-                    if (isset($vistos[$clave])) {
+                    $almClave = $almacen ? $almacen->id : 'nuevo:' . $this->normalizar($almacenNuevo);
+                    $clave    = "nuevo:{$sku}|{$almClave}|" . $this->normalizar($loteTexto);
+                    // Migración: filas repetidas del mismo producto/almacén/lote (en el origen estaban en sectores
+                    // distintos, que la planilla no lleva) se suman en un solo lote
+                    if (isset($vistos[$clave]) && $this->porNombre) {
+                        if (isset($indicePorClave[$clave]) && $stockNuevo !== null) {
+                            $previa = &$filas[$indicePorClave[$clave]];
+                            $previa['stock_nuevo'] += $stockNuevo;
+                            $previa['delta'] += $stockNuevo;
+                            unset($previa);
+                            continue;
+                        }
+                    } elseif (isset($vistos[$clave])) {
                         $e[] = "Ese producto/almacén/lote ya aparece en la fila {$vistos[$clave]}.";
                     }
                     $vistos[$clave] = $numFila;
 
                     // ¿Ya existe ese lote (activo o eliminado)? Evita duplicar y chocar con el índice único
-                    if ($producto) {
+                    if ($producto && $almacen) {
                         $existente = StockProducto::withTrashed()
                             ->where('producto_id', $producto->id)
                             ->where('almacen_id', $almacen->id)
@@ -303,13 +380,18 @@ class PlanillaStockService
                 }
 
                 if (! $e && $stockNuevo > 0) {
+                    if (isset($clave)) {
+                        $indicePorClave[$clave] = count($filas);
+                    }
                     $filas[] = [
                         'fila'              => $numFila,
                         'accion'            => 'nuevo',
                         'stock_producto_id' => null,
-                        'sku'               => $sku,
+                        'clave'             => $sku,
+                        'sku'               => $this->porNombre ? null : $sku,
                         'producto'          => $nombreProd,
-                        'almacen_id'        => $almacen->id,
+                        'almacen_id'        => $almacen?->id,
+                        'almacen_nuevo'     => $almacenNuevo,
                         'lote'              => $loteTexto,
                         'stock_actual'      => 0,
                         'stock_nuevo'       => $stockNuevo,
@@ -320,11 +402,11 @@ class PlanillaStockService
             }
 
             foreach ($e as $msg) {
-                $errores[] = ['hoja' => self::HOJA, 'fila' => $numFila, 'sku' => $sku, 'nombre' => $nombreProd, 'mensaje' => $msg];
+                $errores[] = ['hoja' => self::HOJA, 'fila' => $numFila, 'sku' => $this->porNombre ? null : $sku, 'nombre' => $nombreProd, 'mensaje' => $msg];
             }
         }
 
-        return $this->resultado($filas, $errores);
+        return $this->resultado($filas, $errores) + ['almacenes_nuevos' => array_values($almacenesNuevos)];
     }
 
     // ─────────────────────────────── Importación ───────────────────────────────
@@ -336,11 +418,27 @@ class PlanillaStockService
      */
     public function aplicar(array $filas, Collection $productosPorSku, string $numeroDocumento, string $archivo): void
     {
+        // Almacenes que no existían (solo en modo por nombre)
+        $creados = [];
         foreach ($filas as $f) {
+            $nombre = $f['almacen_nuevo'] ?? null;
+            if ($nombre !== null && ! isset($creados[$this->normalizar($nombre)])) {
+                $creados[$this->normalizar($nombre)] = Almacen::create([
+                    'nombre'     => $nombre,
+                    'activo'     => true,
+                    'empresa_id' => $this->empresa->id,
+                ])->id;
+            }
+        }
+
+        foreach ($filas as $f) {
+            if (($f['almacen_nuevo'] ?? null) !== null) {
+                $f['almacen_id'] = $creados[$this->normalizar($f['almacen_nuevo'])];
+            }
             if ($f['accion'] === 'nuevo') {
-                $producto = $productosPorSku->get($f['sku']);
+                $producto = $productosPorSku->get($f['clave'] ?? $f['sku']);
                 if (! $producto) {
-                    throw new \RuntimeException("Fila {$f['fila']} (Stock): no se encontró el producto {$f['sku']}.");
+                    throw new \RuntimeException("Fila {$f['fila']} (Stock): no se encontró el producto {$f['producto']}.");
                 }
 
                 $lote = StockProducto::create([

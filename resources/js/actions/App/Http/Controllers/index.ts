@@ -69,6 +69,7 @@ import SectorController from './SectorController'
 import ConfiguracionGlobalController from './ConfiguracionGlobalController'
 import EmpresaController from './EmpresaController'
 import ProductoPlanillaController from './ProductoPlanillaController'
+import RolesPermisosPlanillaController from './RolesPermisosPlanillaController'
 import CodigoBarraController from './CodigoBarraController'
 import ReporteCodigosBarraController from './ReporteCodigosBarraController'
 import ReporteController from './ReporteController'
@@ -202,6 +203,7 @@ SectorController,
 ConfiguracionGlobalController,
 EmpresaController,
 ProductoPlanillaController,
+RolesPermisosPlanillaController,
 CodigoBarraController,
 ReporteCodigosBarraController,
 ReporteController,

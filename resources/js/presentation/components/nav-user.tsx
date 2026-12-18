@@ -22,15 +22,12 @@ export function NavUser() {
                             size="lg"
                             className={cn(
                                 // Base styles
-                                "group relative flex items-center justify-between w-full px-3 py-2.5 rounded-lg",
-                                "transition-all duration-200 ease-out",
-                                // Hover and active states
-                                "hover:bg-sidebar-accent/50 dark:hover:bg-sidebar-accent/40",
-                                "data-[state=open]:bg-sidebar-accent/20 dark:data-[state=open]:bg-sidebar-accent/15",
-                                // Border for visual definition
-                                "border border-sidebar-foreground/10 dark:border-sidebar-foreground/10",
-                                "hover:border-sidebar-accent/30 dark:hover:border-sidebar-accent/30",
-                                "data-[state=open]:border-sidebar-accent/30 dark:data-[state=open]:border-sidebar-accent/30"
+                                "group relative flex items-center justify-between w-full px-2 rounded-lg shadow-xs",
+                                "transition-colors duration-150 ease-out",
+                                "border border-sidebar-foreground/10 bg-sidebar",
+                                "hover:border-sidebar-foreground/20 hover:bg-sidebar-foreground/5",
+                                "data-[state=open]:border-violet-500/40 data-[state=open]:bg-violet-500/5",
+                                "group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none"
                             )}
                             tooltip={state === "collapsed" ? `Menú de ${auth.user.name}` : undefined}
                         >

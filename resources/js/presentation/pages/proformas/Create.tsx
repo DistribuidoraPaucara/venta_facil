@@ -1,19 +1,15 @@
 import { usePrecioRangoCarrito } from '@/application/hooks/use-precio-rango-carrito';
 import { useClienteSearch } from '@/infrastructure/hooks/use-api-search';
 import AppLayout from '@/layouts/app-layout';
+import { cn, formatCurrencyMinimalDecimals } from '@/lib/utils';
+import { BentoCard, Field } from '@/presentation/components/bento/bento-ui';
 import ProductosTable, { DetalleProducto } from '@/presentation/components/ProductosTable';
-import { LoadingOverlay } from '@/presentation/components/ui/LoadingOverlay';
 import { Button } from '@/presentation/components/ui/button';
-import { Card, CardContent } from '@/presentation/components/ui/card';
-import { Input } from '@/presentation/components/ui/input';
 import InputSearch from '@/presentation/components/ui/input-search';
-import { Label } from '@/presentation/components/ui/label';
+import { LoadingOverlay } from '@/presentation/components/ui/LoadingOverlay';
 import ModalCrearCliente from '@/presentation/components/ui/modal-crear-cliente';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/presentation/components/ui/select';
-import { Separator } from '@/presentation/components/ui/separator';
-import { Textarea } from '@/presentation/components/ui/textarea';
-import { Head } from '@inertiajs/react';
-import { Loader2 } from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import { Loader2, Mail, Phone, Save, Store, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -32,6 +28,11 @@ import type { Id } from '@/domain/entities/shared';
 
 // APPLICATION LAYER
 import { useBuscarProductos } from '@/application/hooks/use-buscar-productos';
+import { enfocarCampo, ID_BUSCADOR_PRODUCTOS, Tecla, useAtajosDocumento } from '@/presentation/hooks/use-atajos-documento';
+
+// Campo denso, a la altura del buscador de cliente (h-9)
+const inputDenso =
+    'h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm md:text-sm! shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
 
 // Tipos locales
 interface ProformaDetalleLocal {
@@ -80,6 +81,7 @@ interface ProformaData {
 
     // ✅ Entrega
     tipo_entrega?: 'DELIVERY' | 'PICKUP';
+    requiere_envio?: boolean;
     direccion_entrega_solicitada_id?: number | null;
     // ✅ NUEVO (2026-07-18): Dirección completa con coordenadas para mapa
     direccion_entrega_solicitada?: {
@@ -318,25 +320,23 @@ export default function ProformasCreate({
             return clienteSeleccionado.direcciones.filter((d: any) => d.activa !== false);
         }
         // ✅ FALLBACK: Usar direccionesCliente si vienen en las props (especialmente útil en modo edición)
-        if (direccionesCliente && Array.isArray(direccionesCliente)) {
+        if (Array.isArray(direccionesCliente) && (!clienteSeleccionado || clienteSeleccionado.id === proforma?.cliente_id)) {
             return direccionesCliente.filter((d: any) => d.activa !== false);
         }
         return [];
-    }, [clienteSeleccionado?.direcciones, direccionesCliente]);
-
-    const cargandoDirecciones = false; // No necesita cargar si vienen en el cliente
+    }, [clienteSeleccionado, direccionesCliente, proforma?.cliente_id]);
 
     const [direccionEntregaId, setDireccionEntregaId] = useState<number | null>(null);
 
     // ✅ NUEVO (2026-07-18): Estado para mostrar modal de ubicación/mapa
     const [mostrarMapaDireccion, setMostrarMapaDireccion] = useState(false);
 
-    // ✅ NUEVO: Auto-seleccionar dirección si solo hay una (sin bucle infinito)
+    // Sin dirección elegida, se propone la principal del cliente (o la única que tenga)
     useEffect(() => {
-        if (direccionesDisponibles.length === 1 && !direccionEntregaId) {
-            setDireccionEntregaId(direccionesDisponibles[0].id);
-        }
-    }, [direccionesDisponibles.length]);
+        const propuesta =
+            direccionesDisponibles.find((d: any) => d.es_principal) ?? (direccionesDisponibles.length === 1 ? direccionesDisponibles[0] : null);
+        if (propuesta) setDireccionEntregaId((actual) => actual ?? propuesta.id);
+    }, [direccionesDisponibles]);
 
     // ✅ NUEVO: Función para transformar detalles del backend al formato que ProductosTable espera
     const transformarDetalles = (detalles: any[]) => {
@@ -438,8 +438,8 @@ export default function ProformasCreate({
                 setDetalles(detallesTransformados);
             }
 
-            // ✅ Activar envío si hay fecha de entrega solicitada
-            if (proforma.fecha_entrega_solicitada) {
+            // Con envío: marcado como tal, o con fecha o dirección de entrega (proformas de la app)
+            if (proforma.requiere_envio || proforma.fecha_entrega_solicitada || proforma.direccion_entrega_solicitada_id) {
                 setRequiereEnvio(true);
                 // ✅ CORREGIDO (2026-04-05): Preseleccionar dirección de entrega
                 if (proforma.direccion_entrega_solicitada_id) {
@@ -477,23 +477,16 @@ export default function ProformasCreate({
     // Cálculo de precios por rango
     const {
         calcularCarritoDebounced,
-        getPrecioActualizado,
         carritoCalculado, // ✅ NUEVO (2026-02-17): Extraer datos calculados para ProductosTable
         loading: isCalculandoRangos,
         error: errorRangos,
     } = usePrecioRangoCarrito(400);
 
-    // Calcular totales
+    // El precio de la línea es el único que vale: es el que se ve en la tabla, el que suma el total y el que se guarda.
+    // Los precios por rango ya llegan a la línea desde ProductosTable (onDetallesActualizados).
+    const precioLinea = (d: ProformaDetalleLocal) => Number(d.precio_unitario) || 0;
     const calcularTotales = () => {
-        const subtotal = detalles.reduce((sum, d) => {
-            // ✅ CORREGIDO: Usar d.precio_unitario primero (que incluye cambios manuales inmediatos)
-            // Solo usar getPrecioActualizado si es mejor (descuento por volumen)
-            const precioActualizado = getPrecioActualizado(d.producto_id as number);
-            const precioUnitario = d.precio_unitario ?? 0;
-            // Usar el precio más bajo entre el manual y el calculado (si existe)
-            const precio = precioActualizado && precioActualizado < precioUnitario ? precioActualizado : precioUnitario;
-            return sum + d.cantidad * precio;
-        }, 0);
+        const subtotal = detalles.reduce((sum, d) => sum + d.cantidad * precioLinea(d), 0);
         return { subtotal, total: subtotal };
     };
 
@@ -609,10 +602,45 @@ export default function ProformasCreate({
         }
     };
 
-    const handleSeleccionarCliente = (cliente: Cliente) => {
-        setClienteValue(cliente.id);
-        setClienteDisplay(cliente.nombre);
-        setClienteSeleccionado(cliente);
+    const alElegirCliente = async (value: string | number | null, option?: { label: string } | null) => {
+        setClienteValue(value);
+        // Nada del cliente anterior debe quedar en la proforma: crédito, dirección ni pago a crédito
+        limpiarDeuda();
+        setDireccionEntregaId(null);
+        setPoliticaPago((actual) => (actual === 'CREDITO' ? 'CONTRA_ENTREGA' : actual));
+        if (!option || !value) {
+            setClienteDisplay('');
+            setClienteSeleccionado(null);
+            return;
+        }
+        setClienteDisplay(option.label);
+        // Cliente elegido: seguir con los productos sin tocar el mouse
+        setTimeout(() => enfocarCampo(ID_BUSCADOR_PRODUCTOS), 0);
+
+        const clienteId = Number(value);
+        if (isNaN(clienteId) || clienteId <= 0) {
+            setClienteSeleccionado(null);
+            return;
+        }
+        try {
+            // Cliente completo (direcciones, teléfono, crédito)
+            const response = await fetch(`/api/clientes/${clienteId}`);
+            if (!response.ok) throw new Error(response.statusText);
+            const result = await response.json();
+            if (result.success && result.data) {
+                setClienteSeleccionado(result.data);
+                obtenerClienteDeuda(clienteId);
+            }
+        } catch (error) {
+            console.error(`Error cargando el cliente ${clienteId}:`, error);
+            setClienteSeleccionado(null);
+        }
+    };
+
+    const cambiarEnvio = (conEnvio: boolean) => {
+        setRequiereEnvio(conEnvio);
+        // "Cuándo paga" solo se elige en un envío: al retirar en el local vuelve al valor normal
+        if (!conEnvio) setPoliticaPago('CONTRA_ENTREGA');
     };
 
     const handleCreateCliente = () => {
@@ -632,6 +660,20 @@ export default function ProformasCreate({
             return;
         }
 
+        if (requiereEnvio && logistica_envios && direccionesDisponibles.length > 0 && !direccionEntregaId) {
+            toast.error('Elige la dirección de entrega');
+            return;
+        }
+
+        const datosEnvio = {
+            requiere_envio: requiereEnvio,
+            tipo_entrega: requiereEnvio ? 'DELIVERY' : 'PICKUP',
+            fecha_entrega_solicitada: requiereEnvio ? fechaEntregaSolicitada || null : null,
+            hora_entrega_solicitada: requiereEnvio ? horaEntregaSolicitada || null : null,
+            hora_entrega_solicitada_fin: requiereEnvio ? horaEntregaSolicitadaFin || null : null,
+            direccion_entrega_solicitada_id: requiereEnvio ? direccionEntregaId : null,
+        };
+
         setIsSubmitting(true);
 
         try {
@@ -649,8 +691,8 @@ export default function ProformasCreate({
                         const detalle = {
                             producto_id: d.producto_id,
                             cantidad: d.cantidad,
-                            precio_unitario: getPrecioActualizado(d.producto_id as number) ?? d.precio_unitario,
-                            subtotal: d.cantidad * (getPrecioActualizado(d.producto_id as number) ?? d.precio_unitario),
+                            precio_unitario: precioLinea(d),
+                            subtotal: d.cantidad * precioLinea(d),
                             // ✅ NUEVO: Incluir campos de combo que ya vienen en detalles
                             tipo_precio_id: d.tipo_precio_id,
                             tipo_precio_nombre: d.tipo_precio_nombre,
@@ -662,14 +704,10 @@ export default function ProformasCreate({
                     // ✅ NUEVO: Incluir campos adicionales opcionales para edición completa
                     fecha: fecha || undefined,
                     fecha_vencimiento: fechaVencimiento || undefined,
-                    fecha_entrega_solicitada: requiereEnvio ? fechaEntregaSolicitada : null,
-                    hora_entrega_solicitada: requiereEnvio ? horaEntregaSolicitada : null, // ✅ NUEVO (2026-04-06)
-                    hora_entrega_solicitada_fin: requiereEnvio ? horaEntregaSolicitadaFin : null, // ✅ NUEVO (2026-04-06)
-                    tipo_entrega: requiereEnvio ? 'DELIVERY' : 'PICKUP',
+                    ...datosEnvio,
                     canal: canal,
                     politica_pago: politicaPago,
                     observaciones: observaciones || undefined,
-                    direccion_entrega_solicitada_id: requiereEnvio ? direccionEntregaId : null, // ✅ CORREGIDO (2026-04-05): Enviar dirección de entrega
                     // ✅ ACTUALIZACIÓN: Incluir estado y preventista en modo edición
                     estado_inicial: estadosProforma.find((e) => e.id === estadoInicial)?.codigo || 'BORRADOR', // ✅ Enviar código del estado, no el ID
                     preventista_id: preventistaId,
@@ -697,7 +735,7 @@ export default function ProformasCreate({
                     throw new Error(responseData.message || 'Error al actualizar proforma');
                 }
 
-                toast.success('✅ Proforma actualizada exitosamente');
+                toast.success('Proforma actualizada');
 
                 // Redirigir a la proforma actualizada
                 setTimeout(() => {
@@ -714,19 +752,14 @@ export default function ProformasCreate({
                     fecha,
                     fecha_vencimiento: fechaVencimiento,
                     canal,
-                    requiere_envio: requiereEnvio,
-                    fecha_entrega_solicitada: requiereEnvio ? fechaEntregaSolicitada : null,
-                    hora_entrega_solicitada: requiereEnvio ? horaEntregaSolicitada : null, // ✅ NUEVO (2026-04-06)
-                    hora_entrega_solicitada_fin: requiereEnvio ? horaEntregaSolicitadaFin : null, // ✅ NUEVO (2026-04-06)
-                    tipo_entrega: requiereEnvio ? 'DELIVERY' : 'PICKUP',
+                    ...datosEnvio,
                     politica_pago: politicaPago,
                     observaciones,
-                    direccion_entrega_solicitada_id: requiereEnvio ? direccionEntregaId : null, // ✅ CORREGIDO (2026-04-05): Enviar dirección de entrega
                     detalles: detalles.map((d, index) => {
                         const detalle = {
                             producto_id: d.producto_id,
                             cantidad: d.cantidad,
-                            precio_unitario: getPrecioActualizado(d.producto_id as number) ?? d.precio_unitario,
+                            precio_unitario: precioLinea(d),
                             // ✅ NUEVO: Incluir campos de combo que ya vienen en detalles
                             tipo_precio_id: d.tipo_precio_id,
                             tipo_precio_nombre: d.tipo_precio_nombre,
@@ -764,7 +797,7 @@ export default function ProformasCreate({
                     throw new Error(data.message || 'Error al crear proforma');
                 }
 
-                toast.success('✅ Proforma creada exitosamente');
+                toast.success('Proforma creada');
 
                 // Redirigir a la proforma
                 setTimeout(() => {
@@ -779,6 +812,11 @@ export default function ProformasCreate({
         }
     };
 
+    // Teclado: F2 productos · F3 cliente · F9 guardar (las proformas no tienen cobro)
+    useAtajosDocumento({ terceroId: 'cliente_search' });
+
+    const unidades = detalles.reduce((acc, d) => acc + (Number(d.cantidad) || 0), 0);
+
     return (
         <>
             <AppLayout
@@ -789,63 +827,34 @@ export default function ProformasCreate({
             >
                 <Head title={modo === 'editar' ? `Editar Folio #${proforma?.id}` : 'Nueva proforma'} />
 
-                <form onSubmit={handleCrearProforma} className="space-y-6 p-4">
-                    {/* Información básica */}
-                    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                        <div className="grid grid-cols-1 items-end gap-6 sm:grid-cols-3 lg:grid-cols-3">
-                            <div>
+                <form
+                    onSubmit={handleCrearProforma}
+                    onKeyDown={(e) => {
+                        // Enter en un campo nunca envía la proforma por accidente (se guarda con F9 o con el botón)
+                        const tag = (e.target as HTMLElement).tagName;
+                        if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'BUTTON') e.preventDefault();
+                    }}
+                    className="flex min-h-[calc(100svh-4rem)] flex-col gap-3 p-3 md:p-4"
+                >
+                    {/* Cliente y datos de la proforma */}
+                    <BentoCard accent="blue" bodyClassName="grid gap-3 p-3">
+                        <div
+                            className={cn(
+                                'grid items-start gap-3 sm:grid-cols-2',
+                                logistica_envios
+                                    ? 'lg:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]'
+                                    : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]',
+                            )}
+                        >
+                            <Field label="Cliente" htmlFor="cliente_search" required>
                                 <InputSearch
                                     id="cliente_search"
-                                    label="Cliente"
                                     value={clienteValue}
                                     displayValue={clienteDisplay}
                                     onSearch={buscarClientes}
-                                    onChange={async (value, option) => {
-                                        setClienteValue(value);
-                                        if (option && value) {
-                                            setClienteDisplay(option.label);
-                                            // ✅ CORREGIDO (2026-04-06): Fetch cliente completo desde API con validación
-                                            const clienteId = Number(value);
-                                            if (!isNaN(clienteId) && clienteId > 0) {
-                                                try {
-                                                    const response = await fetch(`/api/clientes/${clienteId}`);
-                                                    if (response.ok) {
-                                                        const result = await response.json();
-                                                        // ✅ NUEVO (2026-07-18): Log completo del JSON sin separar
-                                                        console.group('📋 CLIENTE CARGADO DESDE API - JSON COMPLETO');
-                                                        console.log(JSON.stringify(result, null, 2));
-                                                        console.log('Estructura completa:', result);
-                                                        console.groupEnd();
-
-                                                        if (result.success && result.data) {
-                                                            setClienteSeleccionado(result.data);
-
-                                                            // ✅ NUEVO (2026-07-18): Cargar deuda del cliente automáticamente
-                                                            console.log(`🔄 Cargando deuda para cliente ${clienteId}...`);
-                                                            obtenerClienteDeuda(clienteId);
-                                                        } else {
-                                                            console.warn('⚠️ Respuesta API sin datos:', result);
-                                                        }
-                                                    } else {
-                                                        console.error(`Error cargando cliente ${clienteId}:`, response.statusText);
-                                                        setClienteSeleccionado(null);
-                                                    }
-                                                } catch (error) {
-                                                    console.error(`Error fetching cliente ${clienteId}:`, error);
-                                                    setClienteSeleccionado(null);
-                                                }
-                                            } else {
-                                                console.warn('ID de cliente inválido:', value);
-                                                setClienteSeleccionado(null);
-                                            }
-                                        } else {
-                                            setClienteDisplay('');
-                                            setClienteSeleccionado(null);
-                                        }
-                                    }}
-                                    placeholder="Buscar cliente por nombre, NIT/CI o teléfono..."
+                                    onChange={alElegirCliente}
+                                    placeholder="Buscar cliente por nombre, NIT/CI o teléfono…"
                                     emptyText="No se encontraron clientes"
-                                    required={true}
                                     allowScanner={false}
                                     showCreateButton={true}
                                     onCreateClick={handleCreateCliente}
@@ -854,274 +863,227 @@ export default function ProformasCreate({
                                     createIconButtonTitle="Crear nuevo cliente"
                                     className="w-full"
                                 />
-                                {clienteSeleccionado && (
-                                    <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-                                        {clienteSeleccionado.telefono && <span>📱 {clienteSeleccionado.telefono}</span>}
-                                        {clienteSeleccionado.nit && (
-                                            <span>
-                                                {clienteSeleccionado.telefono ? ' • ' : ''}NIT: {clienteSeleccionado.nit}
+                                {clienteSeleccionado && (clienteSeleccionado.telefono || clienteSeleccionado.nit || clienteSeleccionado.email) && (
+                                    <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                                        {clienteSeleccionado.telefono && (
+                                            <span className="flex items-center gap-1">
+                                                <Phone className="h-3 w-3" /> {clienteSeleccionado.telefono}
                                             </span>
                                         )}
+                                        {clienteSeleccionado.nit && <span className="font-mono">NIT {clienteSeleccionado.nit}</span>}
                                         {clienteSeleccionado.email && (
-                                            <span>
-                                                {clienteSeleccionado.telefono || clienteSeleccionado.nit ? ' • ' : ''}Email:{' '}
-                                                {clienteSeleccionado.email}
+                                            <span className="flex min-w-0 items-center gap-1 truncate">
+                                                <Mail className="h-3 w-3 shrink-0" /> {clienteSeleccionado.email}
                                             </span>
                                         )}
                                     </p>
                                 )}
-                            </div>
-                            {/* ✅ NUEVO (2026-07-18): Estado Inicial - Dinámico desde estados_logistica */}
-                            <div>
-                                <Label htmlFor="estado-inicial" className="text-sm">
-                                    📝 Estado
-                                </Label>
-                                <Select value={estadoInicial.toString()} onValueChange={(v) => setEstadoInicial(parseInt(v))}>
-                                    <SelectTrigger id="estado-inicial">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {estadosProforma.map((estado) => (
-                                            <SelectItem key={estado.id} value={estado.id.toString()}>
-                                                {estado.icono || '📌'} {estado.nombre}
-                                            </SelectItem>
+                            </Field>
+                            {logistica_envios && (
+                                <div className="grid gap-1.5">
+                                    <span className="text-xs font-medium text-muted-foreground">Entrega</span>
+                                    <div
+                                        role="radiogroup"
+                                        aria-label="Tipo de entrega"
+                                        className="inline-flex h-9 w-fit rounded-md border border-input p-0.5"
+                                    >
+                                        {[
+                                            { valor: false, etiqueta: 'Retira', icono: Store },
+                                            { valor: true, etiqueta: 'Envío', icono: Truck },
+                                        ].map(({ valor, etiqueta, icono: Icono }) => (
+                                            <button
+                                                key={etiqueta}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={requiereEnvio === valor}
+                                                onClick={() => cambiarEnvio(valor)}
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 rounded px-3 text-sm transition-colors',
+                                                    requiereEnvio === valor
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                                                )}
+                                            >
+                                                <Icono className="h-3.5 w-3.5" /> {etiqueta}
+                                            </button>
                                         ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            {/* Fecha Vencimiento */}
-                            <div>
-                                <Label htmlFor="fecha-vencimiento" className="text-sm">
-                                    📅 Fecha Vencimiento
-                                </Label>
-                                <Input
+                                    </div>
+                                </div>
+                            )}
+                            <Field label="Estado" htmlFor="estado-inicial">
+                                <select
+                                    id="estado-inicial"
+                                    value={estadoInicial}
+                                    onChange={(e) => setEstadoInicial(Number(e.target.value))}
+                                    className={inputDenso}
+                                >
+                                    {estadosProforma.map((estado) => (
+                                        <option key={estado.id} value={estado.id}>
+                                            {estado.nombre}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                            <Field label="Vence el" htmlFor="fecha-vencimiento" required>
+                                <input
                                     id="fecha-vencimiento"
                                     type="date"
+                                    required
                                     value={fechaVencimiento}
                                     onChange={(e) => setFechaVencimiento(e.target.value)}
-                                    required
+                                    className={inputDenso}
                                 />
-                            </div>
-                            {/* <RequiereEnvioToggle value={requiereEnvio} onChange={setRequiereEnvio} label="🚚 Requiere Envío" /> */}
-                        </div>
-                        {/* ✅ NUEVO (2026-07-18): Panel de Deuda del Cliente - Solo si puede_tener_credito=true */}
-                        {clienteDeuda && clienteDeuda.deuda && clienteDeuda.cliente.puede_tener_credito && (
-                            <div className="mt-4 border-t border-gray-200 pt-4 dark:border-zinc-700">
-                                <DeudaClientePanel
-                                    deuda={{
-                                        cliente_nombre: clienteDeuda.cliente.nombre,
-                                        limite_credito: Number(clienteDeuda.cliente.limite_credito),
-                                        cuentas_por_cobrar: clienteDeuda.deuda.cuentas_por_cobrar,
-                                        proformas_pendientes: clienteDeuda.deuda.proformas_pendientes,
-                                        total_deuda: clienteDeuda.deuda.total_deuda,
-                                        disponible_credito: clienteDeuda.deuda.disponible_credito,
-                                        puede_hacer_credito: clienteDeuda.deuda.puede_hacer_credito,
-                                    }}
-                                    politicaPago={politicaPago}
-                                    loading={loadingDeuda}
-                                />
-                            </div>
-                        )}
-
-                        {/* ✅ NUEVO: Sección con 4 selectores en una línea responsiva */}
-                        {/* <div className="mt-6 border-t border-gray-200 pt-4 dark:border-zinc-700">
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                    <Label htmlFor="tipo-entrega" className="text-sm">
-                                        🚚 Tipo Entrega
-                                    </Label>
-                                    <Select value={tipoEntrega} onValueChange={(v) => setTipoEntrega(v as any)}>
-                                        <SelectTrigger id="tipo-entrega">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="DELIVERY">Delivery</SelectItem>
-                                            <SelectItem value="PICKUP">Pickup</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-                        </div> */}
-
-                        {/* ✅ FASE 3: Panel completo de Detalles de Envío */}
-                        {clienteSeleccionado && (
-                            <DetallesEnvioPanel
-                                visible={logistica_envios && requiereEnvio}
-                                politicaPago={politicaPago}
-                                onPoliticaPagoChange={setPoliticaPago}
-                                puedeTenerCredito={clienteDeuda?.cliente?.puede_tener_credito ?? false}
-                                clienteSeleccionado={clienteSeleccionado}
-                                direccionesDisponibles={direccionesDisponibles}
-                                cargandoDirecciones={cargandoDirecciones}
-                                direccionClienteId={direccionEntregaId}
-                                onDireccionChange={setDireccionEntregaId}
-                                onShowDireccionMapa={() => setMostrarMapaDireccion(true)} // ✅ NUEVO (2026-07-18)
-                                preventistas={preventistasSeguro}
-                                cargandoPrevenstitas={false}
-                                preventistaId={preventistaId}
-                                onPreventistaChange={setPreventistaId}
-                                entregaId={null}
-                                onEntregaChange={() => {}}
-                                showEntrega={false}
-                                gridCols="3"
-                            />
-                        )}
-
-                        {/* ✅ NUEVO: Grid responsivo de fechas en 3 columnas */}
-                        <div className="mt-1">
-                            {/* Fechas en 3 columnas responsivas */}
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-5 lg:grid-cols-5">
-                                {/* Fecha Entrega Solicitada - solo si requiere_envio */}
-                                {requiereEnvio && (
-                                    <>
-                                        <div>
-                                            <Label htmlFor="fecha-entrega" className="text-sm">
-                                                📅 Fecha Entrega Solicitada
-                                            </Label>
-                                            <Input
-                                                id="fecha-entrega"
-                                                type="date"
-                                                value={fechaEntregaSolicitada}
-                                                onChange={(e) => setFechaEntregaSolicitada(e.target.value)}
-                                                required={requiereEnvio}
-                                            />
-                                        </div>
-                                        {/* Selector de Turno */}
-                                        <div>
-                                            <Label htmlFor="turno-entrega" className="text-xs">
-                                                ⏰ Turno de Entrega
-                                            </Label>
-                                            <Select
-                                                value={turnoEntrega}
-                                                onValueChange={(value: any) => {
-                                                    setTurnoEntrega(value);
-                                                    // Limpiar horas cuando cambia turno
-                                                    setHoraEntregaSolicitada('');
-                                                    setHoraEntregaSolicitadaFin('');
-                                                }}
-                                            >
-                                                <SelectTrigger id="turno-entrega">
-                                                    <SelectValue placeholder="Selecciona un turno" />
-                                                </SelectTrigger>
-                                                <SelectContent className="text-xs">
-                                                    <SelectItem value="manana">🌅 Mañana (08:00 - 12:00)</SelectItem>
-                                                    <SelectItem value="tarde">🌆 Tarde (14:00 - 18:00)</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-
-                                        {/* Horarios de Entrega - solo si turno está seleccionado */}
-                                        {turnoEntrega && (
-                                            <>
-                                                <div>
-                                                    <Label htmlFor="hora-inicio" className="text-sm">
-                                                        🕐 Hora Inicio
-                                                    </Label>
-                                                    <Input
-                                                        id="hora-inicio"
-                                                        type="time"
-                                                        value={horaEntregaSolicitada}
-                                                        onChange={(e) => setHoraEntregaSolicitada(e.target.value)}
-                                                        min={turnoEntrega === 'manana' ? '08:00' : '14:00'}
-                                                        max={turnoEntrega === 'manana' ? '12:00' : '18:00'}
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <Label htmlFor="hora-fin" className="text-sm">
-                                                        🕐 Hora Fin
-                                                    </Label>
-                                                    <Input
-                                                        id="hora-fin"
-                                                        type="time"
-                                                        value={horaEntregaSolicitadaFin}
-                                                        onChange={(e) => setHoraEntregaSolicitadaFin(e.target.value)}
-                                                        min={turnoEntrega === 'manana' ? '08:00' : '14:00'}
-                                                        max={turnoEntrega === 'manana' ? '12:00' : '18:00'}
-                                                    />
-                                                </div>
-                                            </>
-                                        )}
-                                    </>
-                                )}
-                            </div>
-
-                            {/* Observaciones */}
-                            <div className="mt-1">
-                                <Label htmlFor="observaciones" className="text-sm">
-                                    📝 Observaciones
-                                </Label>
-                                <Textarea
+                            </Field>
+                            <Field label="Observaciones" htmlFor="observaciones">
+                                <textarea
                                     id="observaciones"
-                                    placeholder="Notas adicionales..."
+                                    rows={1}
+                                    placeholder="Opcional"
                                     value={observaciones}
                                     onChange={(e) => setObservaciones(e.target.value)}
-                                    rows={1}
+                                    className={cn(inputDenso, 'min-h-9 resize-y py-1.5')}
                                 />
-                            </div>
+                            </Field>
                         </div>
 
-                        {/* Card Productos - ProductosTable */}
-                        <div>
-                            <ProductosTable
-                                productos={productosDisponibles}
-                                detalles={detalles as DetalleProducto[]}
-                                onAddProduct={handleAgregarProducto}
-                                onUpdateDetail={handleUpdateDetalle}
-                                onRemoveDetail={handleRemoveDetalle}
-                                onTotalsChange={handleTotalsChange}
-                                onComboItemsChange={handleComboItemsChange}
-                                tipo="venta"
-                                almacen_id={almacenIdSeguro}
-                                isCalculatingPrices={isCalculandoRangos}
-                                errors={undefined}
-                                default_tipo_precio_id={default_tipo_precio_id}
-                                carritoCalculado={carritoCalculado}
-                                permitirProductosSinStock={true}
-                                onDetallesActualizados={(nuevosDetalles) => {
-                                    console.log('🔄 [proformas/Create.tsx] ProductosTable notificó cambios en detalles por rangos');
-                                    setDetalles(nuevosDetalles);
+                        {/* Crédito del cliente (solo si lo tiene habilitado) */}
+                        {clienteDeuda?.deuda && clienteDeuda.cliente.puede_tener_credito && (
+                            <DeudaClientePanel
+                                deuda={{
+                                    cliente_nombre: clienteDeuda.cliente.nombre,
+                                    limite_credito: Number(clienteDeuda.cliente.limite_credito),
+                                    cuentas_por_cobrar: Number(clienteDeuda.deuda.cuentas_por_cobrar),
+                                    proformas_pendientes: Number(clienteDeuda.deuda.proformas_pendientes),
+                                    total_deuda: Number(clienteDeuda.deuda.total_deuda),
+                                    disponible_credito: Number(clienteDeuda.deuda.disponible_credito),
+                                    puede_hacer_credito: clienteDeuda.deuda.puede_hacer_credito,
                                 }}
+                                politicaPago={politicaPago}
+                                loading={loadingDeuda}
                             />
-                        </div>
-
-                        {/* Card Resumen */}
-                        {detalles.length > 0 && (
-                            <Card className="mt-2 bg-gradient-to-br from-primary/5 to-primary/10">
-                                <CardContent>
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">Subtotal:</span>
-                                        <span className="font-semibold">
-                                            Bs. {totales.subtotal.toLocaleString('es-ES', { minimumFractionDigits: 2 })}
-                                        </span>
-                                    </div>
-                                    <Separator />
-                                    <div className="flex justify-between text-lg font-bold">
-                                        <span>Total:</span>
-                                        <span>Bs. {totales.total.toLocaleString('es-ES', { minimumFractionDigits: 2 })}</span>
-                                    </div>
-                                </CardContent>
-                            </Card>
                         )}
+                    </BentoCard>
 
-                        {/* Botones de acción */}
-                        <div className="mt-2 flex gap-3">
-                            <a href="/proformas" className="flex-1">
-                                <Button type="button" variant="outline" className="w-full">
-                                    Cancelar
+                    {/* Envío */}
+                    {requiereEnvio && (
+                        <DetallesEnvioPanel
+                            conLogistica={logistica_envios && !!clienteSeleccionado}
+                            politicaPago={politicaPago}
+                            onPoliticaPagoChange={setPoliticaPago}
+                            puedeTenerCredito={clienteDeuda?.cliente?.puede_tener_credito ?? false}
+                            preventistas={preventistasSeguro}
+                            preventistaId={preventistaId}
+                            onPreventistaChange={setPreventistaId}
+                            direcciones={direccionesDisponibles}
+                            direccionId={direccionEntregaId}
+                            onDireccionChange={setDireccionEntregaId}
+                            onVerMapa={() => setMostrarMapaDireccion(true)}
+                            fechaRequerida={modo === 'crear'}
+                            fecha={fechaEntregaSolicitada}
+                            onFechaChange={setFechaEntregaSolicitada}
+                            turno={turnoEntrega}
+                            onTurnoChange={(turno) => {
+                                setTurnoEntrega(turno);
+                                // Las horas dependen del turno
+                                setHoraEntregaSolicitada('');
+                                setHoraEntregaSolicitadaFin('');
+                            }}
+                            horaInicio={horaEntregaSolicitada}
+                            onHoraInicioChange={setHoraEntregaSolicitada}
+                            horaFin={horaEntregaSolicitadaFin}
+                            onHoraFinChange={setHoraEntregaSolicitadaFin}
+                            inputClassName={inputDenso}
+                        />
+                    )}
+
+                    {/* Productos */}
+                    <BentoCard accent="violet" bodyClassName="p-2">
+                        <ProductosTable
+                            productos={productosDisponibles}
+                            detalles={detalles as DetalleProducto[]}
+                            onAddProduct={handleAgregarProducto}
+                            onUpdateDetail={handleUpdateDetalle}
+                            onRemoveDetail={handleRemoveDetalle}
+                            onTotalsChange={handleTotalsChange}
+                            onComboItemsChange={handleComboItemsChange}
+                            tipo="venta"
+                            almacen_id={almacenIdSeguro}
+                            isCalculatingPrices={isCalculandoRangos}
+                            errors={undefined}
+                            default_tipo_precio_id={default_tipo_precio_id}
+                            carritoCalculado={carritoCalculado}
+                            permitirProductosSinStock={true}
+                            onDetallesActualizados={(nuevosDetalles) => setDetalles(nuevosDetalles)}
+                        />
+                    </BentoCard>
+
+                    {/* Barra de abajo (fija al hacer scroll): resumen, total y guardar */}
+                    <div className="sticky bottom-3 z-30 mt-auto">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-t-2 border-t-emerald-500 bg-card/95 px-3 py-2 shadow-lg backdrop-blur">
+                            <div className="min-w-0 flex-1 basis-48 text-xs">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                    <span>
+                                        <span className="font-mono font-semibold tabular-nums">{detalles.length}</span> producto(s)
+                                    </span>
+                                    <span>
+                                        <span className="font-mono font-semibold tabular-nums">{unidades.toLocaleString('es-BO')}</span> unidades
+                                    </span>
+                                    {isCalculandoRangos && (
+                                        <span className="flex items-center gap-1 text-muted-foreground">
+                                            <Loader2 className="h-3 w-3 animate-spin" /> Calculando precios…
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="mt-0.5 truncate text-muted-foreground">
+                                    {[
+                                        clienteDisplay || 'Sin cliente',
+                                        fechaVencimiento && `Vence ${fechaVencimiento.slice(0, 10).split('-').reverse().join('/')}`,
+                                        requiereEnvio && 'Envío',
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </div>
+                                {/* Atajos de teclado */}
+                                <div className="mt-1 hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground lg:flex">
+                                    <span>
+                                        <Tecla>F2</Tecla> Productos
+                                    </span>
+                                    <span>
+                                        <Tecla>F3</Tecla> Cliente
+                                    </span>
+                                    <span>
+                                        <Tecla>↑</Tecla> Última cantidad
+                                    </span>
+                                    <span>
+                                        <Tecla>Ctrl+Supr</Tecla> Quitar línea
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="min-w-[8.5rem] text-right">
+                                <div className="text-[11px] text-muted-foreground">Total</div>
+                                <div className="font-mono text-xl leading-6 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                                    {formatCurrencyMinimalDecimals(totales.total)}
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <Button asChild variant="ghost" size="sm" className="h-9">
+                                    <Link href="/proformas">Cancelar</Link>
                                 </Button>
-                            </a>
-                            <Button type="submit" className="flex-1" disabled={!clienteValue || detalles.length === 0 || isSubmitting}>
-                                {isSubmitting ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        {modo === 'editar' ? 'Guardando...' : 'Creando...'}
-                                    </>
-                                ) : modo === 'editar' ? (
-                                    'Guardar Cambios'
-                                ) : (
-                                    'Crear Proforma'
-                                )}
-                            </Button>
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    className="h-9 gap-1.5"
+                                    disabled={!clienteValue || detalles.length === 0 || isSubmitting}
+                                    data-atajo="guardar"
+                                    title="Guardar (F9)"
+                                >
+                                    {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                                    {isSubmitting ? 'Guardando…' : modo === 'editar' ? 'Guardar cambios' : 'Crear proforma'}
+                                    <Tecla className="border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground">F9</Tecla>
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 </form>
@@ -1132,7 +1094,7 @@ export default function ProformasCreate({
                         isOpen={mostrarModalCliente}
                         onClose={() => setMostrarModalCliente(false)}
                         onClienteCreated={(nuevoCliente) => {
-                            handleSeleccionarCliente(nuevoCliente);
+                            alElegirCliente(nuevoCliente.id, { label: nuevoCliente.nombre });
                             setMostrarModalCliente(false);
                         }}
                     />
@@ -1147,7 +1109,7 @@ export default function ProformasCreate({
                     (() => {
                         // ✅ MEJORADO: Usar dirección completa desde proforma (modo editar) o del array (modo crear)
                         const direccionSeleccionada =
-                            modo === 'editar' && proforma?.direccion_entrega_solicitada
+                            proforma?.direccion_entrega_solicitada?.id === direccionEntregaId
                                 ? proforma.direccion_entrega_solicitada
                                 : direccionesDisponibles.find((d) => d.id === direccionEntregaId);
 
@@ -1169,7 +1131,7 @@ export default function ProformasCreate({
                                         longitud: (direccionSeleccionada as any)?.longitud,
                                     },
                                 ]}
-                                titulo={`📍 Dirección de Entrega - ${proforma?.numero || 'Nueva Proforma'}`}
+                                titulo={`Dirección de entrega - ${proforma?.numero || 'Nueva Proforma'}`}
                             />
                         );
                     })()}

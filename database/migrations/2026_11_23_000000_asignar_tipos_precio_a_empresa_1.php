@@ -20,8 +20,10 @@ return new class extends Migration
             return;
         }
 
+        // Base nueva: todavía no hay empresas (las crean los seeders); los tipos de precio iniciales
+        // quedan sin empresa = compartidos.
         if (! DB::table('empresas')->where('id', self::EMPRESA_ID)->exists()) {
-            throw new RuntimeException('La empresa id=' . self::EMPRESA_ID . ' no existe; no se asigna nada.');
+            return;
         }
 
         DB::table('tipos_precio')

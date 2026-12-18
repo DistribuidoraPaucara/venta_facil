@@ -243,11 +243,6 @@ class ProformaController extends Controller
         // ✅ NUEVO: Obtener tipo_precio por defecto (VENTA)
         $default_tipo_precio_id = $this->proformaService->obtenerIdTipoPrecioDefault();
 
-        // ✅ CORREGIDO (2026-04-05): Obtener empresa principal para logistica_envios
-        $empresaPrincipal = \App\Models\Empresa::where('es_principal', true)
-            ->where('activo', true)
-            ->first();
-
         // ✅ NUEVO (2026-07-18): Estados de proforma desde tabla estados_logistica
         $estadosProforma = DB::table('estados_logistica')
             ->where('categoria', 'proforma')
@@ -260,14 +255,14 @@ class ProformaController extends Controller
             'clientes'              => [], // ✅ CORREGIDO (2026-04-06): Array vacío - Búsqueda en tiempo real via API
             'productos'             => [], // ✅ CORREGIDO (2026-04-06): Array vacío - Búsqueda en tiempo real via API
             'almacenes'             => Almacen::porEmpresa()->activos()->select('id', 'nombre')->get(),
-            // ✅ CORREGIDO (2026-07-18): Usar ID del empleado (no del usuario) para que coincida con preventista_id en proformas
+            // proformas.preventista_id apunta a users.id (no a empleados.id)
             'preventistas'          => User::whereHas('roles', function ($query) {
                 $query->where('name', 'preventista');
-            })->with('empleado')
+            })
                 ->get()
                 ->map(function ($user) {
                     return [
-                        'id' => $user->empleado?->id ?? $user->id,  // Usar ID del empleado si existe
+                        'id' => $user->id,
                         'name' => $user->name,
                         'email' => $user->email,
                     ];
@@ -275,7 +270,7 @@ class ProformaController extends Controller
                 ->values(),
             'almacen_id_empresa'    => $almacen_id_empresa, // ✅ NUEVO: Almacén principal de la empresa
             'default_tipo_precio_id' => $default_tipo_precio_id, // ✅ NUEVO: Tipo precio por defecto para ProductosTable
-            'logistica_envios'      => (bool) $empresaPrincipal?->logistica_envios,  // ✅ CORREGIDO (2026-04-05): Mostrar panel envío si está habilitado
+            'logistica_envios'      => (bool) auth()->user()?->empresa?->logistica_envios,  // ✅ CORREGIDO (2026-04-05): Mostrar panel envío si está habilitado
             'estadosProforma'       => $estadosProforma, // ✅ NUEVO (2026-07-18): Estados para select inicial
         ]);
     }
@@ -494,6 +489,7 @@ class ProformaController extends Controller
 
                 // ✅ Entrega
                 'tipo_entrega'      => $proforma->tipo_entrega,
+                'requiere_envio'    => (bool) $proforma->requiere_envio,
                 'direccion_entrega_solicitada_id' => $proforma->direccion_entrega_solicitada_id,
                 // ✅ NUEVO (2026-07-18): Devolver dirección completa con coordenadas para mapa
                 'direccion_entrega_solicitada' => $proforma->direccionSolicitada ? [
@@ -549,14 +545,14 @@ class ProformaController extends Controller
             ],
             'productos'             => [], // ✅ CORREGIDO (2026-04-06): Array vacío - Búsqueda en tiempo real via API
             'almacenes'             => Almacen::porEmpresa()->activos()->select('id', 'nombre')->get(),
-            // ✅ CORREGIDO (2026-07-18): Usar ID del empleado (no del usuario) para que coincida con preventista_id en proformas
+            // proformas.preventista_id apunta a users.id (no a empleados.id)
             'preventistas'          => User::whereHas('roles', function ($query) {
                 $query->where('name', 'preventista');
-            })->with('empleado')
+            })
                 ->get()
                 ->map(function ($user) {
                     return [
-                        'id' => $user->empleado?->id ?? $user->id,  // Usar ID del empleado si existe
+                        'id' => $user->id,
                         'name' => $user->name,
                         'email' => $user->email,
                     ];

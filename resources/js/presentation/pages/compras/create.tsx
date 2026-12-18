@@ -20,7 +20,7 @@ import { useProveedorSearch } from '@/infrastructure/hooks/use-api-search';
 import { route } from '@/infrastructure/routing/routes';
 import AppLayout from '@/layouts/app-layout';
 import { cn, formatCurrencyMinimalDecimals } from '@/lib/utils';
-import { BentoCard, CountPill, Field, PageHeader } from '@/presentation/components/bento/bento-ui';
+import { BentoCard, Field } from '@/presentation/components/bento/bento-ui';
 import { ESTADO_COMPRA_UI, EstadoCompraChip } from '@/presentation/components/compras/estado-compra';
 import ProductosTable from '@/presentation/components/ProductosTable';
 import {
@@ -36,22 +36,10 @@ import {
 import { Button } from '@/presentation/components/ui/button';
 import InputSearch from '@/presentation/components/ui/input-search';
 import ModalCrearProveedor from '@/presentation/components/ui/modal-crear-proveedor';
+import { enfocarCampo, Tecla, useAtajosDocumento } from '@/presentation/hooks/use-atajos-documento';
 import { PageProps as InertiaPageProps } from '@inertiajs/core';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    ArrowLeft,
-    Ban,
-    Eraser,
-    FileText,
-    Loader2,
-    Lock,
-    PackageCheck,
-    PackageOpen,
-    Save,
-    ShieldAlert,
-    Wallet,
-} from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, Eraser, Loader2, Lock, PackageCheck, PackageOpen, Save, ShieldAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -376,7 +364,16 @@ export default function CompraForm() {
             Object.fromEntries(Object.entries(cabecera).map(([k, v]) => [k, v == null ? '' : String(v)])),
             detalles
                 .filter((d) => d.producto_id !== '')
-                .map((d) => [d.id ?? null, String(d.producto_id), n(d.cantidad), n(d.precio_unitario), n(d.descuento), d.lote ?? '', d.fecha_vencimiento ?? '', d.precios_nuevos ?? null]),
+                .map((d) => [
+                    d.id ?? null,
+                    String(d.producto_id),
+                    n(d.cantidad),
+                    n(d.precio_unitario),
+                    n(d.descuento),
+                    d.lote ?? '',
+                    d.fecha_vencimiento ?? '',
+                    d.precios_nuevos ?? null,
+                ]),
             n(montoEfectivo),
             n(montoTransferencia),
         ]);
@@ -613,6 +610,18 @@ export default function CompraForm() {
               : `Guardar como ${estadoElegido.toLowerCase()}`;
     const IconoGuardar = estadoElegido === 'Aprobado' && cambiaEstado ? PackageCheck : estadoElegido === 'Anulado' && cambiaEstado ? Ban : Save;
 
+    // Teclado: F2 productos · F3 proveedor · F4 pago · F9 guardar
+    // (el pago está en la barra de abajo y aparece al agregar productos; antes, F4 va al tipo de pago)
+    useAtajosDocumento({
+        terceroId: 'proveedor_search',
+        cobroId: lineas.length === 0 ? 'tipo_pago_id' : esCredito ? 'fecha_vencimiento_credito' : 'monto_efectivo',
+    });
+    // Enter en los campos del pago avanza al siguiente y termina en el botón guardar
+    const siguienteEnPago: Record<string, string> = {
+        descuento_general: esCredito ? 'fecha_vencimiento_credito' : 'monto_efectivo',
+        monto_efectivo: 'monto_transferencia',
+    };
+
     const breadcrumbs = [
         { title: 'Compras', href: '/compras' },
         { title: isEditing ? (props.compra?.numero ?? 'Editar') : 'Nueva', href: '#' },
@@ -629,45 +638,29 @@ export default function CompraForm() {
                 }}
                 onKeyDown={(e) => {
                     // Enter en un input no envía el formulario (la tabla usa Enter para agregar productos)
-                    const tag = (e.target as HTMLElement).tagName;
-                    if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'BUTTON') e.preventDefault();
+                    const el = e.target as HTMLElement;
+                    if (e.key !== 'Enter' || el.tagName === 'TEXTAREA' || el.tagName === 'BUTTON' || el.tagName === 'A') return;
+                    e.preventDefault();
+                    if (siguienteEnPago[el.id]) enfocarCampo(siguienteEnPago[el.id]);
+                    else if (el.id === 'monto_transferencia' || el.id === 'fecha_vencimiento_credito')
+                        document.querySelector<HTMLButtonElement>('[data-atajo="guardar"]')?.focus();
                 }}
-                className="space-y-3 p-3 pb-28 md:p-4 md:pb-28"
+                className="flex min-h-[calc(100svh-4rem)] flex-col gap-3 p-3 md:p-4"
             >
-                <PageHeader
-                    title={
-                        <span className="flex items-center gap-2">
-                            {titulo}
-                            {isEditing && <EstadoCompraChip nombre={estadoGuardado} />}
-                        </span>
-                    }
-                    description={
-                        isEditing
-                            ? (ESTADO_COMPRA_UI[estadoGuardadoUp]?.ayuda ?? 'Edita los datos de la compra')
-                            : 'Registra lo que compras a un proveedor. El stock entra al almacén al aprobar la compra.'
-                    }
-                    actions={
-                        <>
-                            {!isEditing && lineas.length > 0 && (
-                                <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5" onClick={() => setConfirmarLimpiar(true)}>
-                                    <Eraser className="h-3.5 w-3.5" /> Limpiar
-                                </Button>
-                            )}
-                            {isEditing && estadoGuardadoUp === 'APROBADO' && (
-                                <Button asChild variant="outline" size="sm" className="h-8 gap-1.5">
-                                    <Link href={route('compras.editar-lotes', props.compra?.id)}>
-                                        <PackageOpen className="h-3.5 w-3.5" /> Asignar lotes
-                                    </Link>
-                                </Button>
-                            )}
-                            <Button asChild variant="outline" size="sm" className="h-8 gap-1.5">
-                                <Link href="/compras">
-                                    <ArrowLeft className="h-3.5 w-3.5" /> Compras
+                {/* Al editar: estado actual y acceso a los lotes */}
+                {isEditing && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <EstadoCompraChip nombre={estadoGuardado} />
+                        <span className="min-w-0 flex-1">{ESTADO_COMPRA_UI[estadoGuardadoUp]?.ayuda ?? 'Edita los datos de la compra'}</span>
+                        {estadoGuardadoUp === 'APROBADO' && (
+                            <Button asChild variant="outline" size="sm" className="h-7 gap-1.5">
+                                <Link href={route('compras.editar-lotes', props.compra?.id)}>
+                                    <PackageOpen className="h-3.5 w-3.5" /> Asignar lotes
                                 </Link>
                             </Button>
-                        </>
-                    }
-                />
+                        )}
+                    </div>
+                )}
 
                 {!puedeGuardar && (
                     <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
@@ -695,7 +688,7 @@ export default function CompraForm() {
                     </div>
                 )}
 
-                <BentoCard title="Datos de la compra" icon={FileText} accent="blue">
+                <BentoCard accent="blue" bodyClassName="p-3">
                     <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
                         <Field
                             label="Proveedor"
@@ -788,7 +781,23 @@ export default function CompraForm() {
                                 className={inputDenso}
                             />
                         </Field>
-                        <Field label="Observaciones" htmlFor="observaciones" error={errores.observaciones} className="md:col-span-2">
+                        <Field label="Tipo de pago" htmlFor="tipo_pago_id" error={errores.tipo_pago_id}>
+                            <select
+                                id="tipo_pago_id"
+                                disabled={soloLectura}
+                                value={data.tipo_pago_id}
+                                onChange={(e) => cambiarTipoPago(e.target.value)}
+                                className={inputDenso}
+                            >
+                                <option value="">Elegir tipo de pago</option>
+                                {props.tipos_pago?.map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                        {t.nombre}
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+                        <Field label="Observaciones" htmlFor="observaciones" error={errores.observaciones}>
                             <input
                                 id="observaciones"
                                 maxLength={500}
@@ -808,7 +817,7 @@ export default function CompraForm() {
                     )}
                 </BentoCard>
 
-                <BentoCard title="Productos" icon={PackageOpen} accent="violet" aside={<CountPill>{lineas.length}</CountPill>} bodyClassName="p-0">
+                <BentoCard accent="violet" bodyClassName="p-0">
                     <div className="p-2">
                         <ProductosTable
                             tipo="compra"
@@ -834,119 +843,10 @@ export default function CompraForm() {
                     </div>
                 </BentoCard>
 
-                <BentoCard title="Resumen de pago" icon={Wallet} accent="emerald">
-                    <div className="grid gap-4 lg:grid-cols-3">
-                        <div className="grid content-start gap-3 md:grid-cols-2 lg:col-span-2">
-                            <Field label="Tipo de pago" htmlFor="tipo_pago_id" error={errores.tipo_pago_id}>
-                                <select
-                                    id="tipo_pago_id"
-                                    disabled={soloLectura}
-                                    value={data.tipo_pago_id}
-                                    onChange={(e) => cambiarTipoPago(e.target.value)}
-                                    className={inputDenso}
-                                >
-                                    <option value="">Elegir tipo de pago</option>
-                                    {props.tipos_pago?.map((t) => (
-                                        <option key={t.id} value={t.id}>
-                                            {t.nombre}
-                                        </option>
-                                    ))}
-                                </select>
-                            </Field>
-                            <Field label="Descuento general" htmlFor="descuento_general" error={errores.descuento}>
-                                <input
-                                    id="descuento_general"
-                                    type="text"
-                                    inputMode="decimal"
-                                    disabled={soloLectura}
-                                    value={data.descuento ? formatearNumero(data.descuento) : ''}
-                                    placeholder="0.00"
-                                    onChange={(e) => {
-                                        const valor = e.target.value.replace(',', '.');
-                                        if (valor === '' || /^\d*\.?\d*$/.test(valor))
-                                            setData('descuento', valor === '' ? 0 : parseFloat(valor) || 0);
-                                    }}
-                                    className={inputMonto}
-                                />
-                            </Field>
-                            {esCredito ? (
-                                <Field
-                                    label="Vence el"
-                                    htmlFor="fecha_vencimiento_credito"
-                                    error={errores.fecha_vencimiento_credito}
-                                    hint="Al aprobar se crea la cuenta por pagar. Vacío = 7 días después de la fecha."
-                                >
-                                    <input
-                                        id="fecha_vencimiento_credito"
-                                        type="date"
-                                        disabled={soloLectura}
-                                        min={String(data.fecha).slice(0, 10)}
-                                        value={data.fecha_vencimiento_credito}
-                                        onChange={(e) => setData('fecha_vencimiento_credito', e.target.value)}
-                                        className={inputDenso}
-                                    />
-                                </Field>
-                            ) : (
-                                <>
-                                    <Field label="Efectivo" htmlFor="monto_efectivo">
-                                        <input
-                                            id="monto_efectivo"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            disabled={soloLectura}
-                                            value={montoEfectivo}
-                                            onChange={(e) => setMontoEfectivo(e.target.value === '' ? '' : parseFloat(e.target.value) || 0)}
-                                            placeholder="0.00"
-                                            className={inputMonto}
-                                        />
-                                    </Field>
-                                    <Field label="Transferencia/QR" htmlFor="monto_transferencia">
-                                        <input
-                                            id="monto_transferencia"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            disabled={soloLectura}
-                                            value={montoTransferencia}
-                                            onChange={(e) => setMontoTransferencia(e.target.value === '' ? '' : parseFloat(e.target.value) || 0)}
-                                            placeholder="0.00"
-                                            className={inputMonto}
-                                        />
-                                    </Field>
-                                </>
-                            )}
-                        </div>
-                        <div className="grid content-start gap-2">
-                            <dl className="divide-y rounded-md border text-sm">
-                                <div className="flex items-center justify-between px-3 py-1.5">
-                                    <dt className="text-xs text-muted-foreground">Subtotal</dt>
-                                    <dd className="font-mono tabular-nums">{dinero(Number(data.subtotal) || 0)}</dd>
-                                </div>
-                                {Number(data.descuento) > 0 && (
-                                    <div className="flex items-center justify-between px-3 py-1.5">
-                                        <dt className="text-xs text-muted-foreground">Descuento</dt>
-                                        <dd className="font-mono tabular-nums">− {dinero(Number(data.descuento))}</dd>
-                                    </div>
-                                )}
-                                <div className="flex items-center justify-between rounded-b-md bg-emerald-500/10 px-3 py-2">
-                                    <dt className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Total a pagar</dt>
-                                    <dd className="font-mono text-base font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{dinero(totalCompra)}</dd>
-                                </div>
-                            </dl>
-                            {totalCompra < 0 && (
-                                <p className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
-                                    <AlertTriangle className="h-3 w-3" /> El descuento es mayor que el subtotal
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                </BentoCard>
-
-                {/* Barra fija: resumen y guardar */}
-                <div className="fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(56rem,calc(100%-1.5rem))]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/95 px-4 py-2.5 shadow-lg backdrop-blur">
-                        <div className="min-w-0 text-xs">
+                {/* Barra de abajo (fija al hacer scroll): resumen, pago y guardar */}
+                <div className="sticky bottom-3 z-30 mt-auto">
+                    <div className="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-lg border border-t-2 border-t-emerald-500 bg-card/95 px-3 py-2 shadow-lg backdrop-blur">
+                        <div className="min-w-0 flex-1 basis-48 self-center text-xs">
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                                 <span>
                                     <span className="font-mono font-semibold tabular-nums">{lineas.length}</span> producto(s)
@@ -954,24 +854,155 @@ export default function CompraForm() {
                                 <span>
                                     <span className="font-mono font-semibold tabular-nums">{unidades.toLocaleString('es-BO')}</span> unidades
                                 </span>
-                                <span className="font-mono text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{dinero(totalCompra)}</span>
                             </div>
-                            {!esCredito && totalDesglose > 0 && !desgloseCuadra ? (
-                                <div className="mt-0.5 flex items-center gap-1 text-red-600 dark:text-red-400">
-                                    <AlertTriangle className="h-3 w-3" /> Pagado {dinero(totalDesglose)} de {dinero(totalCompra)}
+                            <div className="mt-0.5 truncate text-muted-foreground">
+                                {[proveedorDisplay || 'Sin proveedor', tipoPagoSel?.nombre ?? 'Sin tipo de pago', almacenSel?.nombre]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </div>
+                            {/* Atajos de teclado */}
+                            <div className="mt-1 hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground lg:flex">
+                                <span>
+                                    <Tecla>F2</Tecla> Productos
+                                </span>
+                                <span>
+                                    <Tecla>F3</Tecla> Proveedor
+                                </span>
+                                <span>
+                                    <Tecla>F4</Tecla> Pago
+                                </span>
+                                <span>
+                                    <Tecla>↑</Tecla> Última cantidad
+                                </span>
+                                <span>
+                                    <Tecla>Ctrl+Supr</Tecla> Quitar línea
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Pago */}
+                        {lineas.length > 0 && (
+                            <div className="flex flex-wrap items-end gap-2">
+                                <Field label="Descuento" htmlFor="descuento_general" error={errores.descuento} className="w-24">
+                                    <input
+                                        id="descuento_general"
+                                        type="text"
+                                        inputMode="decimal"
+                                        disabled={soloLectura}
+                                        value={data.descuento ? formatearNumero(data.descuento) : ''}
+                                        placeholder="0.00"
+                                        onChange={(e) => {
+                                            const valor = e.target.value.replace(',', '.');
+                                            if (valor === '' || /^\d*\.?\d*$/.test(valor))
+                                                setData('descuento', valor === '' ? 0 : parseFloat(valor) || 0);
+                                        }}
+                                        className={inputMonto}
+                                    />
+                                </Field>
+                                {esCredito ? (
+                                    <Field
+                                        label="Vence el"
+                                        htmlFor="fecha_vencimiento_credito"
+                                        error={errores.fecha_vencimiento_credito}
+                                        className="w-36"
+                                    >
+                                        <input
+                                            id="fecha_vencimiento_credito"
+                                            title="Al aprobar se crea la cuenta por pagar. Vacío = 7 días después de la fecha."
+                                            type="date"
+                                            disabled={soloLectura}
+                                            min={String(data.fecha).slice(0, 10)}
+                                            value={data.fecha_vencimiento_credito}
+                                            onChange={(e) => setData('fecha_vencimiento_credito', e.target.value)}
+                                            className={inputDenso}
+                                        />
+                                    </Field>
+                                ) : (
+                                    <>
+                                        <Field label="Efectivo" htmlFor="monto_efectivo" className="w-28">
+                                            <input
+                                                id="monto_efectivo"
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                disabled={soloLectura}
+                                                value={montoEfectivo}
+                                                onChange={(e) => setMontoEfectivo(e.target.value === '' ? '' : parseFloat(e.target.value) || 0)}
+                                                placeholder="0.00"
+                                                className={inputMonto}
+                                            />
+                                        </Field>
+                                        <Field label="Transf. / QR" htmlFor="monto_transferencia" className="w-28">
+                                            <input
+                                                id="monto_transferencia"
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                disabled={soloLectura}
+                                                value={montoTransferencia}
+                                                onChange={(e) => setMontoTransferencia(e.target.value === '' ? '' : parseFloat(e.target.value) || 0)}
+                                                placeholder="0.00"
+                                                className={inputMonto}
+                                            />
+                                        </Field>
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Total y estado del pago */}
+                        <div className="min-w-[8.5rem] text-right">
+                            <div className="text-[11px] text-muted-foreground">
+                                {Number(data.descuento) > 0 ? (
+                                    <span title="Subtotal − descuento">
+                                        {dinero(Number(data.subtotal) || 0)}{' '}
+                                        <span className="text-red-600 dark:text-red-400">− {dinero(Number(data.descuento))}</span>
+                                    </span>
+                                ) : (
+                                    'Total a pagar'
+                                )}
+                            </div>
+                            <div className="font-mono text-xl leading-6 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                                {dinero(totalCompra)}
+                            </div>
+                            {totalCompra < 0 ? (
+                                <div className="flex items-center justify-end gap-1 text-xs text-red-600 dark:text-red-400">
+                                    <AlertTriangle className="h-3 w-3" /> Descuento mayor que el subtotal
                                 </div>
                             ) : (
-                                <div className="mt-0.5 text-muted-foreground">
-                                    {esCredito
-                                        ? `A crédito${data.fecha_vencimiento_credito ? ` · vence ${data.fecha_vencimiento_credito.split('-').reverse().join('/')}` : ''}`
-                                        : totalDesglose > 0
-                                          ? 'Pago completo'
-                                          : (tipoPagoSel?.nombre ?? 'Sin tipo de pago')}
-                                    {almacenSel ? ` · ${almacenSel.nombre}` : ''}
-                                </div>
+                                !esCredito &&
+                                totalDesglose > 0 &&
+                                (desgloseCuadra ? (
+                                    <div className="flex items-center justify-end gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                                        <CheckCircle2 className="h-3 w-3" /> Pago completo
+                                    </div>
+                                ) : (
+                                    <div
+                                        className="flex items-center justify-end gap-1 text-xs font-semibold text-red-700 dark:text-red-400"
+                                        title={`Pagado ${dinero(totalDesglose)} de ${dinero(totalCompra)}`}
+                                    >
+                                        <AlertTriangle className="h-3 w-3" /> {totalDesglose < totalCompra ? 'Falta' : 'Sobra'}{' '}
+                                        {dinero(Math.abs(totalCompra - totalDesglose))}
+                                    </div>
+                                ))
                             )}
                         </div>
-                        <div className="flex items-center gap-2">
+
+                        {/* Acciones */}
+                        <div className="flex items-center gap-2 self-center">
+                            {!isEditing && lineas.length > 0 && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    title="Limpiar la compra"
+                                    aria-label="Limpiar la compra"
+                                    onClick={() => setConfirmarLimpiar(true)}
+                                >
+                                    <Eraser className="h-3.5 w-3.5" />
+                                </Button>
+                            )}
                             <Button asChild variant="ghost" size="sm" className="h-8">
                                 <Link href="/compras">Cancelar</Link>
                             </Button>
@@ -980,9 +1011,12 @@ export default function CompraForm() {
                                 size="sm"
                                 className={cn('h-8 gap-1.5', cambiaEstado && estadoElegido === 'Anulado' && 'bg-red-600 text-white hover:bg-red-700')}
                                 disabled={enviando || !puedeGuardar || (soloLectura && !cambiaEstado)}
+                                data-atajo="guardar"
+                                title="Guardar (F9)"
                             >
                                 {enviando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <IconoGuardar className="h-3.5 w-3.5" />}
                                 {textoGuardar}
+                                <Tecla className="border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground">F9</Tecla>
                             </Button>
                         </div>
                     </div>

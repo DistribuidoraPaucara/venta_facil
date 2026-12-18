@@ -68,6 +68,10 @@ class ComboResponseService
                         'unidad_medida_nombre' => $item->producto?->unidad?->nombre ?? null,
                         'stock_disponible' => (int) $stockDisponible,
                         'stock_total' => (int) $stockTotal,
+                        // Disponible del componente por almacén (el combo vendido desde otro almacén de venta usa ese stock)
+                        'stock_por_almacen' => collect($item->producto?->stock ?? [])
+                            ->groupBy('almacen_id')
+                            ->map(fn ($filas) => (float) $filas->sum('cantidad_disponible')),
                         'es_obligatorio' => (bool) $item->es_obligatorio,
                         'es_cuello_botella' => $detalle['es_cuello_botella'] ?? false,
                         'combos_posibles' => $detalle['combos_posibles'] ?? 0,
