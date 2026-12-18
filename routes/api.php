@@ -424,6 +424,7 @@ Route::middleware(['auth:sanctum,web', 'platform'])->group(function () {
         Route::post('/', [VentaController::class, 'store'])->middleware('caja.abierta')->name('api.app.ventas.store');         // Crear venta: requiere caja abierta (igual que la web)
         Route::get('catalogos', [VentaController::class, 'catalogosApp'])->name('api.app.ventas.catalogos'); // IDs para la pantalla Nueva venta (antes de {id})
         Route::get('{id}', [VentaController::class, 'show'])->name('api.app.ventas.show');         // Ver detalle de venta
+        Route::get('{id}/ticket-escpos', [VentaController::class, 'ticketEscpos'])->whereNumber('id')->name('api.app.ventas.ticket-escpos'); // Ticket 80 mm para la impresora de red (lo envía la app)
         Route::post('{id}/anular', [VentaController::class, 'anular'])->whereNumber('id')->name('api.app.ventas.anular'); // Anular venta (requiere permiso ventas.anular)
         Route::put('{id}', [VentaController::class, 'update'])->name('api.app.ventas.update');     // Actualizar venta
         Route::delete('{id}', [VentaController::class, 'destroy'])->name('api.app.ventas.destroy'); // Eliminar venta

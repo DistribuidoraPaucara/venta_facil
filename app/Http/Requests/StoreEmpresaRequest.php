@@ -43,6 +43,7 @@ class StoreEmpresaRequest extends FormRequest
             'permite_productos_combo' => ['nullable', 'boolean'],
             'permite_productos_adicionales' => ['nullable', 'boolean'],
             'permite_productos_produccion' => ['nullable', 'boolean'],
+            'logistica_envios' => ['nullable', 'boolean'],
             'activo' => ['nullable', 'boolean'],
             'es_principal' => ['nullable', 'boolean'],
         ];

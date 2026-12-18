@@ -19,6 +19,7 @@ import Step5PrecioRango from './steps/Step5PrecioRango'; // ✨ NUEVO
 import FraccionarProductoModal from '../inventario/components/fraccionar-producto-modal'; // Fraccionar desde el formulario (solo al editar)
 import TransferirProductoModal from '../inventario/components/transferir-producto-modal'; // Transferir entre almacenes desde el formulario (solo al editar)
 import StepRecetaIngredientes from './steps/StepRecetaIngredientes'; // 🏭 NUEVO: Ingredientes de receta
+import StepCombo from './steps/StepCombo'; // Componentes del combo y grupo opcional
 
 // Estado del formulario tipado para evitar 'any' implícitos
 // Usamos el tipo original de ProductoFormData
@@ -53,6 +54,9 @@ const initialProductoData: ProductoFormData = {
     uso_de_medicacion: null, // ✨ NUEVO
     visible_app: true, // ✨ NUEVO - Visible en app por defecto
     es_de_produccion: false, // 🏭 NUEVO - Es producto de producción
+    es_combo: false,
+    combo_items: [],
+    combo_grupo: { cantidad_a_llevar: 1, precio_grupo: 0 },
     precios: [{ monto: 0, tipo_precio_id: 1 }],
     codigos: [{ codigo: '' }],
     almacenes: [], // ✨ NUEVO: Stock por almacén y sector
@@ -280,6 +284,9 @@ function ProductoFormContenido({
                   uso_de_medicacion: producto.uso_de_medicacion ?? null, // ✨ NUEVO
                   visible_app: producto.visible_app ?? true, // ✨ NUEVO - Visible en app
                   es_de_produccion: producto.es_de_produccion ?? false, // 🏭 NUEVO - Es producto de producción
+                  es_combo: Boolean((producto as any).es_combo),
+                  combo_items: (producto as any).combo_items ?? [],
+                  combo_grupo: (producto as any).combo_grupo ?? initialProductoData.combo_grupo,
                   precios: Array.isArray(producto.precios) && producto.precios.length > 0 ? producto.precios : initialProductoData.precios,
                   codigos: producto.codigos?.length ? producto.codigos : [{ codigo: '' }],
                   almacenes: producto.stock_almacenes?.length ? producto.stock_almacenes.map((a: any) => ({
@@ -462,6 +469,24 @@ function ProductoFormContenido({
             }
         }
 
+        // Combos: al menos un componente, cantidades > 0 y un obligatorio
+        const comboItems = data.combo_items ?? [];
+        if (data.es_combo) {
+            const mensaje =
+                comboItems.length === 0
+                    ? 'Un combo debe tener al menos un producto'
+                    : comboItems.some((i) => !(Number(i.cantidad) > 0))
+                      ? 'Todos los productos del combo deben tener cantidad mayor a 0'
+                      : !comboItems.some((i) => i.es_obligatorio)
+                        ? 'El combo debe tener al menos un producto obligatorio'
+                        : null;
+            if (mensaje) {
+                NotificationService.error(`❌ ${mensaje}`);
+                setActiveTab('combo');
+                return;
+            }
+        }
+
         // ✨ NUEVA VALIDACIÓN: Productos fraccionados deben tener conversiones
         if (data.es_fraccionado) {
             const conversiones = (data.conversiones || []) as any[];
@@ -531,7 +556,24 @@ function ProductoFormContenido({
             uso_de_medicacion: data.uso_de_medicacion ?? '', // ✨ NUEVO - Campos de medicamento para farmacias
             visible_app: data.visible_app ? 1 : 0, // ✨ NUEVO - Visible en app
             es_de_produccion: data.es_de_produccion ? 1 : 0, // 🏭 NUEVO - Es producto de producción
+            es_combo: data.es_combo ? 1 : 0,
         }).forEach(([k, v]) => formData.append(k, String(v ?? '')));
+
+        // Composición del combo: la lista completa manda (si deja de ser combo, el backend la borra)
+        formData.append('combo_enviado', '1');
+        if (data.es_combo) {
+            comboItems.forEach((item, i) => {
+                formData.append(`combo_items[${i}][producto_id]`, String(item.producto_id));
+                formData.append(`combo_items[${i}][cantidad]`, String(Number(item.cantidad) || 0));
+                formData.append(`combo_items[${i}][precio_unitario]`, String(Number(item.precio_unitario) || 0));
+                formData.append(`combo_items[${i}][tipo_precio_id]`, item.tipo_precio_id ? String(item.tipo_precio_id) : '');
+                formData.append(`combo_items[${i}][es_obligatorio]`, item.es_obligatorio ? '1' : '0');
+            });
+            if (comboItems.some((i) => !i.es_obligatorio)) {
+                formData.append('combo_grupo[cantidad_a_llevar]', String(Math.max(1, Math.trunc(Number(data.combo_grupo?.cantidad_a_llevar) || 1))));
+                formData.append('combo_grupo[precio_grupo]', String(Number(data.combo_grupo?.precio_grupo) || 0));
+            }
+        }
 
         // Proveedores del producto: la lista completa manda (los que no vienen se quitan)
         formData.append('proveedores_enviados', '1');
@@ -1315,10 +1357,10 @@ function ProductoFormContenido({
                                         📦 Almacenes
                                     </TabsTrigger>
 
-                                    {/* 📦 Combos */}
-                                    {isEditing && (producto as any)?.es_combo && (
-                                        <TabsTrigger value="combos" className="px-4 py-2 rounded-full font-semibold transition-all duration-300 data-[state=inactive]:bg-white dark:data-[state=inactive]:bg-gray-800 data-[state=inactive]:text-gray-600 dark:data-[state=inactive]:text-gray-400 hover:shadow-md data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105">
-                                            📦 Combos
+                                    {/* 📦 Combo: componentes y grupo opcional */}
+                                    {data.es_combo && (
+                                        <TabsTrigger value="combo" className="px-4 py-2 rounded-full font-semibold transition-all duration-300 data-[state=inactive]:bg-white dark:data-[state=inactive]:bg-gray-800 data-[state=inactive]:text-gray-600 dark:data-[state=inactive]:text-gray-400 hover:shadow-md data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                                            📦 Combo{(data.combo_items?.length ?? 0) > 0 ? ` (${data.combo_items?.length})` : ''}
                                         </TabsTrigger>
                                     )}
                                 </div>
@@ -1425,6 +1467,21 @@ function ProductoFormContenido({
                                     </TabsContent>
                                 )}
 
+                                {data.es_combo && (
+                                    <TabsContent value="combo" className="mt-4 space-y-4">
+                                        <StepCombo
+                                            items={data.combo_items ?? []}
+                                            setItems={(items) => setData('combo_items', items)}
+                                            grupo={data.combo_grupo ?? { cantidad_a_llevar: 1, precio_grupo: 0 }}
+                                            setGrupo={(grupo) => setData('combo_grupo', grupo)}
+                                            tiposPrecio={(tipos_precio as any[]).map((t) => ({ id: Number(t.value ?? t.id), nombre: String(t.label ?? t.nombre) }))}
+                                            productoId={producto?.id ? Number(producto.id) : undefined}
+                                            comboGuardado={Boolean((producto as any)?.es_combo) && ((producto as any)?.combo_items?.length ?? 0) > 0}
+                                            error={(errors as Record<string, string>).combo_items}
+                                        />
+                                    </TabsContent>
+                                )}
+
                                 <TabsContent value="almacenes" className="space-y-6">
                                     <Step3Almacenes
                                         data={{
@@ -1477,16 +1534,6 @@ function ProductoFormContenido({
                                 )}
                             </TabsContent>
 
-                            {isEditing && producto?.id && (producto as any)?.es_combo && (
-                                <TabsContent value="combos" className="mt-6 space-y-6">
-                                    <div className="flex flex-col items-center justify-center space-y-4 py-12">
-                                        <p className="text-muted-foreground">Gestiona los componentes de este combo</p>
-                                        <Button asChild>
-                                            <Link href={`/combos/${producto.id}/edit`}>Ir a Editar Combo</Link>
-                                        </Button>
-                                    </div>
-                                </TabsContent>
-                            )}
                         </Tabs>
                     </div>
 

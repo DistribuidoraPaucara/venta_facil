@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::descargar
- * @see app/Http/Controllers/ProductoPlanillaController.php:57
+ * @see app/Http/Controllers/ProductoPlanillaController.php:58
  * @route '/productos/importar-exportar/descargar'
  */
 export const descargar = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ descargar.definition = {
 
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::descargar
- * @see app/Http/Controllers/ProductoPlanillaController.php:57
+ * @see app/Http/Controllers/ProductoPlanillaController.php:58
  * @route '/productos/importar-exportar/descargar'
  */
 descargar.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ descargar.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::descargar
- * @see app/Http/Controllers/ProductoPlanillaController.php:57
+ * @see app/Http/Controllers/ProductoPlanillaController.php:58
  * @route '/productos/importar-exportar/descargar'
  */
 descargar.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -112,7 +112,7 @@ descargar.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::descargar
- * @see app/Http/Controllers/ProductoPlanillaController.php:57
+ * @see app/Http/Controllers/ProductoPlanillaController.php:58
  * @route '/productos/importar-exportar/descargar'
  */
 descargar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -122,7 +122,7 @@ descargar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\ProductoPlanillaController::descargar
- * @see app/Http/Controllers/ProductoPlanillaController.php:57
+ * @see app/Http/Controllers/ProductoPlanillaController.php:58
  * @route '/productos/importar-exportar/descargar'
  */
     const descargarForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -132,7 +132,7 @@ descargar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\ProductoPlanillaController::descargar
- * @see app/Http/Controllers/ProductoPlanillaController.php:57
+ * @see app/Http/Controllers/ProductoPlanillaController.php:58
  * @route '/productos/importar-exportar/descargar'
  */
         descargarForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -141,7 +141,7 @@ descargar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\ProductoPlanillaController::descargar
- * @see app/Http/Controllers/ProductoPlanillaController.php:57
+ * @see app/Http/Controllers/ProductoPlanillaController.php:58
  * @route '/productos/importar-exportar/descargar'
  */
         descargarForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -157,7 +157,7 @@ descargar.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     descargar.form = descargarForm
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::validar
- * @see app/Http/Controllers/ProductoPlanillaController.php:67
+ * @see app/Http/Controllers/ProductoPlanillaController.php:70
  * @route '/productos/importar-exportar/validar'
  */
 export const validar = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ validar.definition = {
 
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::validar
- * @see app/Http/Controllers/ProductoPlanillaController.php:67
+ * @see app/Http/Controllers/ProductoPlanillaController.php:70
  * @route '/productos/importar-exportar/validar'
  */
 validar.url = (options?: RouteQueryOptions) => {
@@ -181,7 +181,7 @@ validar.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::validar
- * @see app/Http/Controllers/ProductoPlanillaController.php:67
+ * @see app/Http/Controllers/ProductoPlanillaController.php:70
  * @route '/productos/importar-exportar/validar'
  */
 validar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -191,7 +191,7 @@ validar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\ProductoPlanillaController::validar
- * @see app/Http/Controllers/ProductoPlanillaController.php:67
+ * @see app/Http/Controllers/ProductoPlanillaController.php:70
  * @route '/productos/importar-exportar/validar'
  */
     const validarForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -201,7 +201,7 @@ validar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\ProductoPlanillaController::validar
- * @see app/Http/Controllers/ProductoPlanillaController.php:67
+ * @see app/Http/Controllers/ProductoPlanillaController.php:70
  * @route '/productos/importar-exportar/validar'
  */
         validarForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -212,7 +212,7 @@ validar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     validar.form = validarForm
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::importar
- * @see app/Http/Controllers/ProductoPlanillaController.php:84
+ * @see app/Http/Controllers/ProductoPlanillaController.php:87
  * @route '/productos/importar-exportar/importar'
  */
 export const importar = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -227,7 +227,7 @@ importar.definition = {
 
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::importar
- * @see app/Http/Controllers/ProductoPlanillaController.php:84
+ * @see app/Http/Controllers/ProductoPlanillaController.php:87
  * @route '/productos/importar-exportar/importar'
  */
 importar.url = (options?: RouteQueryOptions) => {
@@ -236,7 +236,7 @@ importar.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\ProductoPlanillaController::importar
- * @see app/Http/Controllers/ProductoPlanillaController.php:84
+ * @see app/Http/Controllers/ProductoPlanillaController.php:87
  * @route '/productos/importar-exportar/importar'
  */
 importar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -246,7 +246,7 @@ importar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\ProductoPlanillaController::importar
- * @see app/Http/Controllers/ProductoPlanillaController.php:84
+ * @see app/Http/Controllers/ProductoPlanillaController.php:87
  * @route '/productos/importar-exportar/importar'
  */
     const importarForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -256,7 +256,7 @@ importar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\ProductoPlanillaController::importar
- * @see app/Http/Controllers/ProductoPlanillaController.php:84
+ * @see app/Http/Controllers/ProductoPlanillaController.php:87
  * @route '/productos/importar-exportar/importar'
  */
         importarForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

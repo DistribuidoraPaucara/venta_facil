@@ -1,6 +1,7 @@
 import { preciosService } from '@/application/services/precios.service';
 import type { Producto } from '@/domain/entities/ventas';
 import { ModalComprasDiferenciaCostoComponent } from '@/presentation/components/precios/modal-compras-diferencia-costo';
+import { enfocarCampo, ID_BUSCADOR_PRODUCTOS } from '@/presentation/hooks/use-atajos-documento';
 import { Eye, EyeOff, Loader2, PackageOpen } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import FarmaciaMedicamentoModal from './components/FarmaciaMedicamentoModal';
@@ -469,6 +470,57 @@ export default function ProductosTable({
             : [];
     // Columnas de precios de venta realmente visibles (ocultas = lista vacía: no se renderizan en cabecera ni en filas)
     const tiposPrecioVentaVisibles = mostrarPreciosVenta ? tiposPrecioVenta : [];
+    // Columnas visibles (debe coincidir con el <thead>): el panel de componentes del combo ocupa toda la fila
+    const totalColumnas =
+        tipo === 'compra'
+            ? 9 + tiposPrecioVentaVisibles.length * 3 // Producto, Cant., Precio U., Subtotal, Desc., Total, Lote, Venc., Acciones
+            : 7 + (proformaConvertida ? 0 : 1); // ID, Código, Producto, Cantidad, [Disp.], Precio, Subtotal, Acciones
+
+    /**
+     * Teclado dentro de la tabla de líneas:
+     * - Enter / Esc: vuelve al buscador (para agregar el siguiente producto)
+     * - ↑ / ↓: mismo campo en la línea de arriba / abajo (desde la primera, ↑ vuelve al buscador)
+     * - Ctrl+Supr: quita la línea
+     */
+    const alTeclearEnTabla = (e: React.KeyboardEvent<HTMLTableElement>) => {
+        const el = e.target as HTMLElement;
+        if (el.tagName !== 'INPUT' && el.tagName !== 'SELECT') return;
+        const fila = el.closest('tr[data-linea]') as HTMLTableRowElement | null;
+        if (!fila) return;
+
+        if (e.key === 'Enter' || e.key === 'Escape') {
+            e.preventDefault();
+            enfocarCampo(ID_BUSCADOR_PRODUCTOS);
+            return;
+        }
+        if (e.key === 'Delete' && e.ctrlKey && !readOnly) {
+            e.preventDefault();
+            // Primero sale del campo: su onBlur limpia la edición en curso. Si no, el valor a medio escribir
+            // quedaba pegado a la línea que pasa a ocupar ese lugar (mostraba otra cantidad)
+            el.blur();
+            onRemoveDetail(Number(fila.dataset.linea));
+            setTimeout(() => enfocarCampo(ID_BUSCADOR_PRODUCTOS), 0);
+            return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            // Fechas y números usan las flechas para cambiar su valor
+            if (el.tagName === 'SELECT' || ['date', 'number'].includes((el as HTMLInputElement).type)) return;
+            const filas = Array.from(e.currentTarget.querySelectorAll<HTMLTableRowElement>('tr[data-linea]'));
+            const destino = filas.indexOf(fila) + (e.key === 'ArrowDown' ? 1 : -1);
+            if (destino < 0) {
+                e.preventDefault();
+                enfocarCampo(ID_BUSCADOR_PRODUCTOS);
+                return;
+            }
+            const columna = (el.closest('td') as HTMLTableCellElement | null)?.cellIndex ?? -1;
+            const campo = filas[destino]?.cells[columna]?.querySelector<HTMLInputElement>('input:not([disabled]):not([type=hidden])');
+            if (campo) {
+                e.preventDefault();
+                campo.focus();
+                campo.select();
+            }
+        }
+    };
 
     const handleUpdateDetail = (index: number, field: keyof DetalleProducto, value: number | string) => {
         // ✅ NUEVO: Si se actualiza precio_unitario, validar si corresponde a un tipo de precio
@@ -584,6 +636,10 @@ export default function ProductosTable({
                 almacenesVenta={almacenesVenta}
                 onProductSelected={onAddProduct}
                 onMedicamentoInfo={setFarmaciaProdutoSeleccionado}
+                cantidadesEnDocumento={detalles.reduce<Record<number, number>>((acc, d) => {
+                    acc[d.producto_id] = (acc[d.producto_id] ?? 0) + Number(d.cantidad || 0);
+                    return acc;
+                }, {})}
             />
 
             {/* Lista de productos agregados */}
@@ -615,58 +671,66 @@ export default function ProductosTable({
                         {/* Compras: modo compacto (celdas y inputs más chicos) para que entren más columnas en pantalla.
                         Celdas alineadas arriba: así todos los inputs quedan en la misma línea aunque alguno tenga texto debajo (ej. el stock).
                         Los selectores de descendientes tienen más especificidad que las clases de cada input, así no hay que tocarlos uno por uno */}
+                        {/* Ventas: filas compactas (py-1). Compras ya tiene su modo compacto */}
                         <table
                             data-detalles-tabla
+                            onKeyDown={alTeclearEnTabla}
                             className={`min-w-full divide-y ${
                                 tipo === 'compra'
                                     ? '[&_input]:h-7 [&_input]:rounded-md [&_input]:px-1.5 [&_input]:py-0 [&_input]:text-xs [&_input:not([type=date])]:max-w-[5.5rem] [&_input[type=date]]:w-[7.5rem] [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-top [&_th]:px-1.5 [&_th]:py-1.5 [&_th]:whitespace-nowrap'
-                                    : ''
+                                    : '[&_td]:py-1'
                             }`}
                         >
                             <thead className="bg-muted/40">
                                 <tr>
                                     {/* En compras, el ID va encima del nombre del producto */}
                                     {tipo !== 'compra' && (
-                                        <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">ID</th>
+                                        <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                                            ID
+                                        </th>
                                     )}
                                     {/* En compras, el código / SKU se muestra debajo del nombre del producto */}
                                     {tipo !== 'compra' && (
                                         <th
-                                            className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+                                            className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
                                             title="Código de barras; si no tiene, el SKU"
                                         >
                                             Código/SKU
                                         </th>
                                     )}
-                                    <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Producto</th>
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                                        Producto
+                                    </th>
                                     {/* El disponible se muestra dentro de la columna Cantidad (se recalcula al escribir) */}
                                     <th
-                                        className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+                                        className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
                                         title={tipo === 'compra' ? 'Cantidad y stock que quedará después de la compra' : undefined}
                                     >
                                         {tipo === 'compra' ? 'Cant./Stock' : 'Cantidad'}
                                     </th>
                                     {/* Ventas: disponible en su propia columna (no en proformas ya convertidas) */}
                                     {tipo === 'venta' && !proformaConvertida && (
-                                        <th className="h-8 px-2 text-center text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Disp.</th>
+                                        <th className="h-8 px-2 text-center text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                                            Disp.
+                                        </th>
                                     )}
                                     {/* <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">PRECIO</th> */}
                                     {tipo === 'compra' && (
                                         <>
                                             <th
-                                                className="h-8 bg-violet-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300"
+                                                className="h-8 bg-violet-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-violet-700 uppercase dark:text-violet-300"
                                                 title="Precio unitario de compra, antes del descuento. Debajo, el costo registrado actualmente"
                                             >
                                                 Precio U.
                                             </th>
                                             <th
-                                                className="h-8 bg-violet-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300"
+                                                className="h-8 bg-violet-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-violet-700 uppercase dark:text-violet-300"
                                                 title="Total de la línea antes del descuento (cantidad × precio). Al escribirlo se calcula el precio unitario"
                                             >
                                                 Subtotal
                                             </th>
                                             <th
-                                                className="h-8 bg-violet-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300"
+                                                className="h-8 bg-violet-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-violet-700 uppercase dark:text-violet-300"
                                                 title="Descuento de la línea en monto Bs (no en %): se resta del subtotal (cantidad × precio)"
                                             >
                                                 Descuento
@@ -674,19 +738,21 @@ export default function ProductosTable({
                                         </>
                                     )}
                                     {tipo === 'venta' && (
-                                        <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Precio</th>
+                                        <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                                            Precio
+                                        </th>
                                     )}
-                                    <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                    <th className="h-8 px-2 text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                                         {tipo === 'compra' ? 'Total a cobrar' : 'Subtotal'}
                                     </th>
                                     {/* Compras: costo registrado y una columna por tipo de precio de venta (% editable sobre el nuevo costo) */}
                                     {tipo === 'compra' && (
                                         <>
-                                            <th className="h-8 bg-amber-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                                            <th className="h-8 bg-amber-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-amber-700 uppercase dark:text-amber-300">
                                                 Lote
                                             </th>
                                             <th
-                                                className="h-8 bg-amber-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-300"
+                                                className="h-8 bg-amber-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-amber-700 uppercase dark:text-amber-300"
                                                 title="Fecha de vencimiento"
                                             >
                                                 Venc.
@@ -695,13 +761,13 @@ export default function ProductosTable({
                                             {tiposPrecioVentaVisibles.map((tp) => (
                                                 <Fragment key={tp.tipo_precio_id}>
                                                     <th
-                                                        className="h-8 bg-cyan-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-cyan-700 dark:text-cyan-300"
+                                                        className="h-8 bg-cyan-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-cyan-700 uppercase dark:text-cyan-300"
                                                         title={`Nuevo ${tp.nombre} (editable). Debajo, el precio registrado actualmente`}
                                                     >
                                                         {abreviarTipoPrecio(tp.nombre)}
                                                     </th>
                                                     <th
-                                                        className="h-8 bg-cyan-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-cyan-700 dark:text-cyan-300"
+                                                        className="h-8 bg-cyan-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-cyan-700 uppercase dark:text-cyan-300"
                                                         title={`% de ganancia de ${tp.nombre} sobre el precio de compra`}
                                                     >
                                                         % Gan.
@@ -710,7 +776,7 @@ export default function ProductosTable({
                                                         </div>
                                                     </th>
                                                     <th
-                                                        className="h-8 bg-cyan-500/10 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-cyan-700 dark:text-cyan-300"
+                                                        className="h-8 bg-cyan-500/10 px-2 text-left text-[11px] font-medium tracking-wide text-cyan-700 uppercase dark:text-cyan-300"
                                                         title={`Ganancia de ${tp.nombre} en Bs sobre el precio de compra`}
                                                     >
                                                         Gan. Bs
@@ -726,7 +792,9 @@ export default function ProductosTable({
                                     Cat.
                                 </th> */}
                                     {/* <th className="h-8 px-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Marca</th> */}
-                                    <th className="h-8 px-2 text-center text-[11px] font-medium uppercase tracking-wide text-muted-foreground"><span className="sr-only">Acciones</span></th>
+                                    <th className="h-8 px-2 text-center text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                                        <span className="sr-only">Acciones</span>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y text-xs tabular-nums">
@@ -778,6 +846,7 @@ export default function ProductosTable({
                                             normalizeDateForInput={normalizeDateForInput}
                                             onUpdateDetailUnidadConPrecio={onUpdateDetailUnidadConPrecio}
                                             proformaConvertida={proformaConvertida}
+                                            totalColumnas={totalColumnas}
                                             tiposPrecioVenta={tiposPrecioVentaVisibles}
                                             preciosVentaPorTipo={tipo === 'compra' ? obtenerPreciosVentaPorTipo(detalle, productoInfo) : undefined}
                                         />

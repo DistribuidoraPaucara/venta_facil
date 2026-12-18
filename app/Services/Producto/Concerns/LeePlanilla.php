@@ -90,7 +90,7 @@ trait LeePlanilla
         return (float) $texto;
     }
 
-    protected function booleano(mixed $valor, array &$errores): ?bool
+    protected function booleano(mixed $valor, array &$errores, string $campo = 'Activo'): ?bool
     {
         $texto = $this->texto($valor);
         if ($texto === null) {
@@ -100,8 +100,8 @@ trait LeePlanilla
         return match ($this->normalizar($texto)) {
             'si', 's', '1', 'true', 'activo', 'x' => true,
             'no', 'n', '0', 'false', 'inactivo'   => false,
-            default => tap(null, function () use (&$errores, $texto) {
-                $errores[] = "Activo: \"{$texto}\" no es válido (usa SI o NO).";
+            default => tap(null, function () use (&$errores, $texto, $campo) {
+                $errores[] = "{$campo}: \"{$texto}\" no es válido (usa SI o NO).";
             }),
         };
     }
@@ -134,6 +134,12 @@ trait LeePlanilla
         $errores[] = "{$campo}: \"{$valor}\" no es una fecha válida (usa AAAA-MM-DD o DD/MM/AAAA).";
 
         return null;
+    }
+
+    /** Nombre de producto comparable: normalizado y con los espacios internos colapsados. */
+    protected function normalizarNombre(?string $texto): string
+    {
+        return preg_replace('/\s+/u', ' ', $this->normalizar($texto));
     }
 
     protected function normalizar(?string $texto): string

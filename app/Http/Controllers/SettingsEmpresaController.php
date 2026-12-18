@@ -39,6 +39,8 @@ class SettingsEmpresaController extends Controller
                 'ciudad' => $empresa->ciudad,
                 'pais' => $empresa->pais,
                 'logo_principal' => $empresa->logo_principal,
+                // Logo de impresiones: el que sale en la cabecera de tickets y hojas A4 (columna logo_footer)
+                'logo_footer' => $empresa->logo_footer,
                 'mensaje_footer' => $empresa->mensaje_footer,
                 'mensaje_legal' => $empresa->mensaje_legal,
                 // Funcionalidades habilitadas
@@ -50,6 +52,7 @@ class SettingsEmpresaController extends Controller
                 'permite_productos_combo' => (bool) $empresa->permite_productos_combo,
                 'permite_productos_adicionales' => (bool) $empresa->permite_productos_adicionales,
                 'permite_productos_produccion' => (bool) $empresa->permite_productos_produccion,
+                'logistica_envios' => (bool) $empresa->logistica_envios,
             ],
         ]);
     }
@@ -82,6 +85,7 @@ class SettingsEmpresaController extends Controller
             'ciudad' => ['nullable', 'string', 'max:100'],
             'pais' => ['nullable', 'string', 'max:100'],
             'logo_principal' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
+            'logo_footer' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'mensaje_footer' => ['nullable', 'string', 'max:500'],
             'mensaje_legal' => ['nullable', 'string'],
             'permite_productos_fraccionados' => ['nullable', 'boolean'],
@@ -92,29 +96,21 @@ class SettingsEmpresaController extends Controller
             'permite_productos_combo' => ['nullable', 'boolean'],
             'permite_productos_adicionales' => ['nullable', 'boolean'],
             'permite_productos_produccion' => ['nullable', 'boolean'],
+            'logistica_envios' => ['nullable', 'boolean'],
         ]);
 
-        // Procesar logo si se sube uno nuevo
-        if ($request->hasFile('logo_principal')) {
-            // Eliminar logo anterior si existe
-            if ($empresa->logo_principal) {
-                $logoAnterior = $empresa->logo_principal;
-                if (strpos($logoAnterior, 'http') === 0) {
-                    $path = str_replace(Storage::disk('public')->url(''), '', $logoAnterior);
-                } else {
-                    $path = $logoAnterior;
-                }
-                $path = ltrim($path, '/');
-                Storage::disk('public')->delete($path);
+        // Logos: principal (sistema) y de impresiones (logo_footer, cabecera de tickets y hojas A4).
+        // Archivo nuevo → reemplaza (el anterior se borra del disco); <campo>_eliminar=1 → se quita; si no, no cambia
+        foreach (['logo_principal', 'logo_footer'] as $campo) {
+            if ($request->hasFile($campo)) {
+                $this->borrarArchivoLogo($empresa->$campo);
+                $validated[$campo] = '/storage/' . $request->file($campo)->store('empresas', 'public');
+            } elseif ($request->boolean("{$campo}_eliminar")) {
+                $this->borrarArchivoLogo($empresa->$campo);
+                $validated[$campo] = null;
+            } else {
+                unset($validated[$campo]);
             }
-
-            // Guardar nuevo logo
-            $file = $request->file('logo_principal');
-            $storagePath = $file->store('empresas', 'public');
-            $validated['logo_principal'] = '/storage/' . $storagePath;
-        } else {
-            // Si no se sube logo, no cambiar el actual
-            unset($validated['logo_principal']);
         }
 
         // Actualizar empresa
@@ -133,5 +129,19 @@ class SettingsEmpresaController extends Controller
 
         return back()
             ->with('success', 'Información de la empresa actualizada correctamente.');
+    }
+
+    /**
+     * Borra del disco público un logo guardado como "/storage/empresas/x.png" o como URL completa.
+     * (Antes quedaba "storage/empresas/x.png", que no existe en el disco public: el archivo viejo no se borraba.)
+     */
+    private function borrarArchivoLogo(?string $logo): void
+    {
+        if (! $logo) {
+            return;
+        }
+        $path = strpos($logo, 'http') === 0 ? str_replace(Storage::disk('public')->url(''), '', $logo) : $logo;
+        $path = preg_replace('#^/?storage/#', '', ltrim($path, '/'));
+        Storage::disk('public')->delete($path);
     }
 }

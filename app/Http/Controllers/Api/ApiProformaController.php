@@ -4634,8 +4634,10 @@ class ApiProformaController extends Controller
             'fecha_vencimiento'          => 'nullable|date',
             'fecha_entrega_solicitada'   => 'nullable|date',
             'tipo_entrega'               => 'nullable|in:DELIVERY,PICKUP',
+            'requiere_envio'             => 'sometimes|boolean',
+            'direccion_entrega_solicitada_id' => 'nullable|exists:direcciones_cliente,id',
             'canal'                      => 'nullable|in:PRESENCIAL,ONLINE,TELEFONO',
-            'politica_pago'              => 'nullable|in:CONTRA_ENTREGA,ANTICIPADO_100',
+            'politica_pago'              => 'nullable|in:CONTRA_ENTREGA,ANTICIPADO_100,MEDIO_MEDIO,CREDITO',
             'observaciones'              => 'nullable|string|max:1000',
             // ✅ NUEVO: Estado y preventista para edición completa
             'estado_inicial'             => 'nullable|in:BORRADOR,PENDIENTE',
@@ -4649,6 +4651,17 @@ class ApiProformaController extends Controller
                     'success' => false,
                     'message' => 'Solo se pueden actualizar proformas en estado PENDIENTE o BORRADOR',
                 ], 400);
+            }
+
+            // Pasar a crédito exige que el cliente lo tenga habilitado (misma regla que al crear)
+            if ($request->input('politica_pago') === Proforma::POLITICA_CREDITO) {
+                $cliente = Cliente::findOrFail($request->input('cliente_id') ?? $proforma->cliente_id);
+                if (! $cliente->puede_tener_credito) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "El cliente '{$cliente->nombre}' no tiene crédito habilitado. Elige otra forma de pago.",
+                    ], 422);
+                }
             }
 
             // Obtener los detalles enviados
@@ -4753,6 +4766,13 @@ class ApiProformaController extends Controller
             $camposOpcionales = ['cliente_id', 'fecha', 'fecha_vencimiento', 'fecha_entrega_solicitada', 'tipo_entrega', 'canal', 'politica_pago', 'observaciones', 'preventista_id'];
             foreach ($camposOpcionales as $campo) {
                 if ($request->has($campo) && $request->input($campo) !== null) {
+                    $updateData[$campo] = $request->input($campo);
+                }
+            }
+
+            // Datos del envío: aquí null sí se guarda (al quitar el envío se borran fecha, horas y dirección)
+            foreach (['requiere_envio', 'fecha_entrega_solicitada', 'hora_entrega_solicitada', 'hora_entrega_solicitada_fin', 'direccion_entrega_solicitada_id'] as $campo) {
+                if ($request->has($campo)) {
                     $updateData[$campo] = $request->input($campo);
                 }
             }

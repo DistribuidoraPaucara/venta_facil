@@ -1,4 +1,4 @@
-import { CookingPot, Layers, Pill, PackageOpen, PackagePlus, Repeat, Scissors, ShoppingBasket, type LucideIcon } from 'lucide-react';
+import { CookingPot, Layers, Pill, PackageOpen, PackagePlus, Repeat, Scissors, ShoppingBasket, Truck, type LucideIcon } from 'lucide-react';
 
 import type { EmpresaFormData } from '@/domain/entities/empresas';
 
@@ -12,6 +12,7 @@ export type FuncionalidadKey = Extract<
     | 'permite_productos_combo'
     | 'permite_productos_adicionales'
     | 'permite_productos_produccion'
+    | 'logistica_envios'
 >;
 
 /** Funcionalidades opcionales por empresa (mismas descripciones que el config anterior). */
@@ -24,4 +25,5 @@ export const FUNCIONALIDADES: { key: FuncionalidadKey; label: string; descripcio
     { key: 'permite_productos_combo', label: 'Combos', descripcion: 'Combos de productos', icon: ShoppingBasket },
     { key: 'permite_productos_adicionales', label: 'Adicionales', descripcion: 'Productos adicionales (toppings, salsas, etc.)', icon: PackagePlus },
     { key: 'permite_productos_produccion', label: 'Producción', descripcion: 'Productos con recetas (ingredientes y cantidades)', icon: Layers },
+    { key: 'logistica_envios', label: 'Logística de envíos', descripcion: 'Elegir entre retiro y envío en ventas y proformas', icon: Truck },
 ];

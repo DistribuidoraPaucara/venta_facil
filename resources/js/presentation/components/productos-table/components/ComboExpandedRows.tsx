@@ -1,5 +1,5 @@
-import React, { Fragment } from 'react';
 import { formatCurrencyWith2Decimals } from '@/lib/utils';
+import { Check, Package } from 'lucide-react';
 import type { DetalleProducto } from '../types';
 
 interface ComboExpandedRowsProps {
@@ -7,228 +7,173 @@ interface ComboExpandedRowsProps {
     index: number;
     tipo: 'compra' | 'venta';
     readOnly?: boolean;
+    /** Columnas de la tabla: el panel ocupa toda la fila */
+    totalColumnas: number;
     comboItemsMap: Record<number, any[]>;
     setComboItemsMap: (value: any) => void;
     onComboItemsChange?: (detailIndex: number, items: any[]) => void;
 }
 
+/** Disponible de un componente en el almacén de la línea (si no viene el desglose por almacén, el del almacén principal) */
+export function stockComponenteEnAlmacen(item: any, almacenId?: number | null): number {
+    const porAlmacen = item?.stock_por_almacen;
+    if (almacenId && porAlmacen && !Array.isArray(porAlmacen)) return Number(porAlmacen[almacenId] ?? 0);
+    return Number(item?.stock_disponible ?? 0);
+}
+
+const fmtCant = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+
+/**
+ * Componentes de un combo, en una sola fila de la tabla (panel a todo el ancho).
+ * Cada componente: obligatorio (✓) u opcional (checkbox), cantidad por combo × combos = total, stock y precio.
+ */
 export default function ComboExpandedRows({
     detalle,
     index,
-    tipo,
     readOnly = false,
+    totalColumnas,
     comboItemsMap,
     setComboItemsMap,
-    onComboItemsChange
+    onComboItemsChange,
 }: ComboExpandedRowsProps) {
     const productoInfo = detalle.producto as any;
     const esCombo = productoInfo?.es_combo === true;
-    const comboIdDisplay = productoInfo?.id;
+    const comboId = productoInfo?.id;
 
-    // Si no es combo, no renderizar nada
-    if (!esCombo || !comboIdDisplay) {
-        return null;
-    }
+    if (!esCombo || !comboId) return null;
 
-    // ✅ SIMPLIFICADO: Mostrar TODOS los items del combo
     const detalleActual = detalle as any;
-    const todosLosItems = (productoInfo.combo_items || detalleActual?.combo_items || []);
+    const todosLosItems = productoInfo.combo_items || detalleActual?.combo_items || [];
 
-    // Items que el usuario seleccionó (guardados en proforma)
-    const idsSeleccionados = new Set(
-        (detalleActual?.combo_items_seleccionados || [])
-            .map((item: any) => item.id)
-    );
+    // Items opcionales que el usuario eligió (guardados en proforma)
+    const idsSeleccionados = new Set((detalleActual?.combo_items_seleccionados || []).map((item: any) => item.id));
+    const itemsDelMapa = comboItemsMap[comboId];
 
-    // ✅ NUEVO: Obtener items actualizados de comboItemsMap si existen
-    const itemsDelMapa = comboItemsMap[comboIdDisplay];
-
-    // Mapear items para agregar flag "checked" y cantidad actualizada
-    const itemsAMostrar = todosLosItems.map((item: any) => {
+    const items = todosLosItems.map((item: any) => {
         const itemDelMapa = itemsDelMapa?.find((i: any) => i.id === item.id);
-        const cantidadActualizada = itemDelMapa?.cantidad ?? item.cantidad;
-
         return {
             ...item,
-            cantidad: cantidadActualizada,
-            // ✅ IMPORTANTE: Los items obligatorios SIEMPRE están incluidos, los opcionales según lo seleccionado
-            _isChecked: item.es_obligatorio === true ? true : idsSeleccionados.has(item.id)
+            cantidad: itemDelMapa?.cantidad ?? item.cantidad,
+            // Los obligatorios siempre van; los opcionales según lo elegido
+            _isChecked: item.es_obligatorio === true ? true : (itemDelMapa?._isChecked ?? idsSeleccionados.has(item.id)),
         };
     });
 
-    // ✅ NUEVO: Obtener información referencial de grupo_opcional
-    const grupoOpcional = detalleActual?.grupo_opcional;
-    const cantidadALlevar = grupoOpcional?.cantidad_a_llevar;
+    const cantidadALlevar = detalleActual?.grupo_opcional?.cantidad_a_llevar;
+    const opcionales = items.filter((i: any) => !i.es_obligatorio);
+    const opcionalesElegidos = opcionales.filter((i: any) => i._isChecked).length;
+    const combos = Number(detalle.cantidad) || 1;
 
-    // ✅ Contar items seleccionados vs totales
-    const itemsSeleccionados = itemsAMostrar.filter((i: any) => i._isChecked === true);
-    const totalItems = itemsAMostrar.length;
+    const toggleOpcional = (itemIndex: number, checked: boolean) => {
+        const nuevosItems = items.map((it: any, i: number) => (i === itemIndex ? { ...it, _isChecked: checked } : it));
+        setComboItemsMap((prev: Record<number, any[]>) => ({ ...prev, [comboId]: nuevosItems }));
+        onComboItemsChange?.(index, nuevosItems);
+    };
 
     return (
-        <Fragment key={`combo-${index}`}>
-            {/* ✅ INFORMACIÓN REFERENCIAL: Cantidad de productos opcionales a elegir */}
-            {cantidadALlevar && (
-                <tr className="border-l-2 border-border bg-muted/30">
-                    <td colSpan={6} className="px-4 py-3">
-                        <div className="flex items-center gap-2 text-sm text-foreground/80">
-                            <span className="text-lg">ℹ️</span>
-                            <span className="font-medium">Referencia:</span>
-                            <span>Seleccionar <strong>{cantidadALlevar}</strong> producto{cantidadALlevar !== 1 ? 's' : ''} opcional{cantidadALlevar !== 1 ? 's' : ''}</span>
-                        </div>
-                    </td>
-                </tr>
-            )}
-
-            {/* ✅ NUEVO: Header mostrando resumen de selección + cantidad obligatoria por producto */}
-            <tr className="border-l-2 border-border bg-muted/30">
-                <td colSpan={6} className="px-4 py-3">
-                    <div className="flex items-center justify-between">
-                        {/* <div className="flex items-center gap-2 text-sm">
-                            <span className="text-foreground/80 font-medium">📦 Componentes:</span>
-                            <span className="text-foreground/80">
-                                <strong className="text-green-600 dark:text-green-400">{itemsSeleccionados.length} seleccionados</strong>
-                                {' '}/ {totalItems} disponibles
+        <tr className="bg-muted/20 hover:bg-muted/20">
+            <td colSpan={totalColumnas} className="px-2 pt-0 pb-2">
+                <div className="ml-6 rounded-md border border-l-2 border-l-violet-500 bg-card">
+                    {/* Encabezado: qué es y cuántos opcionales faltan elegir */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-2.5 py-1 text-[11px] text-muted-foreground">
+                        <span className="flex items-center gap-1 font-medium tracking-wide uppercase">
+                            <Package className="h-3 w-3" /> Componentes por combo
+                        </span>
+                        <span className="font-mono">× {fmtCant(combos)}</span>
+                        {opcionales.length > 0 && (
+                            <span
+                                className={`ml-auto rounded px-1.5 py-0.5 font-medium ${
+                                    cantidadALlevar && opcionalesElegidos !== Number(cantidadALlevar)
+                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+                                        : 'bg-muted text-foreground/80'
+                                }`}
+                            >
+                                Opcionales: {opcionalesElegidos}
+                                {cantidadALlevar ? ` de ${cantidadALlevar}` : `/${opcionales.length}`}
                             </span>
-                        </div> */}
-                        <div className="flex items-center gap-3 text-sm">
-                            <span className="text-foreground/80">💡 Cantidad obligatoria por combo:</span>
-                            <span className="text-foreground/80 font-medium border bg-background px-2 py-1 rounded">
-                                {itemsAMostrar
-                                    .filter(i => i.es_obligatorio)
-                                    .map(i => `${i.cantidad}×${i.producto_sku || i.producto_nombre}`)
-                                    .join(' + ')}
-                            </span>
-                        </div>
+                        )}
                     </div>
-                </td>
-            </tr>
 
-            {/* Mostrar TODOS los componentes del combo */}
-            {itemsAMostrar.map((item: any, itemIndex: number) => (
-                <tr key={`combo-item-${index}-${itemIndex}`} className={`border-l-4 py-1 ${item._isChecked === true
-                    ? 'bg-green-50 dark:bg-green-900/10 border-green-400'
-                    : 'bg-muted/50 opacity-60 border-input'
-                    }`}>
-                    {/* Celda vacía bajo la columna ID de la tabla de detalles (mantiene la alineación) */}
-                    <td className="px-2 py-3" />
-                    {/* Selector + Producto + Cantidad Obligatoria */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                            {/* Checkbox */}
-                            {item.es_obligatorio === false ? (
-                                <input
-                                    type="checkbox"
-                                    checked={item._isChecked === true}
-                                    disabled={readOnly}
-                                    onChange={(e) => {
-                                        const nuevosItems = [...itemsAMostrar];
-                                        nuevosItems[itemIndex]._isChecked = e.target.checked;
-                                        if (comboIdDisplay) {
-                                            setComboItemsMap(prev => ({
-                                                ...prev,
-                                                [comboIdDisplay]: nuevosItems
-                                            }));
-                                        }
-                                        onComboItemsChange?.(index, nuevosItems);
-                                    }}
-                                    className="w-4 h-1 rounded border-input text-green-600 cursor-pointer accent-green-600 disabled:cursor-not-allowed disabled:opacity-50"
-                                    title={readOnly ? (item._isChecked ? "Seleccionado" : "No seleccionado") : (item._isChecked ? "Deseleccionar" : "Seleccionar")}
-                                />
-                            ) : (
-                                <span className="w-4 h-4 flex items-center justify-center text-green-600 dark:text-green-400 text-sm">✓</span>
-                            )}
-                            <div className="flex flex-col gap-0.5">
-                                <div className="text-sm font-medium text-foreground/80">
-                                    {item.producto_nombre}
-                                    {item.es_obligatorio && <span className="text-foreground/80 ml-1 text-xs">*</span>}
-                                </div>
-                                {/* ✅ NUEVO: Mostrar cantidad obligatoria por combo */}
-                                <div className="text-xs text-foreground/80 border bg-muted/50 px-2 py-0.5 rounded-sm w-fit">
-                                    📦 {item.cantidad} × combo
-                                </div>
-                            </div>
-                        </div>
-                    </td>
+                    <ul className="divide-y text-xs">
+                        {items.map((item: any, itemIndex: number) => {
+                            const total = (Number(item.cantidad) || 0) * combos;
+                            const stock = stockComponenteEnAlmacen(item, detalle.almacen_id);
+                            const faltaStock = item._isChecked && stock < total;
+                            return (
+                                <li
+                                    key={`combo-item-${index}-${item.id ?? itemIndex}`}
+                                    className={`grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2.5 py-1 sm:grid-cols-[1rem_minmax(0,1fr)_7rem_8rem_6rem_6rem] ${
+                                        item._isChecked ? '' : 'opacity-55'
+                                    }`}
+                                >
+                                    {/* Obligatorio (✓) u opcional (checkbox) */}
+                                    {item.es_obligatorio ? (
+                                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-label="Obligatorio" />
+                                    ) : (
+                                        <input
+                                            type="checkbox"
+                                            checked={item._isChecked === true}
+                                            disabled={readOnly}
+                                            onChange={(e) => toggleOpcional(itemIndex, e.target.checked)}
+                                            className="h-3.5 w-3.5 cursor-pointer accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                            title={item._isChecked ? 'Quitar del combo' : 'Incluir en el combo'}
+                                        />
+                                    )}
 
-                    {/* SKU */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-muted-foreground">
-                            {item.producto_sku || '-'}
-                        </span>
-                    </td>
+                                    {/* Nombre + SKU */}
+                                    <div className="flex min-w-0 items-baseline gap-2">
+                                        <span className="truncate font-medium" title={item.producto_nombre}>
+                                            {item.producto_nombre}
+                                        </span>
+                                        {item.producto_sku && (
+                                            <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{item.producto_sku}</span>
+                                        )}
+                                        {!item.es_obligatorio && (
+                                            <span className="shrink-0 rounded border px-1 text-[10px] text-muted-foreground uppercase">opcional</span>
+                                        )}
+                                    </div>
 
-                    {/* Cantidad Total Calculada */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex flex-col gap-1.5 items-start">
-                            {/* ✅ NUEVO: Mostrar cálculo total como input read-only */}
-                            <input
-                                type="text"
-                                readOnly
-                                value={`${(item.cantidad * (detalle.cantidad || 1)).toFixed(2)}`}
-                                className="h-8 w-28 cursor-default rounded-md border bg-muted/40 px-2 text-center font-mono text-sm font-semibold tabular-nums"
-                                title={`${item.cantidad} × ${detalle.cantidad || 1} combo${(detalle.cantidad || 1) !== 1 ? 's' : ''}`}
-                            />
-                            {/* Detalles del cálculo */}
-                            <div className="text-xs text-muted-foreground px-2">
-                                <span className="text-green-700 dark:text-green-400 font-semibold">
-                                    {item.cantidad}
-                                </span>
-                                <span className="mx-1">×</span>
-                                <span className="text-foreground/80 font-semibold">
-                                    {detalle.cantidad || 1}
-                                </span>
-                                {/* Stock disponible */}
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold text-muted-foreground bg-muted">
-                                    📊 Stock: {item.stock_disponible ?? 0}
-                                </span>
-                            </div>
+                                    {/* Cantidad: por combo × combos = total */}
+                                    <div
+                                        className="text-right font-mono tabular-nums"
+                                        title={`${fmtCant(Number(item.cantidad) || 0)} por combo × ${fmtCant(combos)} combo${combos !== 1 ? 's' : ''}`}
+                                    >
+                                        <span className="text-muted-foreground">
+                                            {fmtCant(Number(item.cantidad) || 0)}×{fmtCant(combos)} ={' '}
+                                        </span>
+                                        <span className="font-semibold">{fmtCant(total)}</span>
+                                        {item.unidad_medida_nombre && (
+                                            <span className="ml-1 font-sans text-[10px] text-muted-foreground">{item.unidad_medida_nombre}</span>
+                                        )}
+                                    </div>
 
-                        </div>
-                    </td>
+                                    {/* Stock disponible (rojo si no alcanza) */}
+                                    <div className="hidden text-right sm:block">
+                                        <span
+                                            className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
+                                                faltaStock
+                                                    ? 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300'
+                                                    : 'bg-muted text-muted-foreground'
+                                            }`}
+                                            title="Stock disponible del componente"
+                                        >
+                                            Stock {fmtCant(stock)}
+                                        </span>
+                                    </div>
 
-                    {/* Precio */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs font-semibold text-foreground/80">
-                            {formatCurrencyWith2Decimals(item.precio_unitario || 0)}
-                        </span>
-                    </td>
-
-                    {tipo === 'compra' && (
-                        <>
-                            <td className="px-4 py-3 whitespace-nowrap"></td>
-                            <td className="px-4 py-3 whitespace-nowrap"></td>
-                        </>
-                    )}
-
-                    {/* Subtotal */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs font-bold text-foreground/80">
-                            {formatCurrencyWith2Decimals((item.cantidad || 0) * (item.precio_unitario || 0))}
-                        </span>
-                    </td>
-
-                    {/* Categoría */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-muted-foreground">
-                            {item.producto_categoria || '-'}
-                        </span>
-                    </td>
-
-                    {/* Unidad */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-muted-foreground">
-                            {item.unidad_medida_nombre || '-'}
-                        </span>
-                    </td>
-
-                    {/* Marca */}
-                    <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-xs text-muted-foreground">
-                            {item.producto_marca || '-'}
-                        </span>
-                    </td>
-                </tr>
-            ))}
-        </Fragment>
+                                    {/* Precio unitario y subtotal por combo (referencia) */}
+                                    <div className="hidden text-right text-muted-foreground tabular-nums sm:block" title="Precio unitario">
+                                        {formatCurrencyWith2Decimals(item.precio_unitario || 0)}
+                                    </div>
+                                    <div className="hidden text-right font-semibold tabular-nums sm:block" title="Subtotal por combo">
+                                        {formatCurrencyWith2Decimals((Number(item.cantidad) || 0) * (item.precio_unitario || 0))}
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            </td>
+        </tr>
     );
 }

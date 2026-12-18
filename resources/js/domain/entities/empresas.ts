@@ -30,6 +30,7 @@ export interface Empresa extends BaseEntity {
   permite_productos_combo?: boolean;
   permite_productos_adicionales?: boolean;
   permite_productos_produccion?: boolean;
+  logistica_envios?: boolean;
   created_at?: string;
   updated_at?: string;
   // Conteos (withCount) en el listado
@@ -65,4 +66,5 @@ export interface EmpresaFormData extends BaseFormData {
   permite_productos_combo?: boolean;
   permite_productos_adicionales?: boolean;
   permite_productos_produccion?: boolean;
+  logistica_envios?: boolean;
 }

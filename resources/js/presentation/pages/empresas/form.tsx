@@ -29,7 +29,8 @@ type LogoKey = 'logo_principal' | 'logo_compacto' | 'logo_footer' | 'fav_ico';
 const LOGOS: { key: LogoKey; label: string; hint: string; accept: string; aspecto: 'square' | 'wide' }[] = [
     { key: 'logo_principal', label: 'Logo principal', hint: 'JPG, PNG, GIF · 4 MB', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
     { key: 'logo_compacto', label: 'Logo compacto', hint: 'JPG, PNG, GIF · 4 MB', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
-    { key: 'logo_footer', label: 'Logo de pie', hint: 'JPG, PNG, GIF · 4 MB', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
+    // Columna logo_footer: es el logo de la CABECERA de tickets y hojas A4 (no un pie)
+    { key: 'logo_footer', label: 'Logo de impresiones', hint: 'Tickets y A4 · ideal en blanco y negro', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
     { key: 'fav_ico', label: 'Favicon', hint: 'ICO, PNG, SVG · 2 MB', accept: '.ico,image/png,image/svg+xml,image/x-icon', aspecto: 'square' },
 ];
 

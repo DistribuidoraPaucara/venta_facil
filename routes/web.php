@@ -188,7 +188,14 @@ Route::middleware(['auth', 'verified', 'platform'])->group(function () {
         Route::post('validar', [\App\Http\Controllers\ProductoPlanillaController::class, 'validar'])->name('validar');
         Route::post('importar', [\App\Http\Controllers\ProductoPlanillaController::class, 'importar'])->name('importar');
     });
-    Route::get('productos/crear/moderno', [\App\Http\Controllers\ProductoController::class, 'createModerno'])->middleware('permission:productos.manage')->name('productos.create.moderno');
+    // Roles, permisos y asignaciones con planilla Excel (copiar la configuración a otra base)
+    Route::prefix('roles-permisos/importar-exportar')->name('roles-permisos.planilla.')->middleware('permission:roles.manage-permissions')->group(function () {
+        Route::get('/', [\App\Http\Controllers\RolesPermisosPlanillaController::class, 'index'])->name('index');
+        Route::get('descargar', [\App\Http\Controllers\RolesPermisosPlanillaController::class, 'descargar'])->name('descargar');
+        Route::post('validar', [\App\Http\Controllers\RolesPermisosPlanillaController::class, 'validar'])->name('validar');
+        Route::post('importar', [\App\Http\Controllers\RolesPermisosPlanillaController::class, 'importar'])->name('importar');
+    });
+    Route::get('productos/crear/moderno',[\App\Http\Controllers\ProductoController::class, 'createModerno'])->middleware('permission:productos.manage')->name('productos.create.moderno');
     Route::get('productos/paginados/listar', [\App\Http\Controllers\ProductoController::class, 'getPaginados'])->middleware('permission:productos.manage')->name('productos.paginados');
     Route::get('productos/filtros/datos', [\App\Http\Controllers\ProductoController::class, 'getFiltrosData'])->middleware('permission:productos.manage')->name('productos.filtros-data');
 

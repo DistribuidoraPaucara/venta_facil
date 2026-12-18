@@ -26,6 +26,7 @@ use App\Models\TipoAjusteInventario;
 use App\Models\TipoPrecio;
 use App\Models\UnidadMedida;
 use App\Services\Compra\ProductoProveedorService;
+use App\Services\ComboComposicionService;
 use App\Services\ComboStockService;
 use App\Services\ProductoStockService;
 use Illuminate\Http\JsonResponse;
@@ -585,9 +586,15 @@ class ProductoController extends Controller
                     'uso_de_medicacion'       => $sanitize($data['uso_de_medicacion'] ?? null), // ✨ NUEVO - Campo para farmacias
                     'visible_app'             => $data['visible_app'] ?? true,        // ✨ NUEVO - Visible en app
                     'es_de_produccion'        => $data['es_de_produccion'] ?? false,   // 🏭 NUEVO - Indicador de producción
+                    'es_combo'                => (bool) ($data['es_combo'] ?? false),
                 ]);
 
                 $this->sincronizarProveedores($producto, $data);
+
+                // Composición del combo (componentes + grupo opcional)
+                if ($producto->es_combo) {
+                    ComboComposicionService::sincronizar($producto, $data['combo_items'] ?? [], $data['combo_grupo'] ?? null);
+                }
 
                 // Gestionar códigos de barra usando la nueva tabla
                 if (! empty($codigosValidos)) {
@@ -1131,6 +1138,9 @@ class ProductoController extends Controller
 
         $payload['es_fraccionado'] = (bool) $producto->es_fraccionado;
         $payload['es_combo']       = (bool) $producto->es_combo;
+        if ($producto->es_combo) {
+            $payload = array_merge($payload, ComboComposicionService::paraFormulario($producto));
+        }
         $payload['es_alquilable']  = (bool) $producto->es_alquilable; // ✨ NUEVO - Producto alquilable
         $payload['es_de_produccion'] = (bool) $producto->es_de_produccion; // 🏭 NUEVO
         $payload['visible_app']    = (bool) $producto->visible_app; // ✨ NUEVO - Visible en app
@@ -1900,6 +1910,15 @@ class ProductoController extends Controller
                         Log::info('🏭 Receta eliminada (producto no es de producción)', [
                             'producto_id' => $producto->id,
                         ]);
+                    }
+                }
+
+                // Composición del combo: solo si el formulario la mandó (otros clientes no la tocan)
+                if (! empty($data['combo_enviado'])) {
+                    if ($producto->es_combo) {
+                        ComboComposicionService::sincronizar($producto, $data['combo_items'] ?? [], $data['combo_grupo'] ?? null);
+                    } else {
+                        ComboComposicionService::limpiar($producto);
                     }
                 }
             });
@@ -4216,8 +4235,16 @@ class ProductoController extends Controller
         // ✅ SIMPLIFICADO: Permite combos automáticamente en búsqueda normal
         // Compras: también por el código del producto en el catálogo de sus proveedores (producto_proveedor)
         $esCompra = (string) $tipo === 'compra';
+        // Texto sin tildes ni mayúsculas, igual en PHP (lo buscado) y en SQL (las columnas, con translate de PostgreSQL)
+        $conTilde          = 'áéíóúàèìòùäëïöüâêîôûñç';
+        $sinTilde          = 'aeiouaeiouaeiouaeiounc';
+        $normalizar        = fn (string $columna) => "translate(lower(coalesce({$columna}, '')), '{$conTilde}', '{$sinTilde}')";
+        $textoNormalizado  = strtr(mb_strtolower(trim((string) $q)), array_combine(mb_str_split($conTilde), mb_str_split($sinTilde)));
+        // Hasta 6 palabras; los % y _ escritos se toman literales
+        $tokens = array_slice(array_values(array_filter(preg_split('/\s+/u', $textoNormalizado))), 0, 6);
+        $tokens = array_map(fn ($t) => addcslashes($t, '%_\\'), $tokens);
         $productos = $construirQueryBase(Producto::query())
-            ->where(function ($query) use ($searchLower, $esExacta, $esCompra) {
+            ->where(function ($query) use ($searchLower, $esExacta, $esCompra, $tokens, $normalizar) {
                 if ($esExacta) {
                     // ✅ BÚSQUEDA EXACTA: Para código de barras (escáner). Sin distinguir mayúsculas:
                     // $searchLower va en minúsculas y hay códigos/SKU con letras ("ORN-12-CM", "PRO0097")
@@ -4228,26 +4255,34 @@ class ProductoController extends Controller
                         })
                         ->when($esCompra, fn ($q) => $q->orWhereHas('productoProveedores', fn ($pp) => $pp->whereRaw('LOWER(codigo_proveedor) = ?', [$searchLower])));
                 } else {
-                    // ✅ BÚSQUEDA PARCIAL: Para texto (búsqueda manual)
-                    $query->whereRaw('LOWER(nombre) like ?', ["%$searchLower%"])
-                        ->orWhereRaw('LOWER(codigo_barras) like ?', ["%$searchLower%"])
-                        ->orWhereRaw('LOWER(sku) like ?', ["%$searchLower%"])
-                        ->orWhereRaw('LOWER(descripcion) like ?', ["%$searchLower%"])
-                        ->orWhereHas('codigosBarra', function ($codigoQuery) use ($searchLower) {
-                            $codigoQuery->whereRaw('LOWER(codigo) like ?', ["%$searchLower%"]);
-                        })
-                        ->when($esCompra, fn ($q) => $q->orWhereHas('productoProveedores', fn ($pp) => $pp->whereRaw('LOWER(codigo_proveedor) like ?', ["%$searchLower%"])));
+                    // BÚSQUEDA PARCIAL (texto escrito): cada palabra debe aparecer en algún campo, en cualquier orden,
+                    // sin distinguir tildes ni mayúsculas ("coca 2l" → "COCA COLA 2L", "azucar" → "AZÚCAR")
+                    if (empty($tokens)) {
+                        $query->whereRaw('false'); // solo espacios: no listar todo el catálogo
+                    }
+                    foreach ($tokens as $token) {
+                        $like = "%{$token}%";
+                        $query->where(function ($w) use ($like, $esCompra, $normalizar) {
+                            $w->whereRaw($normalizar('nombre') . ' like ?', [$like])
+                                ->orWhereRaw($normalizar('codigo_barras') . ' like ?', [$like])
+                                ->orWhereRaw($normalizar('sku') . ' like ?', [$like])
+                                ->orWhereRaw($normalizar('descripcion') . ' like ?', [$like])
+                                ->orWhereHas('codigosBarra', fn ($cq) => $cq->whereRaw('LOWER(codigo) like ?', [$like]))
+                                ->when($esCompra, fn ($q) => $q->orWhereHas('productoProveedores', fn ($pp) => $pp->whereRaw('LOWER(codigo_proveedor) like ?', [$like])));
+                        });
+                    }
                 }
             })
-            // Relevancia: nombre exacto > empieza con el texto > alguna palabra empieza con el texto > contiene
+            // Relevancia: nombre exacto > empieza con el texto > alguna palabra empieza con el texto > contiene la frase > el resto
             ->orderByRaw(
                 'CASE
-                    WHEN LOWER(nombre) = ? THEN 0
-                    WHEN LOWER(nombre) LIKE ? THEN 1
-                    WHEN LOWER(nombre) LIKE ? THEN 2
-                    ELSE 3
+                    WHEN ' . $normalizar('nombre') . ' = ? THEN 0
+                    WHEN ' . $normalizar('nombre') . ' LIKE ? THEN 1
+                    WHEN ' . $normalizar('nombre') . ' LIKE ? THEN 2
+                    WHEN ' . $normalizar('nombre') . ' LIKE ? THEN 3
+                    ELSE 4
                 END',
-                [$searchLower, "$searchLower%", "% $searchLower%"]
+                [$textoNormalizado, "$textoNormalizado%", "% $textoNormalizado%", "%$textoNormalizado%"]
             )
             // Desempate: nombre más corto = más parecido a lo buscado ("BLACK 330ml" antes que "Black Erva Sab. ...")
             ->orderByRaw('CHAR_LENGTH(nombre) ASC')
@@ -4472,9 +4507,10 @@ class ProductoController extends Controller
                         ->with([
                             'producto' => function ($pq) use ($almacenId) {
                                 $pq->select('id', 'nombre', 'sku', 'codigo_barras', 'precio_venta', 'unidad_medida_id')
-                                    ->with(['stock' => function ($sq) use ($almacenId) {
-                                        // ✅ MEJORADO: Filtrar stock por almacén durante la carga
-                                        $sq->where('almacen_id', $almacenId);
+                                    // Stock de todos los almacenes: construirComboItems toma el del almacén principal
+                                    // y además arma stock_por_almacen (ventas con almacén por línea)
+                                    ->with(['stock' => function ($sq) {
+                                        $sq->select('id', 'producto_id', 'almacen_id', 'cantidad', 'cantidad_disponible');
                                     }]);
                             },
                             'producto.unidad:id,nombre,codigo',
