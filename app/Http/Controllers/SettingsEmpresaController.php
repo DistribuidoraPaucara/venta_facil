@@ -53,6 +53,7 @@ class SettingsEmpresaController extends Controller
                 'permite_productos_adicionales' => (bool) $empresa->permite_productos_adicionales,
                 'permite_productos_produccion' => (bool) $empresa->permite_productos_produccion,
                 'logistica_envios' => (bool) $empresa->logistica_envios,
+                'imprimir_al_crear_venta' => (bool) $empresa->imprimir_al_crear_venta,
             ],
         ]);
     }
@@ -97,6 +98,7 @@ class SettingsEmpresaController extends Controller
             'permite_productos_adicionales' => ['nullable', 'boolean'],
             'permite_productos_produccion' => ['nullable', 'boolean'],
             'logistica_envios' => ['nullable', 'boolean'],
+            'imprimir_al_crear_venta' => ['nullable', 'boolean'],
         ]);
 
         // Logos: principal (sistema) y de impresiones (logo_footer, cabecera de tickets y hojas A4).

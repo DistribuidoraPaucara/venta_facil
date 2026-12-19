@@ -603,6 +603,8 @@ class VentaController extends Controller
             'estados_documento'    => EstadoDocumento::where('activo', true)->select('id', 'codigo', 'nombre', 'color', 'icono')->get(), // ✅ NUEVO: Estados de documento
             'almacen_id_empresa'   => $almacenIdEmpresa,                                                               // ✅ NUEVO: Almacén de la empresa
             'es_farmacia'          => (bool) $empresaUsuario?->es_farmacia,                                            // ✅ NUEVO: Indicador para mostrar/ocultar campos de medicamentos
+            // Sin empresa se mantiene el comportamiento anterior (imprimir)
+            'imprimir_al_crear_venta' => (bool) ($empresaUsuario?->imprimir_al_crear_venta ?? true),
             'logistica_envios'     => (bool) $empresaUsuario?->logistica_envios,                                       // ✅ NUEVO: Indicador para mostrar/ocultar logística de envíos
                                                                                                                        // ✅ NUEVO (2026-03-03): Direcciones de clientes con observaciones para mostrar en formulario
             'direcciones_clientes' => \App\Models\DireccionCliente::where('activa', true)

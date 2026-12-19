@@ -44,6 +44,7 @@ class StoreEmpresaRequest extends FormRequest
             'permite_productos_adicionales' => ['nullable', 'boolean'],
             'permite_productos_produccion' => ['nullable', 'boolean'],
             'logistica_envios' => ['nullable', 'boolean'],
+            'imprimir_al_crear_venta' => ['nullable', 'boolean'],
             'activo' => ['nullable', 'boolean'],
             'es_principal' => ['nullable', 'boolean'],
         ];

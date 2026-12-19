@@ -46,6 +46,7 @@ class UpdateEmpresaRequest extends FormRequest
             'permite_productos_adicionales' => ['nullable', 'boolean'],
             'permite_productos_produccion' => ['nullable', 'boolean'],
             'logistica_envios' => ['nullable', 'boolean'],
+            'imprimir_al_crear_venta' => ['nullable', 'boolean'],
         ];
     }
 
@@ -119,6 +120,10 @@ class UpdateEmpresaRequest extends FormRequest
 
         if ($this->has('logistica_envios')) {
             $this->merge(['logistica_envios' => $this->boolean('logistica_envios')]);
+        }
+
+        if ($this->has('imprimir_al_crear_venta')) {
+            $this->merge(['imprimir_al_crear_venta' => $this->boolean('imprimir_al_crear_venta')]);
         }
 
         // ✨ NUEVO: Convertir permite_productos_produccion

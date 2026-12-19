@@ -41,6 +41,7 @@ class Empresa extends Model
         'permite_productos_combo',
         'permite_productos_adicionales',
         'permite_productos_produccion',
+        'imprimir_al_crear_venta',
     ];
 
     protected function casts(): array
@@ -58,6 +59,7 @@ class Empresa extends Model
             'permite_productos_combo' => 'boolean',
             'permite_productos_adicionales' => 'boolean',
             'permite_productos_produccion' => 'boolean',
+            'imprimir_al_crear_venta' => 'boolean',
         ];
     }
 

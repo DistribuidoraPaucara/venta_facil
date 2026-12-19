@@ -88,6 +88,8 @@ interface PageProps extends InertiaPageProps {
     almacen_id_empresa: number; // ✅ NUEVO: Almacén de la empresa principal
     almacenes_venta?: Array<{ id: number; nombre: string }>; // Almacenes elegibles por línea (ej. SALA y REFRIGERADOR)
     es_farmacia: boolean; // ✅ NUEVO: Indicador para mostrar/ocultar campos de medicamentos
+    logistica_envios?: boolean;
+    imprimir_al_crear_venta?: boolean; // Config. de empresa: imprimir el ticket al crear la venta
     auth: {
         user: {
             id: number;
@@ -118,6 +120,7 @@ export default function VentaForm() {
         almacenes_venta = [],
         es_farmacia,
         logistica_envios,
+        imprimir_al_crear_venta = true,
         auth,
         venta,
     } = usePage<PageProps>().props;
@@ -1669,8 +1672,8 @@ export default function VentaForm() {
                 setPagos([]);
 
                 // Ticket de 80 mm a la impresora predeterminada (solo al crear; con Chrome en --kiosk-printing, sin diálogo).
-                // Farmacia incluida: el servidor elige su plantilla de ticket
-                if (!isEditing) {
+                // Farmacia incluida: el servidor elige su plantilla de ticket. Se desactiva en la config. de empresa
+                if (!isEditing && imprimir_al_crear_venta) {
                     imprimirTicketVenta(ventaId).catch((error) => {
                         console.error('[Venta] No se pudo imprimir el ticket:', error);
                         NotificationService.error(
