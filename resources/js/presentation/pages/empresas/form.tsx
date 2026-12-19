@@ -75,7 +75,7 @@ export default function EmpresaForm({ empresa }: EmpresaFormPageProps) {
         mensaje_legal: empresa?.mensaje_legal ?? '',
         activo: empresa?.activo ?? true,
         es_principal: empresa?.es_principal ?? false,
-        ...(Object.fromEntries(FUNCIONALIDADES.map((f) => [f.key, Boolean(empresa?.[f.key])])) as Record<FuncionalidadKey, boolean>),
+        ...(Object.fromEntries(FUNCIONALIDADES.map((f) => [f.key, empresa ? Boolean(empresa[f.key]) : f.key === 'imprimir_al_crear_venta'])) as Record<FuncionalidadKey, boolean>),
         logo_principal: null,
         logo_compacto: null,
         logo_footer: null,
