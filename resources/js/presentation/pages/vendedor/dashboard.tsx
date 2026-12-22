@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 import { MetricCard } from '@/presentation/components/dashboard/metric-card';
-import { ChartWrapper } from '@/presentation/components/dashboard/chart-wrapper';
+import { GraficoVentasCard } from '@/presentation/components/dashboard/grafico-ventas-card';
 import { AlertasStock } from '@/presentation/components/dashboard/alertas-stock';
 import { ProductosMasVendidos } from '@/presentation/components/dashboard/productos-mas-vendidos';
 import { PeriodSelector } from '@/presentation/components/dashboard/period-selector';
@@ -241,9 +241,7 @@ export default function VendedorDashboard({
                 {/* Gráficos */}
                 <div className="grid gap-6 lg:grid-cols-2">
                     {/* Gráfico de ventas */}
-                    <ChartWrapper
-                        title="Evolución de Ventas"
-                        type="line"
+                    <GraficoVentasCard
                         data={safeGraficoVentas}
                         loading={loading}
                         className="lg:col-span-2"

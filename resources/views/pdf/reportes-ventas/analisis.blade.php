@@ -111,7 +111,7 @@
         <tr>
             <td><div class="lbl">Total vendido</div><div class="kpi-val">Bs {{ $bs($k['total']) }}</div><div class="kpi-sub">{!! $delta($a['var_total']) !!}</div></td>
             <td><div class="lbl">Ventas</div><div class="kpi-val">{{ $n($k['ventas']) }}</div><div class="kpi-sub">{!! $delta($a['var_ventas']) !!}</div></td>
-            <td><div class="lbl">Ticket promedio</div><div class="kpi-val">Bs {{ $bs($k['ticket']) }}</div><div class="kpi-sub">{!! $delta($a['var_ticket']) !!}</div></td>
+            <td><div class="lbl">Venta promedio</div><div class="kpi-val">Bs {{ $bs($k['ticket']) }}</div><div class="kpi-sub">{!! $delta($a['var_ticket']) !!}</div></td>
             <td><div class="lbl">Unidades</div><div class="kpi-val">{{ $n($k['unidades']) }}</div></td>
             <td><div class="lbl">Clientes distintos</div><div class="kpi-val">{{ $n($k['clientes']) }}</div></td>
             <td><div class="lbl">Anuladas</div><div class="kpi-val {{ $k['anuladas'] ? 'neg' : '' }}">{{ $n($k['anuladas']) }}</div><div class="kpi-sub">Bs {{ $bs($k['anuladas_monto']) }} fuera del total</div></td>

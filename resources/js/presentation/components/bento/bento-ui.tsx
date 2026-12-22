@@ -123,6 +123,41 @@ export function CountPill({ children }: { children: ReactNode }) {
     return <span className="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">{children}</span>;
 }
 
+/** Franja de métricas compactas dentro de una BentoCard (bodyClassName="p-0"): celdas separadas por divisores. */
+export function KpiStrip({ className, children }: { className?: string; children: ReactNode }) {
+    return <div className={cn('grid grid-cols-2 divide-x divide-y border-b sm:divide-y-0', className)}>{children}</div>;
+}
+
+/** Celda de KpiStrip: etiqueta + cifra mono. `tone` colorea icono y cifra (solo para estado). */
+export function MiniKpi({
+    icon: Icon,
+    label,
+    value,
+    hint,
+    tone,
+    size = 'sm',
+}: {
+    icon: LucideIcon;
+    label: string;
+    value: ReactNode;
+    hint?: ReactNode;
+    tone?: string;
+    /** `md` = +2px en todos los textos (para tarjetas con lectura más cómoda). */
+    size?: 'sm' | 'md';
+}) {
+    const md = size === 'md';
+    return (
+        <div className="flex min-w-0 flex-col gap-0.5 px-3 py-2">
+            <span className={cn('flex items-center gap-1 text-muted-foreground', md ? 'text-[13px]' : 'text-[11px]')}>
+                <Icon className={cn(md ? 'h-3.5 w-3.5' : 'h-3 w-3', tone)} />
+                {label}
+            </span>
+            <span className={cn('font-mono font-semibold tabular-nums leading-tight', md ? 'text-lg' : 'text-base', tone)}>{value}</span>
+            {hint && <span className={cn('truncate font-mono tabular-nums text-muted-foreground', md ? 'text-xs' : 'text-[10px]')}>{hint}</span>}
+        </div>
+    );
+}
+
 /** Confirmación "guardado" con fade (verde = éxito, con icono para no depender solo del color). */
 export function SavedIndicator({ show, label = 'Cambios guardados' }: { show: boolean; label?: string }) {
     return (

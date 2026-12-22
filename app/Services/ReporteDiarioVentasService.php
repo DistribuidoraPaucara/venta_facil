@@ -33,15 +33,64 @@ class ReporteDiarioVentasService
         // 2️⃣ DESGLOSE POR CAJA
         $ventasPorCaja = $this->obtenerVentasPorCaja($fecha, $fechaFin);
 
+        // Cajas activas = los mismos turnos del desglose (incluye los abiertos un día anterior)
+        $resumenGeneral['cajas_activas'] = $ventasPorCaja->count();
+
         // 3️⃣ DETALLES EXTENDIDOS
         $detallesPorCaja = $this->obtenerDetallesPorCaja($ventasPorCaja);
+
+        // 4️⃣ VENTAS FUERA DE CAJA: las del día que no cayeron en el horario de ninguna apertura
+        $idsEnCaja = $ventasPorCaja->flatMap(fn ($c) => $c['ventas']->pluck('id'))->unique();
+        $fueraDeCaja = Venta::whereBetween('created_at', [$fecha, $fechaFin])
+            ->whereNotIn('id', $idsEnCaja)
+            ->with(['cliente', 'tipoPago', 'estadoDocumento', 'usuario'])
+            ->get();
 
         return [
             'fecha' => $fecha->format('Y-m-d'),
             'fecha_formato' => $fecha->translatedFormat('l d \\d\\e F \\d\\e Y'),
             'resumen_general' => $resumenGeneral,
             'ventas_por_caja' => $detallesPorCaja,
+            'ventas_fuera_caja' => $this->formatearVentas($fueraDeCaja),
+            'comparativo' => [
+                'dia_anterior' => $this->totalesDelDia($fecha->copy()->subDay()),
+                'semana_anterior' => $this->totalesDelDia($fecha->copy()->subWeek()),
+            ],
         ];
+    }
+
+    /**
+     * Total y cantidad de ventas efectivas de un día (para comparar)
+     */
+    private function totalesDelDia(Carbon $dia): array
+    {
+        $fila = Venta::whereBetween('created_at', [$dia->copy()->startOfDay(), $dia->copy()->endOfDay()])
+            ->whereIn('estado_documento_id', self::EFECTIVAS)
+            ->selectRaw('COALESCE(SUM(total), 0) as total, COUNT(*) as cantidad')
+            ->first();
+
+        return [
+            'fecha' => $dia->format('Y-m-d'),
+            'total_ventas' => round((float) ($fila->total ?? 0), 2),
+            'cantidad_ventas' => (int) ($fila->cantidad ?? 0),
+        ];
+    }
+
+    /**
+     * Ventas efectivas agrupadas por hora (0-23) del día
+     */
+    private function ventasPorHora($efectivas): array
+    {
+        return $efectivas
+            ->groupBy(fn ($v) => (int) $v->created_at->format('G'))
+            ->map(fn ($grupo, $hora) => [
+                'hora' => (int) $hora,
+                'total' => round($grupo->sum('total'), 2),
+                'cantidad' => $grupo->count(),
+            ])
+            ->sortKeys()
+            ->values()
+            ->all();
     }
 
     /**
@@ -64,10 +113,11 @@ class ReporteDiarioVentasService
             'ticket_promedio' => round($efectivas->count() > 0 ? $efectivas->sum('total') / $efectivas->count() : 0, 2),
             'anuladas' => $anuladas->count(),
             'monto_anulado' => round($anuladas->sum('total'), 2),
-            'cajas_activas' => $this->contarCajasActivas($inicio, $fin),
+            'cajas_activas' => 0, // se completa con el desglose por caja
             'por_tipo_pago' => $this->desglosePorTipoPago($efectivas),
             'por_estado' => $this->desglosePorEstado($ventas),
             'productos_top' => $this->obtenerProductosTop($efectivas, 5),
+            'por_hora' => $this->ventasPorHora($efectivas),
         ];
     }
 
@@ -76,22 +126,47 @@ class ReporteDiarioVentasService
      */
     private function obtenerVentasPorCaja(Carbon $inicio, Carbon $fin): Collection
     {
-        return AperturaCaja::with(['caja', 'usuario', 'cierre'])
+        $aperturas = AperturaCaja::with(['caja', 'usuario', 'cierre'])
             // Cajas sin empresa_id: se limita por la empresa del usuario que abrió
             ->whereHas('usuario', fn ($q) => $q->where('empresa_id', auth()->user()?->empresa_id))
-            ->whereBetween('fecha', [$inicio, $fin])
+            // Turnos que se cruzan con el día: abiertos ese día, o abiertos antes y que seguían abiertos
+            // (sin cierre, o cerrados ese día o después). Antes solo se tomaban los abiertos ese día y las
+            // ventas de una caja abierta el día anterior quedaban como "fuera de caja".
+            ->where('fecha', '<=', $fin)
+            ->where(function ($q) use ($inicio) {
+                $q->where('fecha', '>=', $inicio)
+                  ->orWhereDoesntHave('cierre')
+                  ->orWhereHas('cierre', fn ($c) => $c->where('fecha', '>=', $inicio));
+            })
             ->orderBy('fecha', 'asc')
-            ->get()
-            ->map(function ($apertura) use ($inicio, $fin) {
+            ->get();
+
+        return $aperturas
+            ->map(function ($apertura) use ($inicio, $fin, $aperturas) {
                 // Ventas de ESTA apertura: misma caja y usuario, entre la apertura y el cierre (o fin del día).
                 // Antes se tomaban todas las ventas del usuario en el día y se duplicaban si abría dos cajas.
                 $desde = $apertura->fecha->greaterThan($inicio) ? $apertura->fecha : $inicio;
                 $hasta = $apertura->cierre?->fecha && $apertura->cierre->fecha->lessThan($fin) ? $apertura->cierre->fecha : $fin;
+                // Un turno termina, a más tardar, cuando la misma caja y usuario abren el siguiente
+                // (hay cierres registrados tarde, p. ej. a las 23:59:59, que se cruzaban con el turno nuevo
+                // y duplicaban sus ventas)
+                $siguiente = $aperturas->first(fn ($a) => $a->caja_id === $apertura->caja_id
+                    && $a->user_id === $apertura->user_id
+                    && $a->fecha->greaterThan($apertura->fecha));
+                if ($siguiente && $siguiente->fecha->lessThan($hasta)) {
+                    $hasta = $siguiente->fecha->copy()->subSecond();
+                }
                 $ventas = Venta::where('usuario_id', $apertura->user_id)
                     ->where('caja_id', $apertura->caja_id)
                     ->whereBetween('created_at', [$desde, $hasta])
                     ->with(['cliente', 'tipoPago', 'estadoDocumento', 'usuario', 'detalles.producto'])
                     ->get();
+
+                // Turno que viene de un día anterior: solo se lista si vendió este día
+                // (evita mostrar todos los días una caja que quedó abierta y olvidada)
+                if ($apertura->fecha->lessThan($inicio) && $ventas->isEmpty()) {
+                    return null;
+                }
 
                 return [
                     'apertura_id' => $apertura->id,
@@ -105,7 +180,9 @@ class ReporteDiarioVentasService
                     'cierre' => $apertura->cierre,
                     'ventas' => $ventas,
                 ];
-            });
+            })
+            ->filter()
+            ->values();
     }
 
     /**
@@ -135,6 +212,8 @@ class ReporteDiarioVentasService
                 'es_maxima' => $esMaxima,
                 'horario' => [
                     'apertura' => $caja['fecha_apertura']->format('H:i:s'),
+                    'apertura_fecha' => $caja['fecha_apertura']->format('Y-m-d'),
+                    'cierre_fecha' => $caja['cierre']?->fecha?->format('Y-m-d'),
                     // La columna del cierre es "fecha" (fecha_cierre no existe y el reporte fallaba con cajas cerradas)
                     'cierre' => $caja['cierre']?->fecha ? $caja['cierre']->fecha->format('H:i:s') : null,
                     'estado' => $caja['cierre'] ? 'CERRADA' : 'ABIERTA',
@@ -235,15 +314,6 @@ class ReporteDiarioVentasService
             ->take($limite)
             ->values()
             ->all();
-    }
-
-    /**
-     * Contar cajas activas
-     */
-    private function contarCajasActivas(Carbon $inicio, Carbon $fin): int
-    {
-        return AperturaCaja::whereHas('usuario', fn ($q) => $q->where('empresa_id', auth()->user()?->empresa_id))
-            ->whereBetween('fecha', [$inicio, $fin])->count();
     }
 
     /**

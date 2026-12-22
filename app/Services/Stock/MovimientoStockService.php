@@ -48,7 +48,9 @@ class MovimientoStockService
         string $referencia_tipo,
         int $referencia_id,
         array $metadataAdicional = [],
-        ?string $numeroDocumento = null  // ✅ NUEVO (2026-06-09): Número del documento para auditoría
+        ?string $numeroDocumento = null,  // ✅ NUEVO (2026-06-09): Número del documento para auditoría
+        // Venta sin stock (empresas.permite_vender_sin_stock): la salida puede dejar total/disponible en negativo
+        bool $permitirNegativo = false
     ): MovimientoInventario {
         try {
             return DB::transaction(function () use (
@@ -58,7 +60,8 @@ class MovimientoStockService
                 $referencia_tipo,
                 $referencia_id,
                 $metadataAdicional,
-                $numeroDocumento
+                $numeroDocumento,
+                $permitirNegativo
             ) {
                 // 1️⃣ Obtener stock actual CON LOCK (evita race conditions)
                 $stock = StockProducto::lockForUpdate()->find($stockProductoId);
@@ -78,7 +81,10 @@ class MovimientoStockService
                 ]);
 
                 // 2️⃣ Validar que la operación es posible ANTES de ejecutar
-                $this->validacion->validarOperacionPosible($stock, $cantidad, $tipo);
+                // (en una venta sin stock permitida no se exige que alcance)
+                if (! ($permitirNegativo && $tipo === MovimientoInventario::TIPO_SALIDA_VENTA)) {
+                    $this->validacion->validarOperacionPosible($stock, $cantidad, $tipo);
+                }
 
                 // 3️⃣ Guardar estado ANTERIOR (para auditoría)
                 $cantidadAnterior = (float)$stock->cantidad;
@@ -173,20 +179,22 @@ class MovimientoStockService
 
                 // 5️⃣ VALIDAR ANTES y DESPUÉS para asegurar integridad en ambos estados
                 // ✅ NUEVO (2026-06-09): Validar estado anterior también
+                // El estado anterior puede ser negativo si antes hubo una venta sin stock: es un hecho, no se rechaza
                 $this->validacion->validarStock((object) [
                     'id' => $stock->id,
                     'cantidad' => $cantidadAnterior,
                     'cantidad_reservada' => $reservadaAnterior,
                     'cantidad_disponible' => $disponibleAnterior,
-                ]);
+                ], permitirNegativo: true);
 
-                // Validar estado posterior
+                // Validar estado posterior: negativo solo en venta sin stock permitida, o en una entrada que
+                // parte de un stock negativo (ej. compra de 2 sobre -5 → -3; sigue negativo pero mejora)
                 $this->validacion->validarStock((object) [
                     'id' => $stock->id,
                     'cantidad' => $nuevoTotal,
                     'cantidad_reservada' => $nuevaReservada,
                     'cantidad_disponible' => $nuevaDisponible,
-                ]);
+                ], permitirNegativo: $permitirNegativo || $cantidad >= 0);
 
                 // 6️⃣ ACTUALIZAR stock_productos
                 $stock->update([

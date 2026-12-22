@@ -20,7 +20,7 @@ export type FuncionalidadKey = Extract<
 export const FUNCIONALIDADES: { key: FuncionalidadKey; label: string; descripcion: string; icon: LucideIcon }[] = [
     { key: 'permite_productos_fraccionados', label: 'Productos fraccionados', descripcion: 'Conversiones de unidades en productos', icon: Scissors },
     { key: 'es_farmacia', label: 'Farmacia', descripcion: 'Campos de medicamentos (principio activo, uso de medicación)', icon: Pill },
-    { key: 'permite_vender_sin_stock', label: 'Vender sin stock', descripcion: 'Venta de servicios/inyectables sin inventario', icon: PackageOpen },
+    { key: 'permite_vender_sin_stock', label: 'Vender sin stock', descripcion: 'Permite vender aunque no haya stock; el inventario queda en negativo hasta la próxima compra', icon: PackageOpen },
     { key: 'permite_productos_alquilables', label: 'Alquilables', descripcion: 'Marcar productos como alquilables', icon: Repeat },
     { key: 'permite_productos_comida', label: 'Comida', descripcion: 'Productos de comida sin control de stock', icon: CookingPot },
     { key: 'permite_productos_combo', label: 'Combos', descripcion: 'Combos de productos', icon: ShoppingBasket },

@@ -27,6 +27,8 @@ interface ProductoTableRowProps {
     esAumento: boolean;
     subtotalEditable?: boolean; // Ventas: escribir el subtotal calcula la cantidad
     es_farmacia?: boolean;
+    /** Empresa con "Vender sin stock": cualquier producto se vende aunque no alcance el stock */
+    vende_sin_stock?: boolean;
     default_tipo_precio_id?: number | string;
     comboItemsMap: Record<number, any[]>;
     setComboItemsMap: (value: any) => void;
@@ -76,6 +78,7 @@ export default function ProductoTableRow({
     esAumento,
     subtotalEditable = false,
     es_farmacia = false,
+    vende_sin_stock = false,
     default_tipo_precio_id,
     comboItemsMap,
     setComboItemsMap,
@@ -223,9 +226,11 @@ export default function ProductoTableRow({
         }
     }
     // En ventas el disponible se descuenta en vivo con la cantidad ingresada (no aplica a proformas ya convertidas: su stock está reservado)
-    // Misma regla que el backend (VentaController::verificarStock): sin stock solo para farmacias con el producto marcado
-    // Servicios (es_servicio) no manejan stock, en cualquier empresa
-    const permiteVentaSinStock = Boolean((es_farmacia && productoInfo?.permite_venta_sin_stock) || (productoInfo as any)?.es_servicio);
+    // Misma regla que el backend (Producto::puedeVenderseSinStock): empresa con "Vender sin stock" (todos los productos),
+    // o farmacia con el producto marcado. Servicios (es_servicio) no manejan stock, en cualquier empresa
+    const permiteVentaSinStock = Boolean(
+        vende_sin_stock || (es_farmacia && productoInfo?.permite_venta_sin_stock) || (productoInfo as any)?.es_servicio,
+    );
     const validarStockVenta = tipo === 'venta' && !proformaConvertida && !permiteVentaSinStock;
     const stockRestante = stockDisponible - Number(detalle.cantidad || 0);
     // Código del producto: código de barras si tiene; si no, el SKU (o el código interno); null si no hay ninguno
@@ -264,7 +269,7 @@ export default function ProductoTableRow({
     const aplicarCantidad = (num: number) => {
         // ✅ FIJO (2026-09-09): Validar stock solo en modo VENTA, no en COMPRA
         // En COMPRA, no validamos stock porque la compra AUMENTA el stock
-        if (tipo === 'venta' && detalle.es_fraccionado && (detalle.conversiones?.length || 0) > 0) {
+        if (tipo === 'venta' && !permiteVentaSinStock && detalle.es_fraccionado && (detalle.conversiones?.length || 0) > 0) {
             const stockBase =
                 (productoInfo as any)?.stock_disponible_calc ?? (productoInfo as any)?.stock_disponible ?? (productoInfo as any)?.stock ?? 0;
 

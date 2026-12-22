@@ -228,7 +228,10 @@ class VentaDistribucionService
         $movimientos = [];
         $productosProcessados = [];
 
-        return DB::transaction(function () use ($detalles, $numeroVenta, $ventaId, $almacenId, $permitirStockNegativo, $esFarmacia, &$movimientos, &$productosProcessados) {
+        // Empresa con "Vender sin stock": cualquier producto se vende aunque no alcance (el stock queda en negativo)
+        $empresaVendeSinStock = Producto::empresaVendeSinStock();
+
+        return DB::transaction(function () use ($detalles, $numeroVenta, $ventaId, $almacenId, $permitirStockNegativo, $esFarmacia, $empresaVendeSinStock, &$movimientos, &$productosProcessados) {
             foreach ($this->ordenarPorAlmacen($detalles, (int) $almacenId) as $item) {
                 // Almacén(es) de la línea: el suyo y, si es otro (ej. REFRIGERADOR), la sala como respaldo
                 $almacenesLinea = $this->almacenesDeLinea($item, (int) $almacenId);
@@ -275,7 +278,7 @@ class VentaDistribucionService
                 }
 
                 // ✅ NUEVO (2026-05-08): Determinar si se permite venta sin stock (debe estar ANTES de usar en query)
-                $permitirSinStock = $esFarmacia && $producto->puedeVenderseSinStock($esFarmacia);
+                $permitirSinStock = $producto->puedeVenderseSinStock($esFarmacia, $empresaVendeSinStock);
 
                 // 2. Obtener stocks disponibles con FIFO (vencimiento cercano primero)
                 // ✅ FIFO: ordenar por fecha_vencimiento ASC (vence primero), luego id (creado primero)
@@ -372,8 +375,12 @@ class VentaDistribucionService
                         break;
                     }
 
-                    // Tomar lo menor: lo que necesito o lo que hay disponible
-                    $cantidadTomar = (float) min($cantidadRestante, (float) $stock->cantidad_disponible);
+                    // Tomar lo menor: lo que necesito o lo que hay disponible (nunca negativo: un lote en 0 o
+                    // en negativo no aporta; antes con disponible negativo se SUMABA stock)
+                    $cantidadTomar = (float) min($cantidadRestante, max(0.0, (float) $stock->cantidad_disponible));
+                    if ($cantidadTomar <= 0) {
+                        continue;
+                    }
 
                     try {
                         // ✅ NUEVO: Usar MovimientoStockService que valida y actualiza atomicamente
@@ -445,6 +452,49 @@ class VentaDistribucionService
                     }
 
                     $cantidadRestante = (float) ($cantidadRestante - $cantidadTomar);
+                }
+
+                // Venta sin stock: lo que faltó se descuenta del primer registro de stock (su almacén) y queda en
+                // negativo; la próxima compra lo compensa. Antes el faltante no se descontaba ni se registraba.
+                if ($cantidadRestante > 0.0001 && $permitirSinStock && $stocks->isNotEmpty()) {
+                    $stockFaltante = $stocks->first();
+                    $movimientos[] = $movimientoStockService->registrarMovimientoYActualizar(
+                        stockProductoId: $stockFaltante->id,
+                        cantidad: -$cantidadRestante,
+                        tipo: MovimientoInventario::TIPO_SALIDA_VENTA,
+                        referencia_tipo: 'venta',
+                        referencia_id: $ventaId ?? 0,
+                        metadataAdicional: [
+                            'numero_venta' => $numeroVenta,
+                            'lote' => $stockFaltante->lote,
+                            'venta_sin_stock' => true,
+                            'unidad_venta_id' => $unidadVentaId,
+                            'conversion_aplicada' => $conversionAplicada,
+                            'factor_conversion' => $factorConversion,
+                        ],
+                        numeroDocumento: $numeroVenta,
+                        permitirNegativo: true,
+                    );
+
+                    if ($ventaId) {
+                        \App\Models\VentaPorLote::create([
+                            'venta_id'           => $ventaId,
+                            'detalle_venta_id'   => $item['detalle_venta_id'] ?? null,
+                            'producto_id'        => $productoId,
+                            'stock_producto_id'  => $stockFaltante->id,
+                            'cantidad_consumida' => $cantidadRestante,
+                            'combo_padre_id'     => $item['combo_padre_id'] ?? null,
+                            'fecha_vencimiento'  => $stockFaltante->fecha_vencimiento,
+                        ]);
+                    }
+
+                    Log::info('📉 [VentaDistribucionService] Venta sin stock: faltante descontado (stock en negativo)', [
+                        'venta' => $numeroVenta,
+                        'producto_id' => $productoId,
+                        'stock_producto_id' => $stockFaltante->id,
+                        'faltante' => $cantidadRestante,
+                    ]);
+                    $cantidadRestante = 0.0;
                 }
 
                 // ✅ REFACTORIZADO (2026-06-08): MovimientoStockService ya registra cada lote individualmente
@@ -748,6 +798,7 @@ class VentaDistribucionService
         ]);
 
         $almacenId = auth()->user()?->empresa?->almacen_id ?? 1;
+        $empresaVendeSinStock = Producto::empresaVendeSinStock();
         $errores = [];
         // Stock aún libre por producto|almacén: varias líneas del mismo producto comparten el mismo stock
         $libre = [];
@@ -785,6 +836,11 @@ class VentaDistribucionService
                     'stock_disponible' => 0,
                     'error' => $e->getMessage(),
                 ];
+                continue;
+            }
+
+            // Empresa con "Vender sin stock": no se valida stock (el faltante queda en negativo al consumir)
+            if ($empresaVendeSinStock) {
                 continue;
             }
 

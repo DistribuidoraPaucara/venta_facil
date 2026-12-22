@@ -296,7 +296,7 @@ export default function AnalisisVentas({ filtros, datos, usuarios, tiposPago, em
                 { key: 'periodo', label: 'Desde', type: 'text', width: 12 },
                 { key: 'ventas', label: 'Ventas', type: 'int', width: 10, total: true },
                 { key: 'total', label: 'Vendido', type: 'money', width: 14, total: true },
-                { key: 'ticket', label: 'Ticket prom.', type: 'money', width: 13 },
+                { key: 'ticket', label: 'Venta prom.', type: 'money', width: 13 },
                 { key: 'anuladas', label: 'Anuladas', type: 'int', width: 10, total: true },
             ];
             agregarHojaDatos(wb, 'Resumen', colsSerie, serie.map((s) => ({ ...s, periodo: fFecha(s.periodo) })), { ...meta, titulo: 'Análisis de ventas — resumen por período' });
@@ -307,7 +307,7 @@ export default function AnalisisVentas({ filtros, datos, usuarios, tiposPago, em
                     { key: 'nombre', label: 'Vendedor', type: 'text', width: 26 },
                     { key: 'ventas', label: 'Ventas', type: 'int', width: 10, total: true },
                     { key: 'total', label: 'Vendido', type: 'money', width: 14, total: true },
-                    { key: 'ticket', label: 'Ticket prom.', type: 'money', width: 13 },
+                    { key: 'ticket', label: 'Venta prom.', type: 'money', width: 13 },
                     { key: 'clientes', label: 'Clientes', type: 'int', width: 10 },
                     { key: 'participacion', label: '% del total', type: 'qty', width: 11 },
                     { key: 'anuladas', label: 'Anuladas', type: 'int', width: 10, total: true },
@@ -333,7 +333,7 @@ export default function AnalisisVentas({ filtros, datos, usuarios, tiposPago, em
                     { key: 'nombre', label: 'Forma de pago', type: 'text', width: 22 },
                     { key: 'ventas', label: 'Ventas', type: 'int', width: 10, total: true },
                     { key: 'total', label: 'Vendido', type: 'money', width: 14, total: true },
-                    { key: 'ticket', label: 'Ticket prom.', type: 'money', width: 13 },
+                    { key: 'ticket', label: 'Venta prom.', type: 'money', width: 13 },
                     { key: 'participacion', label: '% del total', type: 'qty', width: 11 },
                 ],
                 pagos,
@@ -496,7 +496,7 @@ export default function AnalisisVentas({ filtros, datos, usuarios, tiposPago, em
                 <BentoGrid className="grid-cols-2 md:grid-cols-6 lg:grid-cols-12">
                     <StatTile label="Total vendido" value={fBs(kpis.total)} hint={<Delta valor={anterior.var_total} />} icon={Wallet} className="md:col-span-2" />
                     <StatTile label="Ventas" value={fNum(kpis.ventas)} hint={<Delta valor={anterior.var_ventas} />} icon={Receipt} className="md:col-span-2" />
-                    <StatTile label="Ticket promedio" value={fBs(kpis.ticket)} hint={<Delta valor={anterior.var_ticket} />} icon={ShoppingBag} className="md:col-span-2" />
+                    <StatTile label="Venta promedio" value={fBs(kpis.ticket)} hint={<Delta valor={anterior.var_ticket} />} icon={ShoppingBag} className="md:col-span-2" />
                     <StatTile label="Unidades vendidas" value={fNum(kpis.unidades)} icon={Boxes} className="md:col-span-2" />
                     <StatTile label="Clientes distintos" value={fNum(kpis.clientes)} icon={Users} className="md:col-span-2" />
                     <StatTile
@@ -552,7 +552,7 @@ export default function AnalisisVentas({ filtros, datos, usuarios, tiposPago, em
                                                     <th className={cn(th, 'text-left')}>Período</th>
                                                     <th className={cn(th, 'text-right')}>Ventas</th>
                                                     <th className={cn(th, 'text-right')}>Vendido</th>
-                                                    <th className={cn(th, 'hidden text-right sm:table-cell')}>Ticket prom.</th>
+                                                    <th className={cn(th, 'hidden text-right sm:table-cell')}>Venta prom.</th>
                                                     <th className={cn(th, 'hidden text-right md:table-cell')}>Anuladas</th>
                                                 </tr>
                                             </thead>
@@ -594,7 +594,7 @@ export default function AnalisisVentas({ filtros, datos, usuarios, tiposPago, em
                                                 <th className={cn(th, 'text-left')}>Vendedor</th>
                                                 <th className={cn(th, 'text-right')}>Ventas</th>
                                                 <th className={cn(th, 'text-right')}>Vendido</th>
-                                                <th className={cn(th, 'hidden text-right md:table-cell')}>Ticket prom.</th>
+                                                <th className={cn(th, 'hidden text-right md:table-cell')}>Venta prom.</th>
                                                 <th className={cn(th, 'hidden text-right lg:table-cell')}>Clientes</th>
                                                 <th className={cn(th, 'hidden text-right sm:table-cell')}>% del total</th>
                                                 <th className={cn(th, 'hidden text-right md:table-cell')}>Anuladas</th>
@@ -686,7 +686,7 @@ export default function AnalisisVentas({ filtros, datos, usuarios, tiposPago, em
                                                 <th className={cn(th, 'text-left')}>Forma de pago</th>
                                                 <th className={cn(th, 'text-right')}>Ventas</th>
                                                 <th className={cn(th, 'text-right')}>Vendido</th>
-                                                <th className={cn(th, 'hidden text-right sm:table-cell')}>Ticket prom.</th>
+                                                <th className={cn(th, 'hidden text-right sm:table-cell')}>Venta prom.</th>
                                                 <th className={cn(th, 'text-right')}>% del total</th>
                                             </tr>
                                         </thead>

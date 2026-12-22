@@ -4079,7 +4079,8 @@ class ProductoController extends Controller
         // ✅ NUEVO (2026-05-08): Obtener es_farmacia del usuario para permitir venta sin stock
         // ✅ MODIFICADO (2026-05-26): Permitir sin stock si parámetro es true O si es farmacia
         $esFarmacia                = (bool) auth()->user()?->empresa?->es_farmacia;
-        $permitirProductosSinStock = $permitirSinStock || $esFarmacia;
+        // Empresa con "Vender sin stock": la búsqueda de venta muestra también productos sin stock
+        $permitirProductosSinStock = $permitirSinStock || $esFarmacia || Producto::empresaVendeSinStock();
 
         // ✅ NUEVO: Determinar tipo de búsqueda
         $esExacta = $tipoBusqueda === 'exacta';
@@ -6256,7 +6257,8 @@ class ProductoController extends Controller
             ])
             ->when($userEmpresaId, fn($q) => $q->where('empresa_id', $userEmpresaId))
             ->where('activo', true)
-            ->when($tipo === 'venta', function ($q) use ($almacenId, $esFarmacia) {
+            // Empresa con "Vender sin stock": no se filtra por stock
+            ->when($tipo === 'venta' && ! Producto::empresaVendeSinStock(), function ($q) use ($almacenId, $esFarmacia) {
                 // ✅ Para ventas: productos con stock disponible
                 // ✅ O productos de farmacia con permite_venta_sin_stock = true (servicios sin stock)
                 return $q->where(function ($subQ) use ($almacenId, $esFarmacia) {

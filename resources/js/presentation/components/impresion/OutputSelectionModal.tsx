@@ -1,16 +1,9 @@
-import { Fragment, useState, useEffect } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
-import {
-    Printer,
-    FileText,
-    Download,
-    X,
-    ChevronLeft,
-    AlertCircle,
-    Image as ImageIcon
-} from 'lucide-react';
-import { Button } from '@/presentation/components/ui/button';
+import { AlertTriangle, ExternalLink, FileSpreadsheet, FileText, Image as ImageIcon, Loader2, Printer, Receipt, X, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { NotificationService } from '@/infrastructure/services/notification.service';
+import { imprimirTicketHtml } from '@/presentation/components/impresion/imprimirTicket';
 
 export type TipoDocumento =
     | 'venta'
@@ -196,7 +189,9 @@ export function OutputSelectionModal({
     const [impresoras, setImpresoras] = useState<Impresora[]>([]);
     const [impresoraSeleccionada, setImpresoraSeleccionada] = useState<string>('');
     const [loading, setLoading] = useState(false);
-    const [cargarImpresoras, setCargarImpresoras] = useState(false);
+    const botonPrincipalRef = useRef<HTMLButtonElement>(null);
+    // Vista de impresión de respaldo cuando la impresión directa del ticket falla
+    const [urlRespaldo, setUrlRespaldo] = useState<string | null>(null);
 
     // ✅ NUEVO: Función para formatear fecha ISO a formato legible
     const formatearFecha = (fechaISO?: string): string | undefined => {
@@ -235,13 +230,10 @@ export function OutputSelectionModal({
         }
     }, [isOpen, documentoId, tipoDocumento]);
 
-    // Cargar impresoras disponibles cuando se selecciona imprimir
+    // Cargar impresoras disponibles al abrir (solo navegadores con API propietaria; si no, diálogo del navegador)
     useEffect(() => {
-        if (accion === 'imprimir' && cargarImpresoras) {
-            cargarImpresorasDisponibles();
-            setCargarImpresoras(false);
-        }
-    }, [accion, cargarImpresoras]);
+        if (isOpen) cargarImpresorasDisponibles();
+    }, [isOpen]);
 
     const cargarImpresorasDisponibles = async () => {
         try {
@@ -524,15 +516,32 @@ export function OutputSelectionModal({
     const handleImprimir = async () => {
         const formato = formatoSeleccionado || formatoDefault;
         setLoading(true);
+        setUrlRespaldo(null);
+
+        const url = construirURL(formato, 'stream', 'imprimir');
+
+        // Ticket 80 mm: impresión directa a la impresora predeterminada (igual que al crear una venta).
+        // Con Chrome en --kiosk-printing no aparece diálogo; si no, sale el diálogo con la predeterminada (Enter imprime).
+        if (formato === 'TICKET_80') {
+            const urlHtml = new URL(url, window.location.origin);
+            urlHtml.searchParams.set('accion', 'html');
+            try {
+                await imprimirTicketHtml(urlHtml.pathname + urlHtml.search);
+                NotificationService.success('Ticket enviado a la impresora');
+                handleClose();
+            } catch (error) {
+                // El documento no tiene versión HTML o falló la carga: se ofrece la vista de impresión de siempre
+                // (un enlace, porque abrir una pestaña fuera del clic lo bloquea el navegador).
+                console.error('[OutputSelectionModal] Impresión directa falló:', error);
+                setUrlRespaldo(url);
+                NotificationService.warning('No se pudo imprimir directo. Abre la vista de impresión.');
+            } finally {
+                setLoading(false);
+            }
+            return;
+        }
 
         try {
-            const url = construirURL(formato, 'stream', 'imprimir');
-            console.log('🖨️ [OutputSelectionModal] Construyendo URL de impresión:', {
-                documentoId: documentoId,
-                tipoDocumento: tipoDocumento,
-                formato: formato,
-                urlGenerada: url,
-            });
             window.open(url, '_blank');
             NotificationService.success('Documento enviado a impresión');
             handleClose();
@@ -600,278 +609,254 @@ export function OutputSelectionModal({
 
     const handleClose = () => {
         setAccion(null);
+        setUrlRespaldo(null);
         setFormatoSeleccionado('');
         setImpresoras([]);
         setImpresoraSeleccionada('');
         onClose();
     };
 
-    const handleVolver = () => {
-        setAccion(null);
-        setFormatoSeleccionado('');
-        setImpresoras([]);
+    const formatoActual = formatoSeleccionado || formatoDefault;
+    const nombreFormato = (f: FormatoConfig) => f.nombre.replace(/\s*\(Default\)/i, '');
+    const formatoActualNombre = formatosDisponibles?.find((f) => f.formato === formatoActual);
+
+    // Acciones disponibles: un clic ejecuta (el formato elegido arriba aplica a Imprimir y PDF)
+    const acciones: Array<{ id: Exclude<Accion, null>; titulo: string; detalle: string; icon: LucideIcon; chip: string; run: () => void }> = [
+        {
+            id: 'imprimir',
+            titulo: 'Imprimir',
+            detalle:
+                formatoActual === 'TICKET_80'
+                    ? 'Directo a la impresora'
+                    : formatoActualNombre
+                      ? nombreFormato(formatoActualNombre)
+                      : 'Vista de impresión',
+            icon: Printer,
+            chip: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+            run: handleImprimir,
+        },
+        {
+            id: 'pdf',
+            titulo: 'Descargar PDF',
+            detalle: formatoActualNombre ? nombreFormato(formatoActualNombre) : 'Documento PDF',
+            icon: FileText,
+            chip: 'bg-red-500/10 text-red-600 dark:text-red-400',
+            run: handlePDF,
+        },
+        {
+            id: 'excel',
+            titulo: 'Descargar Excel',
+            detalle: 'Datos, documentos y totales',
+            icon: FileSpreadsheet,
+            chip: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+            run: handleExcel,
+        },
+        ...(tipoDocumento === 'proforma'
+            ? [
+                  {
+                      id: 'imagen' as const,
+                      titulo: 'Descargar imagen',
+                      detalle: 'JPEG 80mm para compartir',
+                      icon: ImageIcon,
+                      chip: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+                      run: handleImagen,
+                  },
+              ]
+            : []),
+    ];
+
+    const ejecutar = (a: (typeof acciones)[number]) => {
+        if (loading) return;
+        setAccion(a.id);
+        a.run();
     };
+
+    const fechaLegible = formatearFecha(documentoInfo?.fecha);
+    const hayInfo = !!(documentoInfo?.numero || documentoInfo?.fecha || documentoInfo?.monto !== undefined);
 
     return (
         <Transition appear show={isOpen} as={Fragment}>
-            <Dialog as="div" className="relative z-50" onClose={handleClose}>
+            <Dialog as="div" className="relative z-50" onClose={handleClose} initialFocus={botonPrincipalRef}>
                 <Transition.Child
                     as={Fragment}
-                    enter="ease-out duration-300"
+                    enter="ease-out duration-200"
                     enterFrom="opacity-0"
                     enterTo="opacity-100"
-                    leave="ease-in duration-200"
+                    leave="ease-in duration-150"
                     leaveFrom="opacity-100"
                     leaveTo="opacity-0"
                 >
-                    <div className="fixed inset-0 bg-black bg-opacity-25" />
+                    <div className="fixed inset-0 bg-black/40" />
                 </Transition.Child>
 
                 <div className="fixed inset-0 overflow-y-auto">
-                    <div className="flex min-h-full items-center justify-center p-4 text-center">
+                    <div className="flex min-h-full items-center justify-center p-4">
                         <Transition.Child
                             as={Fragment}
-                            enter="ease-out duration-300"
+                            enter="ease-out duration-200"
                             enterFrom="opacity-0 scale-95"
                             enterTo="opacity-100 scale-100"
-                            leave="ease-in duration-200"
+                            leave="ease-in duration-150"
                             leaveFrom="opacity-100 scale-100"
                             leaveTo="opacity-0 scale-95"
                         >
-                            <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 p-6 text-left align-middle shadow-xl transition-all">
-                                {/* Header */}
-                                <div className="flex items-center justify-between mb-2">
-                                    <div className="flex items-center gap-3">
-                                        {accion && (
-                                            <button
-                                                onClick={handleVolver}
-                                                className="p-1 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded transition"
-                                            >
-                                                <ChevronLeft className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-                                            </button>
-                                        )}
-                                        <Dialog.Title className="text-xl font-semibold text-gray-900 dark:text-white">
-                                            {accion
-                                                ? accion === 'imprimir'
-                                                    ? 'Configurar Impresión'
-                                                    : accion === 'excel'
-                                                        ? 'Descargar Excel'
-                                                        : accion === 'imagen'
-                                                            ? 'Descargar como Imagen'
-                                                            : 'Descargar PDF'
-                                                : 'Exportar Documento'}
-                                        </Dialog.Title>
-                                    </div>
-                                    <button
-                                        onClick={handleClose}
-                                        className="p-1 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded transition"
-                                    >
-                                        <X className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-                                    </button>
-                                </div>
-
-                                {/* Información del documento */}
-                                {documentoInfo && (documentoInfo.numero || documentoInfo.fecha) && (
-                                    <div className="mb-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                                        <p className="text-sm text-blue-900 dark:text-blue-300">
-                                            {documentoInfo.numero && <span>Documento: {documentoInfo.numero}</span>}
-                                            {documentoInfo.numero && documentoInfo.fecha && <span> • </span>}
-                                            {documentoInfo.fecha && <span>{formatearFecha(documentoInfo.fecha)}</span>}
-                                        </p>
-                                    </div>
-                                )}
-
-                                {/* Pantalla de selección de acción */}
-                                {!accion ? (
-                                    <div className="space-y-3">
-                                        <button
-                                            autoFocus
-                                            onClick={() => {
-                                                setAccion('imprimir');
-                                                setCargarImpresoras(true);
-                                            }}
-                                            className="w-full p-4 text-left border border-gray-200 dark:border-zinc-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition group"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <Printer className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                                                <div>
-                                                    <p className="font-medium text-gray-900 dark:text-white">
-                                                        Imprimir
-                                                    </p>
-                                                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                        Enviar a la impresora seleccionada
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </button>
-
-                                        <button
-                                            onClick={() => setAccion('excel')}
-                                            className="w-full p-4 text-left border border-gray-200 dark:border-zinc-700 rounded-lg hover:border-green-400 dark:hover:border-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 transition group"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <Download className="h-5 w-5 text-green-600 dark:text-green-400" />
-                                                <div>
-                                                    <p className="font-medium text-gray-900 dark:text-white">
-                                                        Descargar Excel
-                                                    </p>
-                                                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                        Exportar con formato profesional
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </button>
-
-                                        <button
-                                            onClick={() => setAccion('pdf')}
-                                            className="w-full p-4 text-left border border-gray-200 dark:border-zinc-700 rounded-lg hover:border-red-400 dark:hover:border-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition group"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <FileText className="h-5 w-5 text-red-600 dark:text-red-400" />
-                                                <div>
-                                                    <p className="font-medium text-gray-900 dark:text-white">
-                                                        Descargar PDF
-                                                    </p>
-                                                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                        Exportar documento en PDF
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </button>
-
-                                        {/* ✅ NUEVO: Botón para descargar como imagen (solo para proforma) */}
-                                        {tipoDocumento === 'proforma' && (
-                                            <button
-                                                onClick={() => setAccion('imagen')}
-                                                className="w-full p-4 text-left border border-gray-200 dark:border-zinc-700 rounded-lg hover:border-purple-400 dark:hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition group"
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <ImageIcon className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                                                    <div>
-                                                        <p className="font-medium text-gray-900 dark:text-white">
-                                                            Descargar como Imagen
-                                                        </p>
-                                                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                            Exportar en formato JPEG (80mm)
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </button>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <div className="space-y-6">
-                                        {/* Selector de Impresora (solo para imprimir) */}
-                                        {accion === 'imprimir' && impresoras.length > 0 && (
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                                    Seleccionar impresora
-                                                </label>
-                                                <select
-                                                    value={impresoraSeleccionada}
-                                                    onChange={(e) => setImpresoraSeleccionada(e.target.value)}
-                                                    className="w-full px-3 py-2 border border-gray-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-                                                >
-                                                    {impresoras.map((printer) => (
-                                                        <option key={printer.name} value={printer.name}>
-                                                            {printer.name}
-                                                            {printer.isDefault ? ' (predeterminada)' : ''}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        )}
-
-                                        {/* Advertencia si no hay impresoras */}
-                                        {/* {accion === 'imprimir' && impresoras.length === 0 && (
-                                            <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800 flex gap-2">
-                                                <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                                                <p className="text-sm text-amber-700 dark:text-amber-300">
-                                                    Se usará el diálogo de impresión del navegador para seleccionar la impresora
+                            <Dialog.Panel className="w-full max-w-md overflow-hidden rounded-lg border border-t-2 border-t-blue-500 bg-card text-left text-card-foreground shadow-lg">
+                                {/* Encabezado */}
+                                <header className="flex items-start justify-between gap-3 border-b px-4 py-2.5">
+                                    <div className="flex min-w-0 items-start gap-2.5">
+                                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                                            <Printer className="h-3.5 w-3.5" />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <Dialog.Title className="text-sm font-semibold leading-6 tracking-tight">Exportar documento</Dialog.Title>
+                                            {hayInfo && (
+                                                <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                                                    {documentoInfo.numero && <span className="font-mono text-foreground">{documentoInfo.numero}</span>}
+                                                    {documentoInfo.numero && fechaLegible && <span aria-hidden>·</span>}
+                                                    {fechaLegible && <span className="font-mono tabular-nums">{fechaLegible}</span>}
+                                                    {documentoInfo.monto !== undefined && (
+                                                        <>
+                                                            <span aria-hidden>·</span>
+                                                            <span className="font-mono font-medium tabular-nums text-foreground">
+                                                                Bs. {Number(documentoInfo.monto).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                            </span>
+                                                        </>
+                                                    )}
                                                 </p>
-                                            </div>
-                                        )} */}
-
-                                        {/* Selector de Formato - solo para Imprimir y PDF */}
-                                        {(accion === 'imprimir' || accion === 'pdf' || accion === 'imagen') && (
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                                    Formato {accion === 'imprimir' ? 'de impresión' : ''}
-                                                </label>
-                                                <div className="space-y-2">
-                                                    {formatosDisponibles.map((formato) => (
-                                                        <button
-                                                            key={formato.formato}
-                                                            onClick={() => setFormatoSeleccionado(formato.formato)}
-                                                            className={`w-full p-2 text-left rounded-lg border transition ${(formatoSeleccionado || formatoDefault) === formato.formato
-                                                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                                                                    : 'border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600'
-                                                                }`}
-                                                        >
-                                                            <p className="font-medium text-gray-900 dark:text-white">
-                                                                {formato.nombre}
-                                                            </p>
-                                                            {formato.descripcion && (
-                                                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                                                                    {formato.descripcion}
-                                                                </p>
-                                                            )}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {/* Confirmación para Excel */}
-                                        {accion === 'excel' && (
-                                            <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                                                <p className="text-sm text-green-700 dark:text-green-300">
-                                                    Se descargará un archivo Excel con formato profesional que incluye datos de la empresa, documentos y totales.
-                                                </p>
-                                            </div>
-                                        )}
-
-                                        {/* Confirmación para Imagen */}
-                                        {accion === 'imagen' && (
-                                            <div className="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
-                                                <p className="text-sm text-purple-700 dark:text-purple-300">
-                                                    Se descargará la proforma en formato imagen JPEG de 80mm, optimizada para compartir y guardar.
-                                                </p>
-                                            </div>
-                                        )}
-
-                                        {/* Footer con botones */}
-                                        <div className="flex gap-3 pt-4 border-t border-gray-200 dark:border-zinc-700">
-                                            <Button
-                                                variant="outline"
-                                                onClick={handleVolver}
-                                                disabled={loading}
-                                                className="flex-1"
-                                            >
-                                                Atrás
-                                            </Button>
-                                            <Button
-                                                onClick={
-                                                    accion === 'imprimir'
-                                                        ? handleImprimir
-                                                        : accion === 'excel'
-                                                            ? handleExcel
-                                                            : accion === 'imagen'
-                                                                ? handleImagen
-                                                                : handlePDF
-                                                }
-                                                disabled={loading}
-                                                className="flex-1 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 text-white"
-                                            >
-                                                {loading
-                                                    ? 'Procesando...'
-                                                    : accion === 'imprimir'
-                                                        ? 'Imprimir'
-                                                        : 'Descargar'}
-                                            </Button>
+                                            )}
                                         </div>
                                     </div>
-                                )}
+                                    <button
+                                        type="button"
+                                        onClick={handleClose}
+                                        aria-label="Cerrar"
+                                        className="rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                </header>
+
+                                <div className="space-y-3 p-4">
+                                    {/* Formato (aplica a Imprimir y PDF) */}
+                                    {formatosDisponibles?.length > 0 && (
+                                        <section>
+                                            <h3 className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Formato</h3>
+                                            <div role="radiogroup" aria-label="Formato" className={cn('grid gap-2', formatosDisponibles.length > 1 && 'grid-cols-2')}>
+                                                {formatosDisponibles.map((f) => {
+                                                    const activo = formatoActual === f.formato;
+                                                    const Icono = f.formato.startsWith('TICKET') ? Receipt : FileText;
+                                                    return (
+                                                        <button
+                                                            key={f.formato}
+                                                            type="button"
+                                                            role="radio"
+                                                            aria-checked={activo}
+                                                            onClick={() => setFormatoSeleccionado(f.formato)}
+                                                            className={cn(
+                                                                'flex items-start gap-2 rounded-md border px-2.5 py-2 text-left transition',
+                                                                activo ? 'border-blue-500 bg-blue-500/5 ring-1 ring-blue-500' : 'hover:bg-muted/50',
+                                                            )}
+                                                        >
+                                                            <Icono className={cn('mt-0.5 h-4 w-4 shrink-0', activo ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground')} />
+                                                            <span className="min-w-0">
+                                                                <span className="flex items-center gap-1.5 text-sm font-medium">
+                                                                    {nombreFormato(f)}
+                                                                    {f.formato === formatoDefault && (
+                                                                        <span className="rounded border bg-muted/50 px-1 text-[10px] font-normal text-muted-foreground">pred.</span>
+                                                                    )}
+                                                                </span>
+                                                                {f.descripcion && <span className="block truncate text-xs text-muted-foreground">{f.descripcion}</span>}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </section>
+                                    )}
+
+                                    {/* Impresora (solo si el navegador expone la lista) */}
+                                    {impresoras.length > 0 && (
+                                        <section>
+                                            <label htmlFor="impresora" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                                Impresora
+                                            </label>
+                                            <select
+                                                id="impresora"
+                                                value={impresoraSeleccionada}
+                                                onChange={(e) => setImpresoraSeleccionada(e.target.value)}
+                                                className="h-8 w-full rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                                            >
+                                                {impresoras.map((printer) => (
+                                                    <option key={printer.name} value={printer.name}>
+                                                        {printer.name}
+                                                        {printer.isDefault ? ' (predeterminada)' : ''}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </section>
+                                    )}
+
+                                    {/* Respaldo si la impresión directa del ticket falló */}
+                                    {urlRespaldo && (
+                                        <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                            <div className="min-w-0 flex-1">
+                                                No se pudo imprimir directo en la impresora.{' '}
+                                                <a
+                                                    href={urlRespaldo}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    onClick={handleClose}
+                                                    className="inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
+                                                >
+                                                    Abrir vista de impresión
+                                                    <ExternalLink className="h-3 w-3" />
+                                                </a>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Acciones: un clic ejecuta */}
+                                    <section>
+                                        <h3 className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Acción</h3>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {acciones.map((a, i) => {
+                                                const Icono = a.icon;
+                                                const procesando = loading && accion === a.id;
+                                                return (
+                                                    <button
+                                                        key={a.id}
+                                                        type="button"
+                                                        ref={i === 0 ? botonPrincipalRef : undefined}
+                                                        disabled={loading}
+                                                        onClick={() => ejecutar(a)}
+                                                        className={cn(
+                                                            'flex items-center gap-2.5 rounded-md border px-2.5 py-2 text-left outline-none transition hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+                                                            i === 0 && 'border-blue-500/40',
+                                                        )}
+                                                    >
+                                                        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-md', a.chip)}>
+                                                            {procesando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icono className="h-4 w-4" />}
+                                                        </span>
+                                                        <span className="min-w-0">
+                                                            <span className="block text-sm font-medium">{procesando ? 'Procesando…' : a.titulo}</span>
+                                                            <span className="block truncate text-xs text-muted-foreground">{a.detalle}</span>
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </section>
+                                </div>
+
+                                <footer className="flex items-center justify-between border-t bg-muted/30 px-4 py-1.5 text-[11px] text-muted-foreground">
+                                    <span>
+                                        <kbd className="rounded border bg-background px-1 font-mono">Enter</kbd> imprime
+                                    </span>
+                                    <span>
+                                        <kbd className="rounded border bg-background px-1 font-mono">Esc</kbd> cierra
+                                    </span>
+                                </footer>
                             </Dialog.Panel>
                         </Transition.Child>
                     </div>
