@@ -95,6 +95,7 @@ export interface ProductosTableProps {
     onDetallesActualizados?: (detalles: DetalleProducto[]) => void; // ✅ NUEVO (2026-02-17): Callback cuando se actualizan detalles por cambios de rangos
     es_farmacia?: boolean; // ✅ NUEVO: Indicador para mostrar/ocultar campos de medicamentos en sugerencias
     permitirProductosSinStock?: boolean; // ✅ NUEVO (2026-05-26): Permitir productos sin stock en proformas
+    vende_sin_stock?: boolean; // Empresa con "Vender sin stock": no limita la cantidad al stock (queda en negativo)
 }
 
 /**

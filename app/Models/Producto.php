@@ -1134,15 +1134,20 @@ class Producto extends Model
     }
 
     /**
-     * Verificar si el producto puede venderse sin stock en una farmacia
+     * ¿Se puede vender aunque no haya stock (dejando el stock en negativo)?
      *
-     * Retorna true si:
-     * - El producto tiene permite_venta_sin_stock = true Y
-     * - La empresa es farmacia
+     * - La empresa tiene activado "Vender sin stock" (empresas.permite_vender_sin_stock): cualquier producto.
+     * - Farmacias (comportamiento anterior): solo productos con permite_venta_sin_stock.
      */
-    public function puedeVenderseSinStock(bool $esFarmacia = false): bool
+    public function puedeVenderseSinStock(bool $esFarmacia = false, bool $empresaVendeSinStock = false): bool
     {
-        return $this->permite_venta_sin_stock && $esFarmacia;
+        return $empresaVendeSinStock || ($this->permite_venta_sin_stock && $esFarmacia);
+    }
+
+    /** ¿La empresa del usuario actual permite vender sin stock? */
+    public static function empresaVendeSinStock(): bool
+    {
+        return (bool) auth()->user()?->empresa?->permite_vender_sin_stock;
     }
 
     /**
@@ -1155,7 +1160,7 @@ class Producto extends Model
     public function tieneStockSuficiente(int $cantidad, int $almacenId = null, bool $esFarmacia = false): bool
     {
         // Si es un producto que permite venta sin stock en farmacia, siempre hay "stock"
-        if ($this->puedeVenderseSinStock($esFarmacia)) {
+        if ($this->puedeVenderseSinStock($esFarmacia, self::empresaVendeSinStock())) {
             return true;
         }
 

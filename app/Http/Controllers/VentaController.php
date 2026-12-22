@@ -605,6 +605,7 @@ class VentaController extends Controller
             'es_farmacia'          => (bool) $empresaUsuario?->es_farmacia,                                            // ✅ NUEVO: Indicador para mostrar/ocultar campos de medicamentos
             // Sin empresa se mantiene el comportamiento anterior (imprimir)
             'imprimir_al_crear_venta' => (bool) ($empresaUsuario?->imprimir_al_crear_venta ?? true),
+            'permite_vender_sin_stock' => (bool) $empresaUsuario?->permite_vender_sin_stock, // Vender aunque no haya stock
             'logistica_envios'     => (bool) $empresaUsuario?->logistica_envios,                                       // ✅ NUEVO: Indicador para mostrar/ocultar logística de envíos
                                                                                                                        // ✅ NUEVO (2026-03-03): Direcciones de clientes con observaciones para mostrar en formulario
             'direcciones_clientes' => \App\Models\DireccionCliente::where('activa', true)
@@ -724,6 +725,8 @@ class VentaController extends Controller
                 'tipo_documento_id'   => TipoDocumento::where('codigo', 'REC')->value('id'),
                 'moneda_id'           => 1, // BOB: mismo valor por defecto que usa la web
                 'cliente_general'     => $clienteGeneral,
+                // Config. de empresa: imprimir el ticket al crear la venta (sin empresa, como antes: sí)
+                'imprimir_al_crear_venta' => (bool) ($user?->empresa?->imprimir_al_crear_venta ?? true),
             ],
             message: 'Catálogos de venta',
         );
@@ -1924,6 +1927,8 @@ class VentaController extends Controller
 
             // ✅ NUEVO: Obtener si la empresa es farmacia
             $esFarmacia = (bool) auth()->user()?->empresa?->es_farmacia;
+            // Empresa con "Vender sin stock": ningún producto se bloquea por stock
+            $empresaVendeSinStock = Producto::empresaVendeSinStock();
 
             Log::info('🔍 [VentaController::verificarStock] Iniciando validación', [
                 'usuario_id'         => auth()->id(),
@@ -1962,8 +1967,8 @@ class VentaController extends Controller
                     continue;
                 }
 
-                // ✅ NUEVO (2026-05-08): Permitir venta sin stock para farmacias si producto lo permite
-                if ($esFarmacia && $productoData->puedeVenderseSinStock($esFarmacia)) {
+                // Venta sin stock: empresa con "Vender sin stock" (todos) o farmacia con producto marcado
+                if ($productoData->puedeVenderseSinStock($esFarmacia, $empresaVendeSinStock)) {
                     Log::info('✅ [VentaController::verificarStock] Venta sin stock permitida', [
                         'producto_id'     => $producto['producto_id'],
                         'producto_nombre' => $productoData->nombre,
@@ -2137,31 +2142,9 @@ class VentaController extends Controller
             // print()). Un PDF en un iframe oculto no se imprime bien en Chrome; el HTML sí, y con Chrome abierto
             // con --kiosk-printing va directo a la impresora predeterminada del equipo, sin diálogo.
             // Es exactamente el HTML que dompdf recibió de la plantilla (sin renderizar el PDF).
+            // (Ver App\Support\Impresion\TicketHtml: estilos y meta compartidos con los demás documentos.)
             if ($accion === 'html') {
-                $html = $pdf->getDomPDF()->getDom()->saveHTML();
-                // Ancho fluido: el ticket ocupa el 100% de la hoja que da el driver, sea cual sea (con un ancho fijo en
-                // mm la ZKP8008 cortaba el lado derecho). Margen extra a la derecha por el área no imprimible.
-                // Texto en negro puro: en "Print as image" la térmica convierte los grises en puntos casi ilegibles.
-                // La meta marca la página como ticket: el navegador solo imprime si la encuentra (no una página de error)
-                $estiloImpresion = '<meta name="ticket-impresion" content="venta">'
-                    . '<style>'
-                    . '@page{margin:0}'
-                    . 'html,body{width:auto !important;max-width:none !important;min-width:0 !important;margin:0 !important}'
-                    . 'body{padding:0 4mm 0 1mm !important}'
-                    . '*{color:#000 !important}'
-                    // Letra más grande y gruesa: la fina de 6-7 pt salía tenue en la térmica ("Print as image" + escala)
-                    . 'body{font-family:Arial,Helvetica,sans-serif !important;font-size:8.5pt !important;font-weight:600 !important;line-height:1.25 !important}'
-                    . '.small,.son,.pie,.caja,.empresa .info,.items .th td,.items .combo td{font-size:7.5pt !important}'
-                    . '.titulo td{font-size:10pt !important}.totales .total td{font-size:11pt !important}.empresa .nombre{font-size:11pt !important}'
-                    . 'img{max-width:100% !important;height:auto}'
-                    . '</style>';
-                $html = stripos($html, '</head>') !== false
-                    ? str_ireplace('</head>', $estiloImpresion . '</head>', $html)
-                    : $estiloImpresion . $html;
-
-                return response($html, 200)
-                    ->header('Content-Type', 'text/html; charset=UTF-8')
-                    ->header('Cache-Control', 'no-store');
+                return \App\Support\Impresion\TicketHtml::responder($pdf, 'venta');
             }
 
             $nombreArchivo = "venta_{$venta->numero}_{$formato}.pdf";

@@ -405,8 +405,13 @@ class StockProducto extends Model
                 return; // No loguear durante carga masiva
             }
 
+            // Stock negativo admitido: la empresa vende sin stock (empresas.permite_vender_sin_stock), o el
+            // registro ya era negativo y el cambio no lo empeora (ej. una compra que compensa una venta sin stock)
+            $negativoPermitido = fn (string $campo) => \App\Models\Producto::empresaVendeSinStock()
+                || ($stockProducto->exists && (float) $stockProducto->{$campo} >= (float) $stockProducto->getOriginal($campo));
+
             // Validar que no haya cantidades negativas
-            if ($stockProducto->cantidad < 0) {
+            if ($stockProducto->cantidad < 0 && ! $negativoPermitido('cantidad')) {
                 \Illuminate\Support\Facades\Log::error('❌ INTEGRIDAD: cantidad negativa detectada', [
                     'stock_producto_id' => $stockProducto->id,
                     'producto_id' => $stockProducto->producto_id,
@@ -418,7 +423,7 @@ class StockProducto extends Model
                 );
             }
 
-            if ($stockProducto->cantidad_disponible < 0) {
+            if ($stockProducto->cantidad_disponible < 0 && ! $negativoPermitido('cantidad_disponible')) {
                 \Illuminate\Support\Facades\Log::error('❌ INTEGRIDAD: cantidad_disponible negativa detectada', [
                     'stock_producto_id' => $stockProducto->id,
                     'producto_id' => $stockProducto->producto_id,

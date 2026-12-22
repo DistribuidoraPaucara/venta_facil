@@ -15,74 +15,15 @@ class DashboardController extends Controller
     ) {}
 
     /**
-     * Mostrar el dashboard principal dinámico
-     * Renderiza solo los widgets permitidos según roles/permisos del usuario
-     * Con compatibilidad backward para el dashboard anterior
+     * Dashboard principal: mismo contenido que /admin/dashboard (solo cambian título y ruta).
      */
     public function index(Request $request, CalendarioVencimientosService $calendarioService)
     {
-        $user = Auth::user();
-        $periodo = $request->get('periodo', 'mes_actual');
-
-        // Obtener estructura de widgets para el usuario actual
-        $modulosPermitidos = $this->dashboardService->getModulosPermitidos($user);
-        $widgetsAMostrar = $this->dashboardService->getWidgetsAMostrar($user);
-
-        // Si no hay módulos permitidos, retornar datos generales (fallback)
-        if (empty($modulosPermitidos)) {
-            $modulosPermitidos = ['general'];
-        }
-
-        // Obtener solo los datos necesarios para los módulos permitidos
-        $datosModulos = $this->dashboardService->getDataForAllowedModules($modulosPermitidos, $periodo);
-
-        // Para compatibilidad con el dashboard anterior
-        $datosGenerales = $datosModulos['general'] ?? [];
-
-        // Siempre obtener métricas completas para compatibilidad backward
-        // Esto asegura que el dashboard antiguo siempre tenga datos
-        $allMetrics = $this->dashboardService->getMainMetrics($periodo);
-
-        // Preparar todos los datos con fallback
-        $metricas = isset($datosGenerales['metricas_principales'])
-            ? array_merge($allMetrics, $datosGenerales['metricas_principales'])
-            : $allMetrics;
-
-        $graficoVentas = $datosGenerales['grafico_ventas'] ?? $this->dashboardService->getGraficoVentas($periodo);
-        $productosMasVendidos = $datosGenerales['productos_mas_vendidos'] ?? $this->dashboardService->getProductosMasVendidos(10, $periodo);
-        $alertasStock = $datosGenerales['alertas_stock'] ?? $this->dashboardService->getAlertasStock();
-        $ventasPorCanal = $datosGenerales['ventas_por_canal'] ?? $this->dashboardService->getVentasPorCanal($periodo);
-
-        // Obtener cuentas por cobrar vencidas
-        $cuentasVencidasData = $this->dashboardService->getCuentasVencidas(10);
-
-        // 📅 Calendario de vencimientos de lotes y cuentas (?mes=YYYY-MM)
-        $mesCalendario = $calendarioService->resolverMes($request->get('mes'));
-        $calendario = $calendarioService->obtener($user->empresa_id, $mesCalendario);
-        $cuentasCalendario = $this->dashboardService->getCuentasCalendario($user->empresa_id, $mesCalendario);
+        // Mismos datos que /admin/dashboard (ver DashboardService::getDatosDashboard)
+        $periodo = $request->get('periodo', DashboardService::PERIODO_DEFECTO);
 
         return Inertia::render('dashboard', [
-            // Datos por módulo (nuevo sistema)
-            'datosModulos' => $datosModulos,
-            'modulosPermitidos' => $modulosPermitidos,
-            'widgetsAMostrar' => $widgetsAMostrar,
-
-            // Datos compatibilidad backward (antiguo sistema - dashboard.tsx actual)
-            // Garantizados para nunca ser null
-            'metricas' => $metricas,
-            'graficoVentas' => $graficoVentas,
-            'productosMasVendidos' => $productosMasVendidos,
-            'alertasStock' => $alertasStock,
-            'ventasPorCanal' => $ventasPorCanal,
-            'periodo' => $periodo,
-
-            // Cuentas por cobrar vencidas
-            'cuentasVencidas' => $cuentasVencidasData['cuentas'],
-            'totalCuentasVencidas' => $cuentasVencidasData['total_cuentas'],
-            'totalMontoVencido' => $cuentasVencidasData['total_monto'],
-            'calendario' => $calendario,
-            'cuentasCalendario' => $cuentasCalendario,
-            'mesCalendario' => $mesCalendario->format('Y-m'),
+            ...$this->dashboardService->getDatosDashboard(Auth::user(), $periodo, $request->get('mes'), $calendarioService),
             'titulo' => 'Dashboard',
             'descripcion' => 'Resumen general de tu empresa',
         ]);

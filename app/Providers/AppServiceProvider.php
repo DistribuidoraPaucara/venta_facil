@@ -63,6 +63,12 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // 🖨️ Pdf::loadView()/loadHTML() con soporte de ?accion=html (impresión directa del ticket de 80 mm).
+        // En boot() para que pise el binding del paquete barryvdh/laravel-dompdf.
+        $this->app->bind('dompdf.wrapper', fn ($app) => new \App\Support\Impresion\PdfConTicketHtml(
+            $app['dompdf'], $app['config'], $app['files'], $app['view'],
+        ));
+
         // ✅ Observers
         Cliente::observe(ClienteObserver::class);
         ModuloSidebar::observe(ModuloSidebarObserver::class);

@@ -90,6 +90,7 @@ interface PageProps extends InertiaPageProps {
     es_farmacia: boolean; // ✅ NUEVO: Indicador para mostrar/ocultar campos de medicamentos
     logistica_envios?: boolean;
     imprimir_al_crear_venta?: boolean; // Config. de empresa: imprimir el ticket al crear la venta
+    permite_vender_sin_stock?: boolean; // Config. de empresa: vender aunque no haya stock (queda en negativo)
     auth: {
         user: {
             id: number;
@@ -121,6 +122,7 @@ export default function VentaForm() {
         es_farmacia,
         logistica_envios,
         imprimir_al_crear_venta = true,
+        permite_vender_sin_stock = false,
         auth,
         venta,
     } = usePage<PageProps>().props;
@@ -1382,8 +1384,9 @@ export default function VentaForm() {
         }
     };
 
-    // ✅ NUEVO (2026-05-08): Verificar si es farmacia y todos los productos permiten venta sin stock
+    // Venta sin stock: empresa con "Vender sin stock" (todos), o farmacia con TODOS los productos marcados
     const puedeVenderSinStock = (): boolean => {
+        if (permite_vender_sin_stock) return true;
         if (!es_farmacia) return false;
 
         // Si es farmacia, verificar que TODOS los productos permitan venta sin stock
@@ -2204,6 +2207,8 @@ export default function VentaForm() {
                         carritoCalculado={precioRango.carritoCalculado}
                         onDetallesActualizados={handleDetallesActualizados}
                         es_farmacia={es_farmacia}
+                        vende_sin_stock={permite_vender_sin_stock}
+                        permitirProductosSinStock={permite_vender_sin_stock}
                     />
                 </BentoCard>
 

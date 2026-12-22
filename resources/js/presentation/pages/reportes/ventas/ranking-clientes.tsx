@@ -123,7 +123,7 @@ export default function RankingClientes({ topAprobadas, topAnuladas, topProducto
                 { key: 'codigo_cliente', label: 'Código', type: 'text', width: 12 },
                 { key: 'total_ventas', label: 'Ventas', type: 'int', width: 10, total: true },
                 { key: 'monto_total', label: 'Comprado', type: 'money', width: 14, total: true },
-                { key: 'ticket', label: 'Ticket prom.', type: 'money', width: 13 },
+                { key: 'ticket', label: 'Venta prom.', type: 'money', width: 13 },
                 { key: 'total_productos', label: 'Unidades', type: 'qty', width: 12, total: true },
                 { key: 'anuladas', label: 'Anuladas', type: 'int', width: 10, total: true },
                 { key: 'monto_anulado', label: 'Monto anulado', type: 'money', width: 14, total: true },
@@ -297,7 +297,7 @@ export default function RankingClientes({ topAprobadas, topAnuladas, topProducto
                                         <th className={cn(th, 'text-left')}>Cliente</th>
                                         <th className={cn(th, 'text-right')}>Ventas</th>
                                         <th className={cn(th, 'text-right', vista === 'monto' && 'text-foreground')}>Comprado</th>
-                                        <th className={cn(th, 'hidden text-right md:table-cell')}>Ticket prom.</th>
+                                        <th className={cn(th, 'hidden text-right md:table-cell')}>Venta prom.</th>
                                         <th className={cn(th, 'hidden text-right sm:table-cell', (vista === 'mas' || vista === 'menos') && 'text-foreground')}>Unidades</th>
                                         <th className={cn(th, 'hidden text-right lg:table-cell', vista === 'anuladas' && 'text-foreground')}>Anuladas</th>
                                     </tr>

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Package } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Package, PackageMinus, TrendingDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { BentoCard, KpiStrip, MiniKpi } from '@/presentation/components/bento/bento-ui';
+import { Button } from '@/presentation/components/ui/button';
 
 interface ProductoAfectado {
     producto: string;
@@ -28,6 +31,11 @@ interface AlertasStockProps {
 }
 
 const esCritico = (p: ProductoAfectado) => p.cantidad_actual <= p.stock_minimo * 0.5;
+
+const ESTILO = {
+    critico: { label: 'Crítico', bar: 'bg-red-500', border: 'border-l-red-500', text: 'text-red-600 dark:text-red-400', badge: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400' },
+    bajo: { label: 'Bajo', bar: 'bg-amber-400', border: 'border-l-amber-400', text: 'text-amber-600 dark:text-amber-400', badge: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-400' },
+};
 
 const formatear = (n: number) => Number(n).toLocaleString('es-BO', { maximumFractionDigits: 4 });
 
@@ -70,144 +78,139 @@ export function AlertasStock({ alertas, loading = false, className = '', default
         };
     }, [abierto, pagina, loading]);
 
-    if (loading) {
-        return (
-            <div className={`rounded-lg border border-sidebar-border/70 bg-sidebar p-4 dark:border-sidebar-border ${className}`}>
-                <h3 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Alertas de stock</h3>
-                <div className="animate-pulse space-y-2">
-                    {[1, 2, 3].map((i) => (
-                        <div key={`alert-skeleton-${i}`} className="h-8 rounded bg-neutral-200 dark:bg-neutral-800" />
-                    ))}
-                </div>
-            </div>
-        );
-    }
-
     const hayAlertas = alertas.stock_bajo > 0 || alertas.stock_critico > 0;
     const totalPaginas = meta?.last_page ?? 1;
     const totalRegistros = meta?.total ?? alertas.stock_bajo;
     const porPagina = meta?.per_page ?? 5;
     const desde = (pagina - 1) * porPagina + 1;
     const hasta = Math.min(pagina * porPagina, totalRegistros);
+    // stock_bajo incluye a los críticos (≤ 50% del mínimo)
+    const soloBajos = Math.max(0, alertas.stock_bajo - alertas.stock_critico);
 
     return (
-        <div className={`overflow-hidden rounded-lg border border-sidebar-border/70 bg-sidebar dark:border-sidebar-border ${className}`}>
-            {/* Encabezado (siempre visible): resumen y botón para desplegar */}
-            <div
-                role="button"
-                tabIndex={0}
-                aria-expanded={abierto}
-                onClick={() => setAbierto(!abierto)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setAbierto(!abierto)}
-                className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-neutral-100/50 dark:hover:bg-neutral-800/40"
-            >
-                <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
-                        <AlertTriangle className="h-4 w-4" />
-                    </span>
-                    <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">Alertas de stock</h3>
+        <BentoCard
+            icon={AlertTriangle}
+            accent="orange"
+            title="Alertas de stock"
+            aside={
+                hayAlertas && !loading ? (
+                    <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+                        {abierto ? 'Ocultar detalle' : 'Ver detalle'}
+                        <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', abierto && 'rotate-180')} />
+                    </Button>
+                ) : undefined
+            }
+            className={className}
+            bodyClassName="p-0"
+        >
+            {loading ? (
+                <div className="animate-pulse space-y-2 p-3">
+                    {[1, 2, 3].map((i) => (
+                        <div key={`alert-skeleton-${i}`} className="h-6 rounded bg-muted" />
+                    ))}
                 </div>
-                <div className="flex items-center gap-2">
-                    {alertas.stock_critico > 0 && (
-                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-400">
-                            {alertas.stock_critico} crítico{alertas.stock_critico !== 1 ? 's' : ''}
-                        </span>
-                    )}
-                    {alertas.stock_bajo > 0 && (
-                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                            {alertas.stock_bajo} bajo{alertas.stock_bajo !== 1 ? 's' : ''}
-                        </span>
-                    )}
-                    <ChevronDown className={`h-4 w-4 text-neutral-500 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+            ) : !hayAlertas ? (
+                <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
+                    <Package className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    Sin alertas: todos los productos están sobre su stock mínimo.
                 </div>
-            </div>
+            ) : (
+                <>
+                    <KpiStrip className={cn('sm:grid-cols-3', !abierto && 'border-b-0')}>
+                        <MiniKpi icon={TrendingDown} label="Bajo mínimo" value={alertas.stock_bajo} hint="producto × almacén" />
+                        <MiniKpi
+                            icon={AlertTriangle}
+                            label="Críticos (≤ 50%)"
+                            value={alertas.stock_critico}
+                            tone={alertas.stock_critico ? ESTILO.critico.text : undefined}
+                        />
+                        <MiniKpi icon={PackageMinus} label="Bajos" value={soloBajos} tone={soloBajos ? ESTILO.bajo.text : undefined} />
+                    </KpiStrip>
 
-            {abierto && (
-                <div className="border-t border-sidebar-border/70 dark:border-sidebar-border">
-                    {!hayAlertas ? (
-                        <div className="flex flex-col items-center gap-1 py-8 text-center">
-                            <Package className="h-8 w-8 text-neutral-300 dark:text-neutral-600" />
-                            <p className="text-xs font-medium text-neutral-600 dark:text-neutral-300">No hay alertas de stock</p>
-                            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Todos los productos tienen stock adecuado</p>
-                        </div>
-                    ) : error ? (
-                        <p className="px-4 py-6 text-center text-xs text-red-600 dark:text-red-400">{error}</p>
-                    ) : (
-                        <>
-                            <div className="max-h-[360px] overflow-auto">
-                                <table className="w-full text-xs tabular-nums">
-                                    <thead className="sticky top-0 z-10 bg-neutral-100/80 text-[11px] uppercase tracking-wider text-neutral-500 backdrop-blur dark:bg-neutral-900/80 dark:text-neutral-400">
-                                        <tr>
-                                            <th className="px-4 py-2 text-left font-medium">Producto</th>
-                                            <th className="px-4 py-2 text-left font-medium">Almacén</th>
-                                            <th className="px-4 py-2 text-right font-medium">Stock</th>
-                                            <th className="px-4 py-2 text-right font-medium">Mínimo</th>
-                                            <th className="px-4 py-2 text-center font-medium">Estado</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className={`divide-y divide-neutral-200/60 dark:divide-neutral-800 ${cargando ? 'opacity-50' : ''}`}>
-                                        {filas.map((p, idx) => {
-                                            const critico = esCritico(p);
-                                            return (
-                                                <tr key={`${p.producto}-${p.almacen}-${idx}`} className="hover:bg-neutral-100/50 dark:hover:bg-neutral-800/40">
-                                                    <td className="px-4 py-2 font-medium text-neutral-900 dark:text-neutral-100">{p.producto}</td>
-                                                    <td className="px-4 py-2 text-neutral-500 dark:text-neutral-400">{p.almacen}</td>
-                                                    <td className={`px-4 py-2 text-right font-semibold ${critico ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                                                        {formatear(p.cantidad_actual)}
-                                                    </td>
-                                                    <td className="px-4 py-2 text-right text-neutral-500 dark:text-neutral-400">{formatear(p.stock_minimo)}</td>
-                                                    <td className="px-4 py-2 text-center">
-                                                        <span
-                                                            className={`inline-flex whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                                                                critico
-                                                                    ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
-                                                                    : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                                                            }`}
-                                                        >
-                                                            {critico ? 'Crítico' : 'Bajo'}
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
+                    {abierto &&
+                        (error ? (
+                            <p className="px-4 py-6 text-center text-xs text-red-600 dark:text-red-400">{error}</p>
+                        ) : (
+                            <>
+                                <div className="max-h-[360px] overflow-auto">
+                                    <table className="w-full text-xs">
+                                        <thead className="sticky top-0 z-10 border-b bg-muted/60 text-[11px] uppercase tracking-wide text-muted-foreground backdrop-blur">
+                                            <tr>
+                                                <th className="px-3 py-1.5 text-left font-medium">Producto</th>
+                                                <th className="px-3 py-1.5 text-left font-medium">Almacén</th>
+                                                <th className="px-3 py-1.5 text-left font-medium">Cobertura</th>
+                                                <th className="px-3 py-1.5 text-right font-medium">Stock</th>
+                                                <th className="px-3 py-1.5 text-right font-medium">Mínimo</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className={cn('divide-y', cargando && 'opacity-50')}>
+                                            {filas.map((p, idx) => {
+                                                const e = esCritico(p) ? ESTILO.critico : ESTILO.bajo;
+                                                const min = Number(p.stock_minimo) || 0;
+                                                const pct = min > 0 ? Math.max(0, Math.min(100, (Number(p.cantidad_actual) / min) * 100)) : 0;
+                                                return (
+                                                    <tr key={`${p.producto}-${p.almacen}-${idx}`} className="hover:bg-muted/50">
+                                                        <td className={cn('border-l-2 px-3 py-1.5 font-medium', e.border)}>{p.producto}</td>
+                                                        <td className="px-3 py-1.5 text-muted-foreground">{p.almacen}</td>
+                                                        <td className="px-3 py-1.5">
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                                                                    <div className={cn('h-full rounded-full', e.bar)} style={{ width: `${pct}%` }} />
+                                                                </div>
+                                                                <span className={cn('inline-flex items-center rounded border px-1.5 py-px font-mono text-[10px] font-medium tabular-nums', e.badge)}>
+                                                                    {e.label} · {Math.round(pct)}%
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className={cn('px-3 py-1.5 text-right font-mono font-semibold tabular-nums', e.text)}>{formatear(p.cantidad_actual)}</td>
+                                                        <td className="px-3 py-1.5 text-right font-mono tabular-nums text-muted-foreground">{formatear(p.stock_minimo)}</td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
 
-                            {totalRegistros > porPagina && (
-                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sidebar-border/70 px-4 py-2 text-[11px] text-neutral-500 dark:border-sidebar-border dark:text-neutral-400">
-                                    <span className="tabular-nums">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5 text-[11px] text-muted-foreground">
+                                    <span className="font-mono tabular-nums">
                                         {desde}–{hasta} de {totalRegistros}
                                     </span>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => setPagina((p) => Math.max(1, p - 1))}
-                                            disabled={pagina <= 1 || cargando}
-                                            className="inline-flex h-6 w-6 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-600 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                                            aria-label="Página anterior"
-                                        >
-                                            <ChevronLeft className="h-3.5 w-3.5" />
-                                        </button>
-                                        <span className="tabular-nums">
-                                            Página {pagina} de {totalPaginas}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
-                                            disabled={pagina >= totalPaginas || cargando}
-                                            className="inline-flex h-6 w-6 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-600 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                                            aria-label="Página siguiente"
-                                        >
-                                            <ChevronRight className="h-3.5 w-3.5" />
-                                        </button>
-                                    </div>
+                                    {totalRegistros > porPagina ? (
+                                        <div className="flex items-center gap-1">
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                className="h-6 w-6"
+                                                onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                                                disabled={pagina <= 1 || cargando}
+                                                aria-label="Página anterior"
+                                            >
+                                                <ChevronLeft className="h-3.5 w-3.5" />
+                                            </Button>
+                                            <span className="px-1 font-mono tabular-nums">
+                                                {pagina}/{totalPaginas}
+                                            </span>
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                className="h-6 w-6"
+                                                onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
+                                                disabled={pagina >= totalPaginas || cargando}
+                                                aria-label="Página siguiente"
+                                            >
+                                                <ChevronRight className="h-3.5 w-3.5" />
+                                            </Button>
+                                        </div>
+                                    ) : null}
+                                    <a href="/inventario/stock-bajo" className="inline-flex items-center gap-0.5 font-medium text-blue-600 hover:underline dark:text-blue-400">
+                                        Ver stock bajo
+                                        <ExternalLink className="h-3 w-3" />
+                                    </a>
                                 </div>
-                            )}
-                        </>
-                    )}
-                </div>
+                            </>
+                        ))}
+                </>
             )}
-        </div>
+        </BentoCard>
     );
 }

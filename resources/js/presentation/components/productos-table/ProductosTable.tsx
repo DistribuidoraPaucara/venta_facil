@@ -115,6 +115,7 @@ export default function ProductosTable({
     onDetallesActualizados,
     es_farmacia = false,
     permitirProductosSinStock = false, // ✅ NUEVO (2026-05-26): Permitir productos sin stock
+    vende_sin_stock = false,
     proformaConvertida = false, // ✅ NUEVO (2026-05-29): Ocultar disponibilidad si está convertida
     almacenesVenta = [],
     subtotalEditable = false,
@@ -831,6 +832,7 @@ export default function ProductosTable({
                                             tieneDiferencia={tieneDiferencia}
                                             esAumento={esAumento}
                                             es_farmacia={es_farmacia}
+                                            vende_sin_stock={vende_sin_stock}
                                             default_tipo_precio_id={default_tipo_precio_id}
                                             comboItemsMap={comboItemsMap}
                                             setComboItemsMap={setComboItemsMap}

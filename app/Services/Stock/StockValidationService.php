@@ -22,10 +22,11 @@ class StockValidationService
      * @param StockProducto|object $stock
      * @throws InvalidArgumentException
      */
-    public function validarStock($stock): void
+    public function validarStock($stock, bool $permitirNegativo = false): void
     {
-        // Regla 1️⃣: Nunca valores negativos
-        $this->validarNoNegativos($stock);
+        // Regla 1️⃣: Nunca valores negativos (total y disponible pueden serlo en una venta sin stock permitida
+        // por la empresa; el reservado nunca)
+        $this->validarNoNegativos($stock, $permitirNegativo);
 
         // Regla 2️⃣: Suma consistente
         $this->validarConsistencia($stock);
@@ -97,17 +98,21 @@ class StockValidationService
     /**
      * Validar que no hay valores negativos
      */
-    private function validarNoNegativos($stock): void
+    private function validarNoNegativos($stock, bool $permitirNegativo = false): void
     {
-        if ($stock->cantidad < 0) {
-            throw new InvalidArgumentException(
-                "❌ cantidad no puede ser negativa. Stock: {$stock->id}, Cantidad: {$stock->cantidad}"
-            );
-        }
-
         if ($stock->cantidad_reservada < 0) {
             throw new InvalidArgumentException(
                 "❌ cantidad_reservada no puede ser negativa. Stock: {$stock->id}, Reservada: {$stock->cantidad_reservada}"
+            );
+        }
+
+        if ($permitirNegativo) {
+            return;
+        }
+
+        if ($stock->cantidad < 0) {
+            throw new InvalidArgumentException(
+                "❌ cantidad no puede ser negativa. Stock: {$stock->id}, Cantidad: {$stock->cantidad}"
             );
         }
 

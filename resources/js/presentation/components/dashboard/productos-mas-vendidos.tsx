@@ -1,5 +1,13 @@
-import { Package, TrendingUp, ChevronDown } from 'lucide-react';
+/**
+ * Productos más vendidos del período.
+ * Estilo: Enterprise Minimal + Bento + Data-Dense (ver components/bento/bento-ui.tsx).
+ * Tipografía +2px respecto al resto de tarjetas densas (pedido del usuario).
+ */
+import { ChevronDown, Coins, Crown, Package, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { BentoCard, KpiStrip, MiniKpi } from '@/presentation/components/bento/bento-ui';
+import { Button } from '@/presentation/components/ui/button';
 
 interface ProductosMasVendidosProps {
     productos: Array<{
@@ -11,94 +19,109 @@ interface ProductosMasVendidosProps {
     className?: string;
 }
 
-const CONTENEDOR = 'rounded-lg border border-sidebar-border/70 bg-sidebar p-4 dark:border-sidebar-border';
+const VISIBLES = 5;
 
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB', minimumFractionDigits: 0 }).format(amount);
+const formatBs = (monto: number) =>
+    `Bs. ${monto.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const formatCant = (n: number) => n.toLocaleString('es-BO', { maximumFractionDigits: 2 });
 
 export function ProductosMasVendidos({ productos, loading = false, className = '' }: ProductosMasVendidosProps) {
     const [mostrarTodos, setMostrarTodos] = useState(false);
 
-    const encabezado = (
-        <div className="mb-3 flex items-center gap-2">
-            <TrendingUp className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" />
-            <h3 className="text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Productos más vendidos</h3>
-        </div>
-    );
-
-    if (loading) {
-        return (
-            <div className={`${CONTENEDOR} ${className}`}>
-                {encabezado}
-                <div className="animate-pulse space-y-3">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                        <div key={`product-skeleton-${i}`} className="h-8 rounded bg-neutral-200 dark:bg-neutral-800" />
-                    ))}
-                </div>
-            </div>
-        );
-    }
-
-    if (!productos || productos.length === 0) {
-        return (
-            <div className={`${CONTENEDOR} ${className}`}>
-                {encabezado}
-                <div className="flex flex-col items-center gap-1 py-8 text-center">
-                    <Package className="h-8 w-8 text-neutral-300 dark:text-neutral-600" />
-                    <p className="text-xs font-medium text-neutral-600 dark:text-neutral-300">No hay datos de ventas</p>
-                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Los productos más vendidos aparecerán aquí</p>
-                </div>
-            </div>
-        );
-    }
-
-    const maxVendido = Math.max(...productos.map((p) => p.total_vendido));
-    const visibles = mostrarTodos ? productos : productos.slice(0, 5);
+    const lista = (productos ?? []).map((p) => ({ ...p, total_vendido: Number(p.total_vendido) || 0, ingresos_total: Number(p.ingresos_total) || 0 }));
+    const totalIngresos = lista.reduce((s, p) => s + p.ingresos_total, 0);
+    const totalUnidades = lista.reduce((s, p) => s + p.total_vendido, 0);
+    const maxVendido = Math.max(0, ...lista.map((p) => p.total_vendido));
+    const visibles = mostrarTodos ? lista : lista.slice(0, VISIBLES);
+    const lider = lista[0];
 
     return (
-        <div className={`${CONTENEDOR} ${className}`}>
-            {encabezado}
+        <BentoCard
+            icon={TrendingUp}
+            accent="emerald"
+            title={<span className="text-base">Productos más vendidos</span>}
+            // BentoCard trae md:col-span-6; aquí vive en grillas de 2–3 columnas
+            className={cn('md:col-span-1', className)}
+            bodyClassName="p-0"
+        >
+            {loading ? (
+                <div className="animate-pulse space-y-2 p-3">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                        <div key={`product-skeleton-${i}`} className="h-7 rounded bg-muted" />
+                    ))}
+                </div>
+            ) : lista.length === 0 ? (
+                <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
+                    <Package className="h-4 w-4" />
+                    Sin ventas en el período: los productos más vendidos aparecerán aquí.
+                </div>
+            ) : (
+                <>
+                    <KpiStrip className="sm:grid-cols-3">
+                        <MiniKpi size="md" icon={Coins} label="Ingresos" value={formatBs(totalIngresos)} tone="text-emerald-700 dark:text-emerald-400" />
+                        <MiniKpi size="md" icon={Package} label="Unidades" value={formatCant(totalUnidades)} hint={`${lista.length} producto${lista.length !== 1 ? 's' : ''}`} />
+                        <MiniKpi
+                            size="md"
+                            icon={Crown}
+                            label="Líder"
+                            value={totalIngresos > 0 ? `${Math.round((lider.ingresos_total / totalIngresos) * 100)}%` : '—'}
+                            hint={lider.nombre}
+                        />
+                    </KpiStrip>
 
-            <ul className="divide-y divide-neutral-200/60 dark:divide-neutral-800">
-                {visibles.map((producto, index) => {
-                    const porcentaje = maxVendido > 0 ? (producto.total_vendido / maxVendido) * 100 : 0;
-                    return (
-                        <li key={`${producto.nombre}-${index}`} className="py-2">
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="flex min-w-0 items-center gap-2.5">
-                                    <span className="w-5 shrink-0 text-center text-[11px] font-semibold tabular-nums text-neutral-400">{index + 1}</span>
-                                    <div className="min-w-0">
-                                        <p className="truncate text-xs font-medium text-neutral-900 dark:text-neutral-100">{producto.nombre}</p>
-                                        <p className="text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
-                                            {producto.total_vendido.toLocaleString('es-BO')} u. vendidas
-                                        </p>
-                                    </div>
-                                </div>
-                                <p className="shrink-0 text-xs font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
-                                    {formatCurrency(producto.ingresos_total)}
-                                </p>
-                            </div>
-                            <div className="ml-7 mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-                                <div
-                                    className="h-full rounded-full bg-neutral-900 transition-all duration-500 ease-out dark:bg-neutral-100"
-                                    style={{ width: `${porcentaje}%` }}
-                                />
-                            </div>
-                        </li>
-                    );
-                })}
-            </ul>
+                    <table className="w-full text-sm">
+                        <thead className="border-b bg-muted/60 text-[13px] uppercase tracking-wide text-muted-foreground">
+                            <tr>
+                                <th className="w-8 px-3 py-1.5 text-right font-medium">#</th>
+                                <th className="px-3 py-1.5 text-left font-medium">Producto</th>
+                                <th className="px-3 py-1.5 text-right font-medium">Unid.</th>
+                                <th className="px-3 py-1.5 text-right font-medium">Ingresos</th>
+                                <th className="hidden px-3 py-1.5 text-right font-medium sm:table-cell">%</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {visibles.map((p, index) => {
+                                const pctUnidades = maxVendido > 0 ? (p.total_vendido / maxVendido) * 100 : 0;
+                                const pctIngresos = totalIngresos > 0 ? (p.ingresos_total / totalIngresos) * 100 : 0;
+                                return (
+                                    <tr key={`${p.nombre}-${index}`} className="hover:bg-muted/50">
+                                        <td className="px-3 py-1.5 text-right font-mono text-[13px] tabular-nums text-muted-foreground">{index + 1}</td>
+                                        <td className="max-w-0 px-3 py-1.5">
+                                            <div className="truncate font-medium" title={p.nombre}>
+                                                {p.nombre}
+                                            </div>
+                                            <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+                                                <div
+                                                    className={cn('h-full rounded-full transition-all duration-500', index === 0 ? 'bg-emerald-500' : 'bg-foreground/60')}
+                                                    style={{ width: `${pctUnidades}%` }}
+                                                />
+                                            </div>
+                                        </td>
+                                        <td className="px-3 py-1.5 text-right font-mono tabular-nums">{formatCant(p.total_vendido)}</td>
+                                        <td className="whitespace-nowrap px-3 py-1.5 text-right font-mono font-semibold tabular-nums">{formatBs(p.ingresos_total)}</td>
+                                        <td className="hidden px-3 py-1.5 text-right font-mono text-[13px] tabular-nums text-muted-foreground sm:table-cell">
+                                            {pctIngresos.toFixed(1)}%
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
 
-            {productos.length > 5 && (
-                <button
-                    type="button"
-                    onClick={() => setMostrarTodos(!mostrarTodos)}
-                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                >
-                    <span>{mostrarTodos ? 'Ver menos' : `Ver más (${productos.length - 5})`}</span>
-                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${mostrarTodos ? 'rotate-180' : ''}`} />
-                </button>
+                    {lista.length > VISIBLES && (
+                        <div className="flex items-center justify-between gap-2 border-t px-3 py-1.5 text-[13px] text-muted-foreground">
+                            <span className="font-mono tabular-nums">
+                                {visibles.length} de {lista.length}
+                            </span>
+                            <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-[13px]" onClick={() => setMostrarTodos(!mostrarTodos)}>
+                                {mostrarTodos ? 'Ver menos' : `Ver más (${lista.length - VISIBLES})`}
+                                <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', mostrarTodos && 'rotate-180')} />
+                            </Button>
+                        </div>
+                    )}
+                </>
             )}
-        </div>
+        </BentoCard>
     );
 }

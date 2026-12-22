@@ -11,6 +11,7 @@ use App\Models\Proforma;
 use App\Models\StockProducto;
 use App\Models\User;
 use App\Models\Venta;
+use App\Services\Stock\CalendarioVencimientosService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
+    /** Período por defecto de /dashboard y /admin/dashboard (deben mostrar lo mismo). */
+    public const PERIODO_DEFECTO = 'ultimos_30_dias';
+
     /**
      * Obtener métricas principales del dashboard
      * @param string $periodo Período a consultar
@@ -241,31 +245,73 @@ class DashboardService
     /**
      * Obtener cuentas por cobrar vencidas
      */
-    public function getCuentasVencidas(int $limite = 10): array
+    public function getCuentasVencidas(int $empresaId, int $limite = 10): array
     {
-        $cuentasVencidas = CuentaPorCobrar::vencidas()
-            ->pendientes()
-            ->with('cliente')
-            ->orderBy('fecha_vencimiento', 'asc')
-            ->get();
+        $userIds = User::where('empresa_id', $empresaId)->pluck('id');
 
-        $totalCuentas = $cuentasVencidas->count();
-        $totalMonto = $cuentasVencidas->sum('saldo_pendiente');
+        // Totales sobre TODAS las vencidas de la empresa; la lista se limita a las más atrasadas
+        $base = CuentaPorCobrar::vencidas()
+            ->pendientes()
+            ->where('estado', '!=', 'PAGADO')
+            ->where(function ($q) use ($userIds) {
+                $q->whereIn('usuario_id', $userIds)
+                  ->orWhereNull('usuario_id');
+            });
+
+        $totalCuentas = (clone $base)->count();
+        $totalMonto = (float) (clone $base)->sum('saldo_pendiente');
+
+        $cuentas = (clone $base)
+            ->with('cliente:id,nombre')
+            ->orderBy('fecha_vencimiento') // la más antigua = la más atrasada
+            ->limit($limite)
+            ->get()
+            ->map(fn ($cuenta) => [
+                'id' => $cuenta->id,
+                'cliente_nombre' => $cuenta->cliente?->nombre ?? 'Sin cliente',
+                'saldo_pendiente' => round((float) $cuenta->saldo_pendiente, 2),
+                // La columna dias_vencido puede estar desactualizada: se calcula desde la fecha
+                'dias_vencido' => $cuenta->fecha_vencimiento
+                    ? max(0, (int) $cuenta->fecha_vencimiento->copy()->startOfDay()->diffInDays(today(), false))
+                    : ($cuenta->dias_vencido ?? 0),
+                'fecha_vencimiento' => $cuenta->fecha_vencimiento?->format('Y-m-d'),
+                'referencia_documento' => $cuenta->referencia_documento,
+                'estado' => $cuenta->estado ?? 'pendiente',
+            ])
+            ->values()
+            ->all();
 
         return [
-            'cuentas' => $cuentasVencidas->take($limite)->map(function ($cuenta) {
-                return [
-                    'id' => $cuenta->id,
-                    'cliente_nombre' => $cuenta->cliente->nombre ?? 'N/A',
-                    'saldo_pendiente' => round($cuenta->saldo_pendiente, 2),
-                    'dias_vencido' => $cuenta->dias_vencido ?? 0,
-                    'fecha_vencimiento' => $cuenta->fecha_vencimiento?->format('d/m/Y') ?? 'N/A',
-                    'referencia_documento' => $cuenta->referencia_documento ?? 'N/A',
-                    'estado' => $cuenta->estado ?? 'pendiente',
-                ];
-            })->toArray(),
+            'cuentas' => $cuentas,
             'total_cuentas' => $totalCuentas,
             'total_monto' => round($totalMonto, 2),
+        ];
+    }
+
+    /**
+     * Datos completos del dashboard. Lo usan /dashboard y /admin/dashboard para que ambos muestren exactamente lo mismo.
+     */
+    public function getDatosDashboard(User $user, string $periodo, ?string $mes, CalendarioVencimientosService $calendarioService): array
+    {
+        $empresaId = $user->empresa_id;
+        $cuentasVencidas = $this->getCuentasVencidas($empresaId, 10);
+
+        // 📅 Calendario de vencimientos de lotes y cuentas por cobrar (?mes=YYYY-MM)
+        $mesCalendario = $calendarioService->resolverMes($mes);
+
+        return [
+            'metricas' => $this->getMainMetrics($periodo),
+            'graficoVentas' => $this->getGraficoVentas($periodo),
+            'productosMasVendidos' => $this->getProductosMasVendidos(10, $periodo),
+            'alertasStock' => $this->getAlertasStock(),
+            'ventasPorCanal' => $this->getVentasPorCanal($periodo),
+            'cuentasVencidas' => $cuentasVencidas['cuentas'],
+            'totalCuentasVencidas' => $cuentasVencidas['total_cuentas'],
+            'totalMontoVencido' => $cuentasVencidas['total_monto'],
+            'calendario' => $calendarioService->obtener($empresaId, $mesCalendario),
+            'cuentasCalendario' => $this->getCuentasCalendario($empresaId, $mesCalendario),
+            'mesCalendario' => $mesCalendario->format('Y-m'),
+            'periodo' => $periodo,
         ];
     }
 
