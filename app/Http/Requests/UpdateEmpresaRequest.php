@@ -32,6 +32,7 @@ class UpdateEmpresaRequest extends FormRequest
             'logo_principal' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'logo_compacto' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'logo_footer' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
+            'qr_pago' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'fav_ico' => ['nullable', 'file', 'max:2048', 'mimes:x-icon,image/png,image/svg+xml,png,svg'],
             'mensaje_footer' => ['nullable', 'string', 'max:500'],
             'mensaje_legal' => ['nullable', 'string'],
@@ -47,6 +48,7 @@ class UpdateEmpresaRequest extends FormRequest
             'permite_productos_produccion' => ['nullable', 'boolean'],
             'logistica_envios' => ['nullable', 'boolean'],
             'imprimir_al_crear_venta' => ['nullable', 'boolean'],
+            'ventas_pantalla_completa' => ['nullable', 'boolean'],
         ];
     }
 
@@ -126,6 +128,10 @@ class UpdateEmpresaRequest extends FormRequest
             $this->merge(['imprimir_al_crear_venta' => $this->boolean('imprimir_al_crear_venta')]);
         }
 
+        if ($this->has('ventas_pantalla_completa')) {
+            $this->merge(['ventas_pantalla_completa' => $this->boolean('ventas_pantalla_completa')]);
+        }
+
         // ✨ NUEVO: Convertir permite_productos_produccion
         if ($this->has('permite_productos_produccion')) {
             $this->merge([
@@ -165,6 +171,9 @@ class UpdateEmpresaRequest extends FormRequest
             'logo_footer.image' => 'El logo de footer debe ser una imagen válida.',
             'logo_footer.max' => 'El logo de footer no puede exceder 4MB.',
             'logo_footer.mimes' => 'El logo de footer debe ser JPEG, PNG, JPG o GIF.',
+            'qr_pago.image' => 'El QR de pago debe ser una imagen válida.',
+            'qr_pago.max' => 'El QR de pago no puede exceder 4MB.',
+            'qr_pago.mimes' => 'El QR de pago debe ser JPEG, PNG, JPG o GIF.',
             'fav_ico.file' => 'El favicon debe ser un archivo válido.',
             'fav_ico.max' => 'El favicon no puede exceder 2MB.',
             'fav_ico.mimes' => 'El favicon debe ser ICO, PNG o SVG.',

@@ -17,6 +17,7 @@ interface UseProductSearchProps {
     isClienteGeneral?: boolean; // ✅ NUEVO: Indicar si es cliente GENERAL para seleccionar tipo de precio
     es_farmacia?: boolean; // ✅ NUEVO (2026-05-08): Indicar si es farmacia para permitir productos sin stock
     permitirProductosSinStock?: boolean; // ✅ NUEVO (2026-05-26): Permitir productos sin stock en proformas
+    vendeSinStock?: boolean; // Empresa con "Vender sin stock": no se exige stock ni precio (se escribe en la venta)
     almacenesVentaIds?: number[]; // Ventas: almacenes elegibles por línea; con stock en cualquiera, el producto se lista
 }
 
@@ -30,6 +31,7 @@ export function useProductSearch({
     isClienteGeneral = false, // ✅ NUEVO: Por defecto NO es cliente general
     es_farmacia = false, // ✅ NUEVO (2026-05-08): Por defecto NO es farmacia
     permitirProductosSinStock = false, // ✅ NUEVO (2026-05-26): Por defecto NO permitir sin stock
+    vendeSinStock = false,
     almacenesVentaIds = [],
 }: UseProductSearchProps) {
     const incluirAlmacenesVenta = tipo === 'venta' && almacenesVentaIds.length > 1;
@@ -296,6 +298,9 @@ export function useProductSearch({
                     return tieneComponentes;
                 }
 
+                // Empresa con "Vender sin stock": se lista aunque no tenga stock ni precio
+                if (vendeSinStock) return true;
+
                 // ✅ MODIFICADO (2026-05-26): Si permitirProductosSinStock es true, NO filtrar por stock
                 if (permitirProductosSinStock) {
                     // ✨ NUEVO: Permitir productos fraccionados aunque tengan precio_venta = 0
@@ -490,6 +495,7 @@ export function useProductSearch({
         const tieneComponentes = ((producto as any).combo_items?.length || 0) > 0;
 
         if (esCombo) return tieneComponentes ? null : 'Combo sin productos componentes configurados';
+        if (vendeSinStock) return null; // Empresa con "Vender sin stock": ni stock ni precio son requisito
         if (producto.stock === 0 && !tieneStockVendible(producto)) return 'Producto sin stock disponible';
         if (producto.precio_venta === 0 && !(producto as any).es_servicio) return 'Producto sin precio de venta configurado';
         return null;

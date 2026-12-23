@@ -15,6 +15,7 @@ interface ProductSearchBarProps {
     readOnly?: boolean;
     es_farmacia?: boolean;
     permitirProductosSinStock?: boolean; // ✅ NUEVO (2026-05-26): Permitir productos sin stock
+    vende_sin_stock?: boolean; // Empresa con "Vender sin stock": se listan productos sin stock y sin precio
     almacenesVenta?: Array<{ id: number; nombre: string }>; // Ventas: almacenes elegibles por línea (ej. SALA y FRIO)
     onProductSelected: (producto: Producto) => void;
     onMedicamentoInfo: (producto: Producto) => void;
@@ -83,6 +84,7 @@ const ProductSearchBar = forwardRef<ProductSearchBarHandle, ProductSearchBarProp
             readOnly = false,
             es_farmacia = false,
             permitirProductosSinStock = false,
+            vende_sin_stock = false,
             almacenesVenta = [],
             onProductSelected,
             onMedicamentoInfo,
@@ -118,6 +120,7 @@ const ProductSearchBar = forwardRef<ProductSearchBarHandle, ProductSearchBarProp
             readOnly,
             es_farmacia, // ✅ NUEVO (2026-05-08): Pasar es_farmacia para permitir productos sin stock
             permitirProductosSinStock, // ✅ NUEVO (2026-05-26): Pasar permitirProductosSinStock
+            vendeSinStock: vende_sin_stock,
             almacenesVentaIds: almacenesVenta.map((a) => Number(a.id)),
             onAddProduct: onProductSelected,
         });

@@ -16,6 +16,7 @@ export interface Empresa extends BaseEntity {
   logo_principal?: string | null;
   logo_compacto?: string | null;
   logo_footer?: string | null;
+  qr_pago?: string | null;
   fav_ico?: string | null;
   mensaje_footer?: string | null;
   mensaje_legal?: string | null;
@@ -32,6 +33,7 @@ export interface Empresa extends BaseEntity {
   permite_productos_produccion?: boolean;
   logistica_envios?: boolean;
   imprimir_al_crear_venta?: boolean;
+  ventas_pantalla_completa?: boolean;
   created_at?: string;
   updated_at?: string;
   // Conteos (withCount) en el listado
@@ -54,6 +56,7 @@ export interface EmpresaFormData extends BaseFormData {
   logo_principal?: File | string | null;
   logo_compacto?: File | string | null;
   logo_footer?: File | string | null;
+  qr_pago?: File | string | null;
   fav_ico?: File | string | null;
   mensaje_footer?: string | null;
   mensaje_legal?: string | null;
@@ -69,4 +72,5 @@ export interface EmpresaFormData extends BaseFormData {
   permite_productos_produccion?: boolean;
   logistica_envios?: boolean;
   imprimir_al_crear_venta?: boolean;
+  ventas_pantalla_completa?: boolean;
 }

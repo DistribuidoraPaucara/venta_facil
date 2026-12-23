@@ -606,6 +606,8 @@ class VentaController extends Controller
             // Sin empresa se mantiene el comportamiento anterior (imprimir)
             'imprimir_al_crear_venta' => (bool) ($empresaUsuario?->imprimir_al_crear_venta ?? true),
             'permite_vender_sin_stock' => (bool) $empresaUsuario?->permite_vender_sin_stock, // Vender aunque no haya stock
+            'ventas_pantalla_completa' => (bool) $empresaUsuario?->ventas_pantalla_completa, // Abrir sin menú lateral ni header
+            'qr_pago'              => $empresaUsuario?->qr_pago, // Imagen del QR para recibir pagos (panel lateral)
             'logistica_envios'     => (bool) $empresaUsuario?->logistica_envios,                                       // ✅ NUEVO: Indicador para mostrar/ocultar logística de envíos
                                                                                                                        // ✅ NUEVO (2026-03-03): Direcciones de clientes con observaciones para mostrar en formulario
             'direcciones_clientes' => \App\Models\DireccionCliente::where('activa', true)

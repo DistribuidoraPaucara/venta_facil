@@ -634,6 +634,7 @@ export default function ProductosTable({
                 readOnly={readOnly}
                 es_farmacia={es_farmacia}
                 permitirProductosSinStock={permitirProductosSinStock}
+                vende_sin_stock={vende_sin_stock}
                 almacenesVenta={almacenesVenta}
                 onProductSelected={onAddProduct}
                 onMedicamentoInfo={setFarmaciaProdutoSeleccionado}

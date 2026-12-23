@@ -11,13 +11,15 @@ import { Toaster } from 'react-hot-toast';
 interface AppLayoutProps {
     children: ReactNode;
     breadcrumbs?: BreadcrumbItem[];
+    /** Permite ocultar menú lateral y header (arranca oculto; la elección se recuerda) */
+    modoEnfoque?: boolean;
 }
 
 /**
  * Componente interno que usa el WebSocketContext
  * Debe estar dentro del WebSocketProvider
  */
-function AppLayoutContent({ children, breadcrumbs, ...props }: AppLayoutProps) {
+function AppLayoutContent({ children, breadcrumbs, modoEnfoque, ...props }: AppLayoutProps) {
     const { user } = useAuth();
     const { isConnected, error } = useWebSocketContext();
 
@@ -29,7 +31,7 @@ function AppLayoutContent({ children, breadcrumbs, ...props }: AppLayoutProps) {
     }, [isConnected, error, user]);
 
     return (
-        <AppLayoutTemplate breadcrumbs={breadcrumbs} {...props}>
+        <AppLayoutTemplate breadcrumbs={breadcrumbs} modoEnfoque={modoEnfoque} {...props}>
             {children}
             {/* React Hot Toast Container */}
             <Toaster
@@ -71,9 +73,9 @@ function AppLayoutContent({ children, breadcrumbs, ...props }: AppLayoutProps) {
  * Layout principal
  * El WebSocketProvider está en app.tsx (punto de entrada global)
  */
-export default function AppLayout({ children, breadcrumbs, ...props }: AppLayoutProps) {
+export default function AppLayout({ children, breadcrumbs, modoEnfoque, ...props }: AppLayoutProps) {
     return (
-        <AppLayoutContent breadcrumbs={breadcrumbs} {...props}>
+        <AppLayoutContent breadcrumbs={breadcrumbs} modoEnfoque={modoEnfoque} {...props}>
             {children}
         </AppLayoutContent>
     );
