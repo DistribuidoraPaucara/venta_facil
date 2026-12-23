@@ -71,6 +71,7 @@ class EmpresaController extends Controller
             'logo_principal' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'logo_compacto' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'logo_footer' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
+            'qr_pago' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'fav_ico' => ['nullable', 'file', 'max:2048', 'mimes:x-icon,image/png,image/svg+xml,png,svg'],
             'mensaje_footer' => ['nullable', 'string', 'max:500'],
             'mensaje_legal' => ['nullable', 'string'],
@@ -209,10 +210,8 @@ class EmpresaController extends Controller
      */
     private function procesarLogos(Request $request, array $data, ?Empresa $empresa = null): array
     {
-        $tipos = ['principal', 'compacto', 'footer'];
-
-        foreach ($tipos as $tipo) {
-            $field = "logo_{$tipo}";
+        // Imágenes de la empresa: logos y el QR para recibir pagos (mismo tratamiento)
+        foreach (['logo_principal', 'logo_compacto', 'logo_footer', 'qr_pago'] as $field) {
 
             if ($request->hasFile($field)) {
                 // Eliminar logo anterior si existe

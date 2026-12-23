@@ -26,6 +26,8 @@ interface EmpresaData {
     logo_principal?: string;
     /** Logo de impresiones: cabecera de tickets y hojas A4 */
     logo_footer?: string;
+    /** Imagen del QR para recibir pagos (panel lateral de la venta) */
+    qr_pago?: string;
     mensaje_footer?: string;
     mensaje_legal?: string;
 }
@@ -152,7 +154,7 @@ export default function EmpresaSettings({ empresa }: { empresa: EmpresaConFuncio
 
                             {/* Logos: el principal (sistema) y el de impresiones (cabecera de tickets y A4, columna logo_footer) */}
                             <BentoCard
-                                title="Logos"
+                                title="Logos y QR"
                                 description="JPEG, PNG o GIF · máx. 4 MB"
                                 icon={ImageIcon}
                                 className="md:col-span-2 md:row-span-2"
@@ -171,6 +173,13 @@ export default function EmpresaSettings({ empresa }: { empresa: EmpresaConFuncio
                                         ayuda="Tickets y A4 · ideal en blanco y negro"
                                         actual={empresa.logo_footer}
                                         error={errors.logo_footer}
+                                    />
+                                    <CampoLogo
+                                        nombre="qr_pago"
+                                        titulo="QR de pago"
+                                        ayuda="Se muestra en la venta para cobrar"
+                                        actual={empresa.qr_pago}
+                                        error={errors.qr_pago}
                                     />
                                 </div>
                             </BentoCard>

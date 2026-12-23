@@ -2,9 +2,9 @@ import { NavFooter } from '@/presentation/components/nav-footer';
 import { NavMain } from '@/presentation/components/nav-main';
 import { NavUser } from '@/presentation/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/presentation/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import React, { useEffect, useState, useCallback } from 'react';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import React, { useEffect, useState } from 'react';
 import * as LucideIcons from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import AppLogo from './app-logo';
@@ -34,71 +34,103 @@ interface ModuloAPI {
     children?: ModuloAPI[];
 }
 
+/** Procesa los módulos de la API: asigna el componente de icono por nombre */
+const processModules = (modules: ModuloAPI[]): NavItem[] =>
+    modules.map((module) => ({
+        title: module.title,
+        href: module.href,
+        icon: module.icon && iconMap[module.icon] ? iconMap[module.icon] : null,
+        children: module.children ? processModules(module.children) : undefined,
+    }));
+
+/**
+ * Caché en memoria del menú, por usuario. Cada página de Inertia vuelve a montar el layout (y este
+ * sidebar): sin caché, cada navegación pedía /api/modulos-sidebar y mostraba el esqueleto. Con caché
+ * se pide una sola vez por usuario; recargar la página (F5) lo vuelve a pedir.
+ */
+const cacheModulos = new Map<string, Promise<NavItem[]>>();
+const modulosResueltos = new Map<string, NavItem[]>();
+
+async function pedirModulos(): Promise<NavItem[]> {
+    const response = await fetch('/api/modulos-sidebar', {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+    });
+
+    if (!response.ok) {
+        const responseText = await response.text();
+        console.error('❌ Response body:', responseText.substring(0, 500));
+        throw new Error(`Error al cargar módulos del sidebar (Status: ${response.status})`);
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+        const responseText = await response.text();
+        console.error('❌ Unexpected sidebar API response:', responseText.substring(0, 500));
+        throw new Error('La API de módulos devolvió una respuesta que no es JSON. Verifica la sesión.');
+    }
+
+    return processModules((await response.json()) as ModuloAPI[]);
+}
+
+function obtenerModulos(clave: string): Promise<NavItem[]> {
+    let pendiente = cacheModulos.get(clave);
+    if (!pendiente) {
+        pendiente = pedirModulos().then(
+            (modulos) => {
+                modulosResueltos.set(clave, modulos);
+                return modulos;
+            },
+            (err) => {
+                // Un error no queda en caché: la próxima página lo vuelve a intentar
+                cacheModulos.delete(clave);
+                throw err;
+            },
+        );
+        cacheModulos.set(clave, pendiente);
+    }
+    return pendiente;
+}
+
 // Hook personalizado para obtener módulos del sidebar
 const useSidebarModules = () => {
-    const [modules, setModules] = useState<NavItem[]>([]);
-    const [loading, setLoading] = useState(true);
+    const userId = usePage<SharedData>().props.auth?.user?.id;
+    const clave = String(userId ?? 'anonimo');
+    const enCache = modulosResueltos.get(clave);
+
+    const [modules, setModules] = useState<NavItem[]>(enCache ?? []);
+    const [loading, setLoading] = useState(!enCache);
     const [error, setError] = useState<string | null>(null);
 
-    const processModules = useCallback((modules: ModuloAPI[]): NavItem[] => {
-        return modules.map((module) => {
-            // Debug: Ver qué icono se está buscando
-            if (module.icon) {
-                const iconFound = iconMap[module.icon];
-                // console.log(`[AppSidebar] Módulo "${module.title}" - Icono buscado: "${module.icon}" - ${iconFound ? '✅ Encontrado' : '❌ NO ENCONTRADO'}`);
-                if (!iconFound && module.icon.length > 0) {
-                    console.log(`[AppSidebar] Iconos disponibles que empiezan con "${module.icon[0]}":`, Object.keys(iconMap).filter(k => k.startsWith(module.icon[0])).slice(0, 5));
-                }
-            }
-
-            return {
-                title: module.title,
-                href: module.href,
-                icon: module.icon && iconMap[module.icon] ? iconMap[module.icon] : null,
-                children: module.children ? processModules(module.children) : undefined,
-            };
-        });
-    }, []);
-
     useEffect(() => {
-        const fetchModules = async () => {
-            try {
-                const response = await fetch('/api/modulos-sidebar', {
-                    credentials: 'include',
-                    headers: { Accept: 'application/json' },
-                });
-                // console.log('📡 Response status:', response.status, response.statusText);
+        const ya = modulosResueltos.get(clave);
+        if (ya) {
+            setModules(ya);
+            setLoading(false);
+            return;
+        }
 
-                if (!response.ok) {
-                    const responseText = await response.text();
-                    console.error('❌ Response body:', responseText.substring(0, 500));
-                    throw new Error(`Error al cargar módulos del sidebar (Status: ${response.status})`);
-                }
-
-                const contentType = response.headers.get('content-type') || '';
-                if (!contentType.includes('application/json')) {
-                    const responseText = await response.text();
-                    console.error('❌ Unexpected sidebar API response:', responseText.substring(0, 500));
-                    throw new Error('La API de módulos devolvió una respuesta que no es JSON. Verifica la sesión.');
-                }
-
-                const data: ModuloAPI[] = await response.json();
-                // console.log('✅ Módulos cargados:', data.length);
-
-                const processedModules = processModules(data);
-                setModules(processedModules);
-            } catch (err) {
+        let activo = true;
+        setLoading(true);
+        obtenerModulos(clave)
+            .then((data) => {
+                if (activo) setModules(data);
+            })
+            .catch((err) => {
                 console.error('Error fetching sidebar modules:', err);
+                if (!activo) return;
                 setError(err instanceof Error ? err.message : 'Error desconocido');
                 // Fallback a módulos vacíos en caso de error
                 setModules([]);
-            } finally {
-                setLoading(false);
-            }
-        };
+            })
+            .finally(() => {
+                if (activo) setLoading(false);
+            });
 
-        fetchModules();
-    }, [processModules]);
+        return () => {
+            activo = false;
+        };
+    }, [clave]);
 
     return { modules, loading, error };
 };

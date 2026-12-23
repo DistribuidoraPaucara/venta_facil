@@ -4080,14 +4080,15 @@ class ProductoController extends Controller
         // ✅ MODIFICADO (2026-05-26): Permitir sin stock si parámetro es true O si es farmacia
         $esFarmacia                = (bool) auth()->user()?->empresa?->es_farmacia;
         // Empresa con "Vender sin stock": la búsqueda de venta muestra también productos sin stock
-        $permitirProductosSinStock = $permitirSinStock || $esFarmacia || Producto::empresaVendeSinStock();
+        $empresaVendeSinStock      = Producto::empresaVendeSinStock();
+        $permitirProductosSinStock = $permitirSinStock || $esFarmacia || $empresaVendeSinStock;
 
         // ✅ NUEVO: Determinar tipo de búsqueda
         $esExacta = $tipoBusqueda === 'exacta';
 
         // ✅ Función auxiliar para construir la query base
         // Incluye es_combo para permitir búsqueda automática sin parámetro adicional
-        $construirQueryBase = function ($query) use ($userEmpresaId, $almacenesConStock, $tipo, $clienteId, $permitirProductosSinStock) {
+        $construirQueryBase = function ($query) use ($userEmpresaId, $almacenesConStock, $tipo, $clienteId, $permitirProductosSinStock, $empresaVendeSinStock) {
             $q = $query
                 ->select([
                     'id', 'nombre', 'codigo_barras', 'sku', 'categoria_id', 'marca_id',
@@ -4121,7 +4122,8 @@ class ProductoController extends Controller
                             ->orWhere('es_servicio', true);
                     });
                 })
-                ->when($tipo === 'venta', function ($q) use ($clienteId) {
+                // Empresa con "Vender sin stock": tampoco se exige el tipo de precio (el precio se escribe en la venta)
+                ->when($tipo === 'venta' && ! $empresaVendeSinStock, function ($q) use ($clienteId) {
                     // Servicios: vendibles aunque no tengan precio VENTA (su precio se escribe en la venta)
                     return $q->where(fn ($sq) => $sq->where('es_servicio', true)->orWhereHas('precios', function ($pq) use ($clienteId) {
                         // ✅ NUEVO: Filtrar por tipo_precio según el cliente

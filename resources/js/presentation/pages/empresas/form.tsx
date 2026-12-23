@@ -24,13 +24,14 @@ interface EmpresaFormPageProps {
     empresa?: Empresa | null;
 }
 
-type LogoKey = 'logo_principal' | 'logo_compacto' | 'logo_footer' | 'fav_ico';
+type LogoKey = 'logo_principal' | 'logo_compacto' | 'logo_footer' | 'qr_pago' | 'fav_ico';
 
 const LOGOS: { key: LogoKey; label: string; hint: string; accept: string; aspecto: 'square' | 'wide' }[] = [
     { key: 'logo_principal', label: 'Logo principal', hint: 'JPG, PNG, GIF · 4 MB', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
     { key: 'logo_compacto', label: 'Logo compacto', hint: 'JPG, PNG, GIF · 4 MB', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
     // Columna logo_footer: es el logo de la CABECERA de tickets y hojas A4 (no un pie)
     { key: 'logo_footer', label: 'Logo de impresiones', hint: 'Tickets y A4 · ideal en blanco y negro', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
+    { key: 'qr_pago', label: 'QR de pago', hint: 'Se muestra en la venta para cobrar', accept: 'image/jpeg,image/png,image/gif', aspecto: 'square' },
     { key: 'fav_ico', label: 'Favicon', hint: 'ICO, PNG, SVG · 2 MB', accept: '.ico,image/png,image/svg+xml,image/x-icon', aspecto: 'square' },
 ];
 
@@ -79,10 +80,12 @@ export default function EmpresaForm({ empresa }: EmpresaFormPageProps) {
         logo_principal: null,
         logo_compacto: null,
         logo_footer: null,
+        qr_pago: null,
         fav_ico: null,
         logo_principal_eliminar: false,
         logo_compacto_eliminar: false,
         logo_footer_eliminar: false,
+        qr_pago_eliminar: false,
         fav_ico_eliminar: false,
     });
 
@@ -161,8 +164,8 @@ export default function EmpresaForm({ empresa }: EmpresaFormPageProps) {
                             </div>
                         </BentoCard>
 
-                        <BentoCard title="Logos" description="Se aplican al guardar" icon={Image}>
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <BentoCard title="Logos y QR" description="Se aplican al guardar" icon={Image}>
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                                 {LOGOS.map((l) => (
                                     <LogoUpload
                                         key={l.key}

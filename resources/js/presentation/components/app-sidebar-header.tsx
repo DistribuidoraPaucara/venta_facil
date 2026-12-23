@@ -5,7 +5,8 @@ import { CajaStatusIndicator } from '@/presentation/components/caja-status-indic
 import AppearanceToggleTab from '@/presentation/components/appearance-tabs';
 import { Link } from '@inertiajs/react';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
-export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItemType[] }) {
+import { type ReactNode } from 'react';
+export function AppSidebarHeader({ breadcrumbs = [], accionExtra }: { breadcrumbs?: BreadcrumbItemType[]; accionExtra?: ReactNode }) {
     return (
         <header className="sticky top-0 z-40 flex h-11 shrink-0 items-center gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4">
             <div className="flex items-center gap-2">
@@ -14,6 +15,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
             </div>
             {/* ✅ Indicadores en el lado derecho */}
             <div className="ml-auto flex items-center gap-3">
+                {accionExtra}
                 {/* ✅ Botón rápido para crear venta */}
                 <Link
                     href="/ventas/create"

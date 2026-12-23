@@ -12,6 +12,13 @@ class StockProducto extends Model
 
     public $timestamps = false;
 
+    /**
+     * Autorización explícita (no se guarda en BD) para que este guardado deje cantidades en negativo.
+     * La pone MovimientoStockService cuando la venta sin stock ya fue autorizada por su cuenta
+     * (ej. producto de farmacia con permitir_venta_sin_stock, como un servicio inyectable).
+     */
+    public bool $permitirNegativo = false;
+
     protected $table = 'stock_productos';
 
     protected $fillable = [
@@ -407,7 +414,8 @@ class StockProducto extends Model
 
             // Stock negativo admitido: la empresa vende sin stock (empresas.permite_vender_sin_stock), o el
             // registro ya era negativo y el cambio no lo empeora (ej. una compra que compensa una venta sin stock)
-            $negativoPermitido = fn (string $campo) => \App\Models\Producto::empresaVendeSinStock()
+            $negativoPermitido = fn (string $campo) => $stockProducto->permitirNegativo
+                || \App\Models\Producto::empresaVendeSinStock()
                 || ($stockProducto->exists && (float) $stockProducto->{$campo} >= (float) $stockProducto->getOriginal($campo));
 
             // Validar que no haya cantidades negativas

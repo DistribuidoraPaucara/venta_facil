@@ -41,6 +41,7 @@ class SettingsEmpresaController extends Controller
                 'logo_principal' => $empresa->logo_principal,
                 // Logo de impresiones: el que sale en la cabecera de tickets y hojas A4 (columna logo_footer)
                 'logo_footer' => $empresa->logo_footer,
+                'qr_pago' => $empresa->qr_pago,
                 'mensaje_footer' => $empresa->mensaje_footer,
                 'mensaje_legal' => $empresa->mensaje_legal,
                 // Funcionalidades habilitadas
@@ -54,6 +55,7 @@ class SettingsEmpresaController extends Controller
                 'permite_productos_produccion' => (bool) $empresa->permite_productos_produccion,
                 'logistica_envios' => (bool) $empresa->logistica_envios,
                 'imprimir_al_crear_venta' => (bool) $empresa->imprimir_al_crear_venta,
+                'ventas_pantalla_completa' => (bool) $empresa->ventas_pantalla_completa,
             ],
         ]);
     }
@@ -87,6 +89,7 @@ class SettingsEmpresaController extends Controller
             'pais' => ['nullable', 'string', 'max:100'],
             'logo_principal' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'logo_footer' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
+            'qr_pago' => ['nullable', 'file', 'image', 'max:4096', 'mimes:jpeg,png,jpg,gif'],
             'mensaje_footer' => ['nullable', 'string', 'max:500'],
             'mensaje_legal' => ['nullable', 'string'],
             'permite_productos_fraccionados' => ['nullable', 'boolean'],
@@ -99,11 +102,12 @@ class SettingsEmpresaController extends Controller
             'permite_productos_produccion' => ['nullable', 'boolean'],
             'logistica_envios' => ['nullable', 'boolean'],
             'imprimir_al_crear_venta' => ['nullable', 'boolean'],
+            'ventas_pantalla_completa' => ['nullable', 'boolean'],
         ]);
 
         // Logos: principal (sistema) y de impresiones (logo_footer, cabecera de tickets y hojas A4).
         // Archivo nuevo → reemplaza (el anterior se borra del disco); <campo>_eliminar=1 → se quita; si no, no cambia
-        foreach (['logo_principal', 'logo_footer'] as $campo) {
+        foreach (['logo_principal', 'logo_footer', 'qr_pago'] as $campo) {
             if ($request->hasFile($campo)) {
                 $this->borrarArchivoLogo($empresa->$campo);
                 $validated[$campo] = '/storage/' . $request->file($campo)->store('empresas', 'public');

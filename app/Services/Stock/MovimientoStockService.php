@@ -197,6 +197,8 @@ class MovimientoStockService
                 ], permitirNegativo: $permitirNegativo || $cantidad >= 0);
 
                 // 6️⃣ ACTUALIZAR stock_productos
+                // El hook saving de StockProducto solo conoce el permiso de la empresa: le pasamos el de esta salida
+                $stock->permitirNegativo = $permitirNegativo && $tipo === MovimientoInventario::TIPO_SALIDA_VENTA;
                 $stock->update([
                     'cantidad' => $nuevoTotal,
                     'cantidad_reservada' => $nuevaReservada,

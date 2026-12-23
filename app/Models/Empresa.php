@@ -25,6 +25,7 @@ class Empresa extends Model
         'logo_principal',
         'logo_compacto',
         'logo_footer',
+        'qr_pago',          // Imagen del QR para recibir pagos
         'fav_ico',
         'configuracion_impresion',
         'mensaje_footer',
@@ -42,6 +43,7 @@ class Empresa extends Model
         'permite_productos_adicionales',
         'permite_productos_produccion',
         'imprimir_al_crear_venta',
+        'ventas_pantalla_completa',
     ];
 
     protected function casts(): array
@@ -60,6 +62,7 @@ class Empresa extends Model
             'permite_productos_adicionales' => 'boolean',
             'permite_productos_produccion' => 'boolean',
             'imprimir_al_crear_venta' => 'boolean',
+            'ventas_pantalla_completa' => 'boolean',
         ];
     }
 
